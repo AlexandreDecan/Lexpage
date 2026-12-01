@@ -64,6 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     container: python:3.6-bullseye
     env:
+      HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
     services:
