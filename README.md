@@ -1,4 +1,4 @@
-# Lexpage v4 [![Build Status](https://app.travis-ci.com/AlexandreDecan/Lexpage.svg?branch=master)](https://app.travis-ci.com/AlexandreDecan/Lexpage)  [![Coverage Status](https://coveralls.io/repos/AlexandreDecan/Lexpage/badge.svg?branch=master&service=github)](https://coveralls.io/github/AlexandreDecan/Lexpage?branch=master)
+# Lexpage v4 [![Tests](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml)
 
 Bienvenue sur le dépôt *officiel* du Lexpage ! 
 
@@ -32,7 +32,7 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le fichier *settings_common.py* contient les paramètres de base, quelque soit l'environnement.
  - Le fichier *settings_dev.py* contient les paramètres de développement, et doivent être utilisés en local.
    Il charge automatiquement tout ce qui se trouve dans *settings_common.py*.
- - Le fichier *settings_travis.py* contient des éléments spécifiques pour la mise en place du CI Travis.
+ - Le fichier *settings_ci.py* contient les paramètres de l'intégration continue.
  - Le reste est classique pour du Django.
   
 La racine du dépôt contient notamment :
@@ -42,6 +42,54 @@ La racine du dépôt contient notamment :
  - *requirements_prod.txt* contient les dépendances supplémentaires pour la production.
  
  
+## Intégration continue
+
+GitHub Actions exécute trois jobs séparés : `unit` pour les tests Django et la couverture,
+`selenium` pour les tests navigateur, et `frontend` pour comparer les fichiers générés aux
+versions committées. Les commandes suivantes se lancent depuis la racine du dépôt, avec
+Python 3.6, PostgreSQL 11 et Redis 6. Créer une base `appdb` et un utilisateur PostgreSQL
+autorisé à créer des bases de test, puis installer les dépendances et configurer les services :
+
+```sh
+pip install -r requirements_dev.txt -r requirements_prod.txt
+export DJANGO_SETTINGS_MODULE=settings_ci
+export POSTGRES_DB=appdb POSTGRES_USER=postgres POSTGRES_PASSWORD=ci-password
+export POSTGRES_HOST=localhost POSTGRES_PORT=5432 REDIS_LOCATION=127.0.0.1:6379
+python app/manage.py collectstatic --noinput
+```
+
+Pour les tests unitaires (sans navigateur ni compilation frontend) :
+
+```sh
+unset SELENIUM_WEBDRIVER RUN_NPM_TESTS
+coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
+coverage xml
+```
+
+Pour Selenium, installer Firefox ESR 115.14.0 et geckodriver 0.35.0 dans le `PATH` :
+
+```sh
+unset RUN_NPM_TESTS
+export SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1
+python app/manage.py test -v 2 -p 'tests_selenium.py'
+```
+
+Pour le frontend, installer Node 16, Ruby 2.7 et Bundler, puis :
+
+```sh
+unset SELENIUM_WEBDRIVER
+export RUN_NPM_TESTS=yes
+npm ci
+export PATH="$PWD/node_modules/.bin:$PATH"
+bundle config set --local path vendor/bundle
+bundle install
+python app/manage.py test -v 2 commons.tests.StaticFileTests
+npx grunt nunjucks compass && git diff --exit-code
+```
+
+La CI utilise Debian Bullseye (avec un repli vers ses archives si nécessaire), Compass
+1.0.3 et Sass 3.4.25 ; les versions npm et Ruby exactes sont enregistrées dans les lockfiles.
+
 ## Comment tester localement ?
 
 Tester localement le site se fait de manière assez simple, pour peu que vous sachiez suivre une documentation :-)
@@ -116,8 +164,8 @@ Pour ce faire, nous utilisons [grunt](http://gruntjs.com/). Voici la démarche �
 suivre pour précompiler les templates (après avoir installé `grunt` et `npm`):
 
 ```
-npm install
-grunt nunjucks
+npm ci
+npx grunt nunjucks
 ```
 
 Le fichier contenant les templates compilés (de toutes les applications
@@ -177,9 +225,10 @@ Pour compiler le css, nous utilisons [grunt](http://gruntjs.com/) et
 styles (après avoir installé `npm`, `grunt-cli`, et `bundler`):
 
 ```
-npm install
-bundle install --path=vendor
-grunt compass
+npm ci
+bundle config set --local path vendor/bundle
+bundle install
+npx grunt compass
 ```
 
 En environnement de développement, le fichier *app/commons/static/css/style.css* sera directement utilisé lorsque le

@@ -1,0 +1,147 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DJANGO_SETTINGS_MODULE: settings_ci
+  POSTGRES_DB: appdb
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ci-password
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+  REDIS_LOCATION: redis:6379
+
+jobs:
+  unit:
+    name: Tests unitaires
+    runs-on: ubuntu-latest
+    container: python:3.6-bullseye
+    services:
+      postgres:
+        image: postgres:11
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:6
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py36-${{ hashFiles('requirements_*.txt') }}
+      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
+      - run: python app/manage.py collectstatic --noinput
+      - run: coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
+      - run: coverage xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: error
+
+  selenium:
+    name: Tests Selenium
+    runs-on: ubuntu-latest
+    container: python:3.6-bullseye
+    env:
+      SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
+      MOZ_HEADLESS: '1'
+    services:
+      postgres:
+        image: postgres:11
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:6
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer Firefox ESR et geckodriver
+        run: |
+          bash .github/scripts/setup-bullseye-apt.sh
+          apt-get install -y --no-install-recommends firefox-esr=115.14.0esr-1~deb11u1
+          curl -fsSL https://github.com/mozilla/geckodriver/releases/download/v0.35.0/geckodriver-v0.35.0-linux64.tar.gz | tar -xz -C /usr/local/bin
+          firefox --version
+          geckodriver --version
+      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
+      - run: python app/manage.py collectstatic --noinput
+      - run: python app/manage.py test -v 2 -p 'tests_selenium.py'
+      - name: Sauvegarder le journal geckodriver
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geckodriver-log
+          path: geckodriver.log
+          if-no-files-found: warn
+
+  frontend:
+    name: Tests frontend
+    runs-on: ubuntu-latest
+    container: python:3.6-bullseye
+    env:
+      RUN_NPM_TESTS: 'yes'
+    services:
+      postgres:
+        image: postgres:11
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:6
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer Ruby 2.7 et les outils de compilation
+        run: |
+          bash .github/scripts/setup-bullseye-apt.sh
+          apt-get install -y --no-install-recommends ruby ruby-dev bundler build-essential
+          ruby --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16'
+          cache: npm
+      - run: npm ci
+      - run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-ruby27-${{ hashFiles('Gemfile.lock') }}
+      - run: bundle config set --local path vendor/bundle && bundle install
+      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
+      - run: python app/manage.py test -v 2 commons.tests.StaticFileTests
+      - name: Vérifier les fichiers générés
+        if: ${{ !cancelled() }}
+        run: npx grunt nunjucks compass && git diff --exit-code
