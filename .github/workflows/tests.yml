@@ -145,4 +145,4 @@ jobs:
       - run: python app/manage.py test -v 2 commons.tests.StaticFileTests
       - name: Vérifier les fichiers générés
         if: ${{ !cancelled() }}
-        run: npx grunt nunjucks compass && git diff --exit-code
+        run: grunt nunjucks compass && git diff --exit-code

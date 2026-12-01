@@ -84,7 +84,7 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 bundle config set --local path vendor/bundle
 bundle install
 python app/manage.py test -v 2 commons.tests.StaticFileTests
-npx grunt nunjucks compass && git diff --exit-code
+grunt nunjucks compass && git diff --exit-code
 ```
 
 La CI utilise Debian Bullseye (avec un repli vers ses archives si nécessaire), Compass
