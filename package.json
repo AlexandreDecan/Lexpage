@@ -1,9 +1,13 @@
 {
   "name": "lexpage",
   "version": "4.3.0",
+  "scripts": {
+    "build": "grunt"
+  },
   "devDependencies": {
-    "grunt": "~1.0.1",
-    "grunt-contrib-compass": "~1.1.1",
-    "nunjucks": "~3.0.0"
+    "grunt": "1.0.4",
+    "grunt-cli": "1.4.3",
+    "grunt-contrib-compass": "1.1.1",
+    "nunjucks": "3.0.1"
   }
 }
