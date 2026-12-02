@@ -1,10 +1,21 @@
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.contrib.auth.admin import UserAdmin
+from django import forms
 from .models import Profile, ActiveUser, ActivationKey
 
 
+class ProfileAdminForm(forms.ModelForm):
+    website_url = Profile._meta.get_field('website_url').formfield(assume_scheme='https')
+    avatar = Profile._meta.get_field('avatar').formfield(assume_scheme='https')
+
+    class Meta:
+        model = Profile
+        fields = '__all__'
+
+
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
+    form = ProfileAdminForm
     list_display = ('user', 'gender', 'country', 'birthdate', 'last_visit', 'theme')
     search_fields = ('user', 'country',)
     date_hierarchy = 'last_visit'
@@ -14,6 +25,7 @@ class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
 
 class InlineProfileAdmin(admin.StackedInline):  # pragma: no cover
     model = Profile
+    form = ProfileAdminForm
     can_delete = False
     
 

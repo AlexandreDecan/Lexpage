@@ -38,6 +38,8 @@ class ChangeProfileForm(forms.ModelForm):
                                 help_text='Cette information ne sera pas affichée publiquement.')
     email = forms.EmailField(label='Adresse e-mail', required=True,
                              help_text='Cette information ne sera pas affichée publiquement.')
+    website_url = Profile._meta.get_field('website_url').formfield(assume_scheme='https')
+    avatar = Profile._meta.get_field('avatar').formfield(assume_scheme='https')
 
     birthdate = forms.DateField(required=False, label='Date de naissance',
                                 widget=DateTimePicker(options={'format': 'DD/MM/YYYY', 'pickTime': False}))

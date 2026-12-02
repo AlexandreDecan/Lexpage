@@ -27,10 +27,10 @@ jobs:
   unit:
     name: Tests unitaires
     runs-on: ubuntu-latest
-    container: python:3.12-bookworm
+    container: python:3.13-bookworm
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-${{ runner.os }}-py312-${{ hashFiles('requirements_*.txt') }}
+          key: pip-${{ runner.os }}-py313-${{ hashFiles('requirements_*.txt') }}
       - run: pip install -r requirements_dev.txt -r requirements_prod.txt
       - run: python app/manage.py collectstatic --noinput
       - run: coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
@@ -62,14 +62,14 @@ jobs:
   selenium:
     name: Tests Selenium
     runs-on: ubuntu-latest
-    container: python:3.12-bookworm
+    container: python:3.13-bookworm
     env:
       HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -103,12 +103,12 @@ jobs:
   frontend:
     name: Tests frontend
     runs-on: ubuntu-latest
-    container: python:3.12-bookworm
+    container: python:3.13-bookworm
     env:
       RUN_NPM_TESTS: 'yes'
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -123,7 +123,7 @@ jobs:
           --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Installer Ruby 2.7 et les outils de compilation
+      - name: Installer Ruby 3.1 et les outils de compilation
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ruby ruby-dev bundler build-essential
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: vendor/bundle
-          key: gems-${{ runner.os }}-ruby27-${{ hashFiles('Gemfile.lock') }}
+          key: gems-${{ runner.os }}-ruby31-${{ hashFiles('Gemfile.lock') }}
       - run: bundle config set --local path vendor/bundle && bundle install
       - run: pip install -r requirements_dev.txt -r requirements_prod.txt
       - run: python app/manage.py test -v 2 commons.tests.StaticFileTests

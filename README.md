@@ -47,7 +47,7 @@ La racine du dépôt contient notamment :
 GitHub Actions exécute trois jobs séparés : `unit` pour les tests Django et la couverture,
 `selenium` pour les tests navigateur, et `frontend` pour comparer les fichiers générés aux
 versions committées. Les commandes suivantes se lancent depuis la racine du dépôt, avec
-Python 3.6, PostgreSQL 11 et Redis 6. Créer une base `appdb` et un utilisateur PostgreSQL
+Python 3.13, PostgreSQL 17 et Redis 6. Créer une base `appdb` et un utilisateur PostgreSQL
 autorisé à créer des bases de test, puis installer les dépendances et configurer les services :
 
 ```sh
@@ -66,7 +66,7 @@ coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py 
 coverage xml
 ```
 
-Pour Selenium, installer Firefox ESR 115.14.0 et geckodriver 0.35.0 dans le `PATH` :
+Pour Selenium, installer Firefox ESR dans le `PATH` (Selenium Manager télécharge geckodriver si nécessaire) :
 
 ```sh
 unset RUN_NPM_TESTS
@@ -74,7 +74,7 @@ export SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEA
 python app/manage.py test -v 2 -p 'tests_selenium.py'
 ```
 
-Pour le frontend, installer Node 16, Ruby 2.7 et Bundler, puis :
+Pour le frontend, installer Node 16, Ruby 3.1 et Bundler, puis :
 
 ```sh
 unset SELENIUM_WEBDRIVER
@@ -87,8 +87,8 @@ python app/manage.py test -v 2 commons.tests.StaticFileTests
 grunt nunjucks compass && git diff --exit-code
 ```
 
-La CI utilise Debian Bullseye (avec un repli vers ses archives si nécessaire), Compass
-1.0.3 et Sass 3.4.25 ; les versions npm et Ruby exactes sont enregistrées dans les lockfiles.
+La CI utilise Debian Bookworm, Compass 1.0.3 et Sass 3.4.25 ; les versions npm et Ruby exactes
+sont enregistrées dans les lockfiles.
 
 ## Comment tester localement ?
 
@@ -97,13 +97,13 @@ Tester localement le site se fait de manière assez simple, pour peu que vous sa
 ### Mettre en place un environnement virtuel
 
 Que vous utilisiez `docker`, `vagrant` ou `virtualenv`, l'important est d'isoler votre environnement.
-Lexpage nécessite Python 3.6 ou supérieur pour fonctionner, ainsi qu'une petite liste de dépendances que
+Lexpage nécessite Python 3.13 pour fonctionner, ainsi qu'une petite liste de dépendances que
 vous retrouverez dans le fichier *requirements.txt*.
 
-Si vous avez Python 3.6 (ou supérieur) sur votre système, c'est très simple :
+Si vous avez Python 3.13 sur votre système, c'est très simple :
  - On commence par installer de quoi gérer un environnement virtuel : `pip install virtualenv` (droits d'administrateur
  requis sauf si vous installez localement, consultez la documentation de `pip`)
- - On crée l'environnement : `virtualenv venv -p python3.6` va créer un environnement avec Python 3.6 dedans,
+ - On crée l'environnement : `virtualenv venv -p python3.13` va créer un environnement avec Python 3.13 dedans,
    dans le répertoire *venv*.
  - On saute dedans avec `source venv/bin/activate`
  - On installe les dépendances avec `pip install -r requirements_dev.txt`
@@ -202,11 +202,8 @@ un `Profil` que vous associez à votre compte. Cela devrait résoudre le problè
 
 #### Il est impossible de s'inscrire sur le site en local
 
-L'inscription sur le site nécessite de résoudre un captcha.
-Si vous utilisez les paramètres de développement, il est probable que la variable `NOCAPTCHA`
-soit à `False`, signifiant que le captcha classique (celui où on entre du texte, par opposition à
-celui où on ne fait que cocher une case) est actif.
-Dans ce cas, il vous suffit d'écrire *PASSED* pour que le captcha soit validé.
+L'inscription utilise reCAPTCHA v2. Les paramètres de développement et de CI emploient les clés
+de test officielles de Google ; les validations y sont automatiquement acceptées.
 
 #### Je n'arrive pas à modifier le style CSS
 

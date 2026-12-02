@@ -41,7 +41,20 @@ class LexpageSeleniumTestCase(LiveServerTestCase):
         self.selenium.get(self.live_server_url + url)
 
     def logout(self):
-        self.go(reverse('auth_logout'))
+        account_menu = self.selenium.find_element(
+            By.CSS_SELECTOR,
+            '.navbar-right > li.dropdown:last-child',
+        )
+        self.selenium.execute_script('arguments[0].classList.add("open");', account_menu)
+        logout_button = WebDriverWait(self.selenium, self.timeout).until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, 'form.logout-form .confirm-action'))
+        )
+        logout_button.click()
+        confirm_button = WebDriverWait(self.selenium, self.timeout).until(
+            EC.element_to_be_clickable((By.ID, 'confirm-action-yes'))
+        )
+        with self.wait_for_page_load():
+            confirm_button.click()
 
     def login(self, username='user1', password='user1', incognito=False):
         self.go(reverse('auth_login'))

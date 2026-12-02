@@ -86,11 +86,26 @@ $(document).ready(function() {
             $(this).removeClass('open');
     });
 
-    // Confirm dialog    
+    var confirmActionForm = null;
+    $('#confirm-action #confirm-action-yes').click(function (e) {
+        if (confirmActionForm) {
+            e.preventDefault();
+            confirmActionForm[0].submit();
+            confirmActionForm = null;
+        }
+    });
+
     $('.confirm-action').click(function (e) {
         e.preventDefault();
+        var actionForm = $(this).closest('form');
+        confirmActionForm = actionForm.length ? actionForm : null;
+        var confirmButton = $('#confirm-action #confirm-action-yes');
+        if (confirmActionForm) {
+            confirmButton.removeAttr('href');
+        } else {
+            confirmButton.attr('href', $(this).attr('href'));
+        }
         $('#confirm-action').modal('show');
-        $('#confirm-action #confirm-action-yes').attr('href', $(this).attr('href'));
     });
 
     // OEmbed-ed elements

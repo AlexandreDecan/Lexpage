@@ -69,7 +69,14 @@ STATICFILES_FINDERS = (
     'django.contrib.staticfiles.finders.AppDirectoriesFinder',
     # 'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
-STATICFILES_STORAGE = 'minify.MinifyStatic'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'minify.MinifyStatic',
+    },
+}
 
 MINIFY_JS = True
 MINIFY_CSS = True
@@ -105,7 +112,6 @@ TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#
 TIME_ZONE = 'Europe/Brussels'
 LANGUAGE_CODE = 'fr'
 USE_I18N = True
-USE_L10N = True
 USE_TZ = False
 
 DATE_FORMAT = 'j F Y'
