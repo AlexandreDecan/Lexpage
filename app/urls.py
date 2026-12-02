@@ -1,10 +1,7 @@
-from django.urls import include, path
-from django.contrib.flatpages.views import flatpage
-
-from views import homepage
-
 from django.contrib import admin
-
+from django.contrib.flatpages.views import flatpage
+from django.urls import include, path
+from views import homepage
 
 urlpatterns = [
     # Applications URLs

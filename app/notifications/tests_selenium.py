@@ -1,6 +1,5 @@
 from django.contrib.auth.models import User
 from helpers.selenium import *
-
 from notifications.models import Notification
 from selenium.webdriver.common.action_chains import ActionChains
 

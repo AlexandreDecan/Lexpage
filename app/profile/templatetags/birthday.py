@@ -1,10 +1,8 @@
-from django import template
+import datetime
 from profile.models import ActiveUser
 
+from django import template
 from django.db.models import Q
-
-import datetime
-
 
 register = template.Library()
 

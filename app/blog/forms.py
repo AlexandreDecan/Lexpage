@@ -1,11 +1,11 @@
-from django import forms
-from django.template.defaultfilters import truncatewords, striptags, truncatechars
+import re
 
 from commons.templatetags.markup_markdown import blogpost_markdown
-from helpers.regex import RE_URL, RE_HASHTAG
-from .models import BlogPost
+from django import forms
+from django.template.defaultfilters import striptags, truncatechars, truncatewords
+from helpers.regex import RE_HASHTAG, RE_URL
 
-import re
+from .models import BlogPost
 
 
 def clean_tags(tagstr):
@@ -22,7 +22,7 @@ def clean_tags(tagstr):
             raise forms.ValidationError('Le tag "%s" est trop court, il doit au moins faire 2 caractères.' % tag)
         if re_tag.match(tag) is None:
             raise forms.ValidationError('Le tag "%s" contient des caractères non-autorisés.' % tag)
-        if not (tag in new_tags):
+        if tag not in new_tags:
             new_tags.append(tag)
     return new_tags
 

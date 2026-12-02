@@ -1,7 +1,9 @@
-from django import forms
-from .widgets import DateTimePicker
-from .search import SEARCH
 import datetime
+
+from django import forms
+
+from .search import SEARCH
+from .widgets import DateTimePicker
 
 
 class SearchForm(forms.Form):

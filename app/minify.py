@@ -1,11 +1,9 @@
-from django.contrib.staticfiles.storage import StaticFilesStorage
-from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
-from django.core.files.base import ContentFile
 from django.conf import settings
+from django.contrib.staticfiles.storage import ManifestStaticFilesStorage, StaticFilesStorage
+from django.core.files.base import ContentFile
 from django.utils.deconstruct import deconstructible
-
-from rjsmin import jsmin
 from rcssmin import cssmin
+from rjsmin import jsmin
 
 
 @deconstructible

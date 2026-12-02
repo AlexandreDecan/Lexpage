@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Profils"
 
     def ready(self):
-        import profile.signals
+        pass

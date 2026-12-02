@@ -1,7 +1,8 @@
-from django.urls import reverse
-from django.test import TestCase
-from messaging.models import Thread, Message, MessageBox
 from profile.models import ActiveUser
+
+from django.test import TestCase
+from django.urls import reverse
+from messaging.models import Message, MessageBox, Thread
 
 
 class PostsTests(TestCase):

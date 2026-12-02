@@ -1,9 +1,10 @@
+import datetime
+
 from commons.context_processors import global_settings
-from django.core.management.base import BaseCommand
 from django.conf import settings
+from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from notifications.models import Notification
-import datetime
 
 
 class Command(BaseCommand):
@@ -42,7 +43,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # Check if current hour is in task_hours. If not, stop.
-        if not (datetime.datetime.now().hour in Command.task_hours):
+        if datetime.datetime.now().hour not in Command.task_hours:
             return
 
         print("Task: notifications by mail.")

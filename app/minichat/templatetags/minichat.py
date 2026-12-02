@@ -1,9 +1,9 @@
+import re
+
 from django import template
 from django.template.defaultfilters import stringfilter
-from django.utils.safestring import mark_safe
 from django.utils.html import conditional_escape
-
-import re
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -23,7 +23,7 @@ def lazy_simple_url_re():
 def highlight_anchor(string, arg, autoescape=True):
     string = conditional_escape(string) if autoescape else string
     if arg:
-        result = re.sub("(@{})(\\b)".format(arg), r'<span class="highlight">\1</span>\2', string)
+        result = re.sub(f"(@{arg})(\\b)", r'<span class="highlight">\1</span>\2', string)
     else:
         result = string
     return mark_safe(result)

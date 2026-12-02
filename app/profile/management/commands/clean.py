@@ -1,6 +1,6 @@
-from django.core.management.base import NoArgsCommand
-
 from profile.models import ActivationKey
+
+from django.core.management.base import NoArgsCommand
 
 
 class Command(NoArgsCommand):

@@ -1,6 +1,7 @@
-from django.core.management.base import BaseCommand
-from blog.models import BlogPost
 import datetime
+
+from blog.models import BlogPost
+from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):

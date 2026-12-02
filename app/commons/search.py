@@ -1,12 +1,11 @@
+import profile.models
+import re
+
 import blog.models
 import board.models
-import profile.models
 import minichat.models
 import slogan.models
-
-import re
 from django.db.models import Q
-
 
 SEARCH = [
     {

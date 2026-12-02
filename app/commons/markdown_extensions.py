@@ -1,12 +1,12 @@
-from django.template.defaultfilters import truncatechars
 import html
-import markdown
 import re
-from markdown.inlinepatterns import InlineProcessor
-from markdown.postprocessors import Postprocessor
 from xml.etree import ElementTree as etree
 
+import markdown
+from django.template.defaultfilters import truncatechars
 from helpers.regex import RE_URL
+from markdown.inlinepatterns import InlineProcessor
+from markdown.postprocessors import Postprocessor
 
 
 def shorten_link(link, length=25):

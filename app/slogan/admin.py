@@ -1,6 +1,7 @@
 from django.contrib import admin
-from django.forms.widgets import TextInput
 from django.db.models import TextField
+from django.forms.widgets import TextInput
+
 from .models import Slogan
 
 

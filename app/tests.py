@@ -1,9 +1,8 @@
+from blog.models import BlogPost
+from board.models import Message, Thread
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
-
-from blog.models import BlogPost
-from board.models import Thread, Message
 
 
 class ViewsTests(TestCase):

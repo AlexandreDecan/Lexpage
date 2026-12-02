@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from .views import MessageListView, ThreadListView, ReplyView, MarkThreadView, NewThreadView
+from .views import MarkThreadView, MessageListView, NewThreadView, ReplyView, ThreadListView
 
 thread_patterns = [
     path("", MessageListView.as_view(), name="messaging_show"),

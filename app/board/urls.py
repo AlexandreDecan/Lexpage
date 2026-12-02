@@ -1,26 +1,25 @@
 from django.urls import include, path, re_path
-
-from .views import (
-    ThreadView,
-    ThreadUnreadRedirectView,
-    ThreadReplyView,
-    ThreadMarkUnreadView,
-    ThreadDeleteView,
-    ThreadCreateView,
-    MessageRedirectView,
-    MessageEditView,
-    MessageDeleteView,
-    MessageMarkUnreadView,
-    BoardLatestsView,
-    BoardArchivesView,
-    BoardArchivesMessagesView,
-    ThreadCreateForPostView,
-    FollowedView,
-)
-
-from .feeds import LatestsFeed
-from .api import MessageViewSet
 from rest_framework import routers
+
+from .api import MessageViewSet
+from .feeds import LatestsFeed
+from .views import (
+    BoardArchivesMessagesView,
+    BoardArchivesView,
+    BoardLatestsView,
+    FollowedView,
+    MessageDeleteView,
+    MessageEditView,
+    MessageMarkUnreadView,
+    MessageRedirectView,
+    ThreadCreateForPostView,
+    ThreadCreateView,
+    ThreadDeleteView,
+    ThreadMarkUnreadView,
+    ThreadReplyView,
+    ThreadUnreadRedirectView,
+    ThreadView,
+)
 
 router = routers.DefaultRouter()
 router.register(r"message", MessageViewSet, "board_api_message")

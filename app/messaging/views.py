@@ -1,22 +1,18 @@
-from django.urls import reverse_lazy, reverse
-from django.template.defaultfilters import force_escape
-
-from django.views.generic import ListView, View
-from django.views.generic.edit import FormView
-
-from django.shortcuts import get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
-
-from django.contrib import messages
-from notifications.models import Notification
-
+import copy
 from profile.models import ActiveUser
 
-from .forms import NewThreadForm, ReplyForm
-from .models import Message, Thread, MessageBox
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect
+from django.template.defaultfilters import force_escape
+from django.urls import reverse, reverse_lazy
+from django.utils.decorators import method_decorator
+from django.views.generic import ListView, View
+from django.views.generic.edit import FormView
+from notifications.models import Notification
 
-import copy
+from .forms import NewThreadForm, ReplyForm
+from .models import Message, MessageBox, Thread
 
 
 class ReplyView(FormView):

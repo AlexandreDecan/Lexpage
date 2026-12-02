@@ -1,5 +1,5 @@
-from django.urls import path, re_path
 from django.contrib.flatpages.views import flatpage
+from django.urls import path, re_path
 
 from .views_markup import MarkupPreviewView
 

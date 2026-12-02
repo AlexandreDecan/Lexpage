@@ -1,17 +1,16 @@
 from contextlib import contextmanager
+from time import sleep
 from unittest import skipIf
 
 from django.conf import settings
 from django.core.cache import cache
-from django.urls import reverse
-
-from time import sleep
-from django.utils.module_loading import import_string
 from django.test import LiveServerTestCase
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.by import By
+from django.urls import reverse
+from django.utils.module_loading import import_string
 from selenium.common import exceptions
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.wait import WebDriverWait
 
 __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 

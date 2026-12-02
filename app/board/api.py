@@ -1,5 +1,7 @@
-from rest_framework import serializers, viewsets, mixins
 from profile.api import UserSerializer
+
+from rest_framework import mixins, serializers, viewsets
+
 from .models import Message
 
 

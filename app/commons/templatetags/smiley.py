@@ -1,8 +1,8 @@
-from django import template
-from django.utils.safestring import mark_safe
-from django.conf import settings
-
 import os
+
+from django import template
+from django.conf import settings
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -41,7 +41,7 @@ def replace_smiley(value):
         value = value.replace(
             s,
             '<img alt="{code}" src="{path}"/>'.format(
-                code=s, name=name, path=os.path.join(online_smiley_dir, name + ".gif")
+                code=s, path=os.path.join(online_smiley_dir, name + ".gif")
             ),
         )
 

@@ -1,12 +1,12 @@
-from .models import Slogan
-from .forms import SloganAddForm
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from django.views.generic.edit import CreateView
-from django.contrib import messages
 
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
+from .forms import SloganAddForm
+from .models import Slogan
 
 
 class SloganListView(ListView):

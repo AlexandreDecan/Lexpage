@@ -1,6 +1,5 @@
 from django.template import Library, Node, TemplateSyntaxError
 
-
 register = Library()
 
 

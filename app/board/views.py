@@ -1,26 +1,20 @@
-from django.urls import reverse_lazy, reverse
 
+from blog.models import BlogPost
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import F
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import force_escape
-
+from django.urls import reverse, reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from django.views.generic.base import RedirectView
 from django.views.generic.edit import FormView
-
-from django.shortcuts import get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
-from django.db.models import F
-from django.contrib import messages
-
 from notifications.models import Notification
-from blog.models import BlogPost
 
-from .models import Message, Thread, Flag, MessageHistory, BlogBoardLink
 from .forms import MessageForm, MessageModerateForm, ThreadForm
-
-import datetime
-
+from .models import BlogBoardLink, Flag, Message, MessageHistory, Thread
 
 MESSAGES_PER_THREADPAGE = 10
 THREADS_PER_PAGE = 20
@@ -216,7 +210,7 @@ class ThreadCreateForPostView(FormView):
         return FormView.dispatch(self, request, *args, **kwargs)
 
     def get_initial(self):
-        title = "Billet - {}".format(self.blogpost.title)
+        title = f"Billet - {self.blogpost.title}"
         max_length = Thread._meta.get_field("title").max_length
 
         if len(title) > max_length:
