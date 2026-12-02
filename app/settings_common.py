@@ -20,6 +20,7 @@ WSGI_APPLICATION = 'wsgi.application'
 ROOT_URLCONF = 'urls'
 TEST_RUNNER = 'django.test.runner.DiscoverRunner'
 FIXTURE_DIRS = (os.path.join(BASE_DIR, 'fixtures'),)
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 INSTALLED_APPS = (
     'django.contrib.auth',

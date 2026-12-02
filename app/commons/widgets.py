@@ -8,7 +8,7 @@ from django.utils.html import conditional_escape
 # Options: http://eonasdan.github.io/bootstrap-datetimepicker/
 
 import json
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str
 
 
 class DateTimePicker(DateTimeInput):
@@ -91,7 +91,7 @@ class DateTimePicker(DateTimeInput):
         input_attrs = self.build_attrs(attrs, base_attrs)
         if value != '':
             # Only add the 'value' attribute if a value is non-empty.
-            input_attrs['value'] = self.div_attrs['data-date'] = force_text(self.format_value(value))
+            input_attrs['value'] = self.div_attrs['data-date'] = force_str(self.format_value(value))
         input_attrs = dict([(key, conditional_escape(val)) for key, val in list(input_attrs.items())])  # python2.6 compatible
         if not self.picker_id:
             self.picker_id = input_attrs.get('id', '') + '_picker'
@@ -108,4 +108,4 @@ class DateTimePicker(DateTimeInput):
         else:
             js = self.js_template % dict(picker_id=picker_id,
                                          options=json.dumps(self.options or {}))
-        return mark_safe(force_text(html + js))
+        return mark_safe(force_str(html + js))

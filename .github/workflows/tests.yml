@@ -27,10 +27,10 @@ jobs:
   unit:
     name: Tests unitaires
     runs-on: ubuntu-latest
-    container: python:3.8-bullseye
+    container: python:3.10-bullseye
     services:
       postgres:
-        image: postgres:11
+        image: postgres:13
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-${{ runner.os }}-py38-${{ hashFiles('requirements_*.txt') }}
+          key: pip-${{ runner.os }}-py310-${{ hashFiles('requirements_*.txt') }}
       - run: pip install -r requirements_dev.txt -r requirements_prod.txt
       - run: python app/manage.py collectstatic --noinput
       - run: coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
@@ -62,14 +62,14 @@ jobs:
   selenium:
     name: Tests Selenium
     runs-on: ubuntu-latest
-    container: python:3.8-bullseye
+    container: python:3.10-bullseye
     env:
       HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
     services:
       postgres:
-        image: postgres:11
+        image: postgres:13
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -105,12 +105,12 @@ jobs:
   frontend:
     name: Tests frontend
     runs-on: ubuntu-latest
-    container: python:3.8-bullseye
+    container: python:3.10-bullseye
     env:
       RUN_NPM_TESTS: 'yes'
     services:
       postgres:
-        image: postgres:11
+        image: postgres:13
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
