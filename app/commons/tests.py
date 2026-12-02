@@ -124,6 +124,8 @@ class MarkdownRenderingTests(TestCase):
             ('<script>alert(1)</script>', '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>'),
             ('<img src=x onerror=alert(1)>', '<p>&lt;img src=x onerror=alert(1)&gt;</p>'),
             ('[click](javascript:alert(1))', '<p><a href="">click</a></p>'),
+            ('> quoted text', '<blockquote>\n<p>quoted text</p>\n</blockquote>'),
+            ('`<b>code</b>`', '<p><code>&lt;b&gt;code&lt;/b&gt;</code></p>'),
         ]
         for source, expected in cases:
             with self.subTest(source=source):
