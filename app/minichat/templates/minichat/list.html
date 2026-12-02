@@ -7,14 +7,14 @@
     <h3>Archives de {{ date_current|date:'F Y' }} <small>({{ message_list|length }})</small></h3>
 
 
-    <p>Les messages ci-dessous sont les messages postés en 
+    <p>Les messages ci-dessous sont les messages postés en
     {{ date_current|date:'F Y' }}. Vous pouvez choisir une autre période parmi
     les périodes suivantes : <br/>
 
     {% regroup date_list by year as date_year_list %}
         <ul>
         {% for year in date_year_list %}
-            <li>Année {{ year.grouper }} : 
+            <li>Année {{ year.grouper }} :
             {% for month in year.list %}
                 {% if date_current.year == year.grouper and date_current.month == month.month %}
                     {{ month|date:"F" }}
@@ -25,7 +25,7 @@
                 {% endif %}
                 {% if not forloop.last %}/{% endif %}
             {% endfor %}
-            </li> 
+            </li>
         {% endfor %}
         </ul>
     </p>
@@ -89,4 +89,3 @@
         {% endif %}
     </div>
 {% endblock content %}
-

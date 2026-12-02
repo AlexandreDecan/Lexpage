@@ -7,7 +7,7 @@
 {% block content %}
     <h3>Billets en attente de validation <small>({{ post_submitted|length }})</small></h3>
 
-    <p>Les billets suivants ont été proposés par les utilisateurs et sont en 
+    <p>Les billets suivants ont été proposés par les utilisateurs et sont en
     attente pour la validation.</p>
 
     {% if post_submitted %}
@@ -45,7 +45,7 @@
 
     <h3>Billets en attente de publication <small>({{ post_approved|length }})</small></h3>
 
-    <p>Les billets suivants ont déjà été validés et sont en attente pour la 
+    <p>Les billets suivants ont déjà été validés et sont en attente pour la
     publication. Vous pouvez encore les modifier tant qu'ils ne sont pas publiés.</p>
 
     {% if post_approved %}

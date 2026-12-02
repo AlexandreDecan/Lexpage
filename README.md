@@ -1,31 +1,31 @@
 # Lexpage v4 [![Tests](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml)
 
-Bienvenue sur le dépôt *officiel* du Lexpage ! 
+Bienvenue sur le dépôt *officiel* du Lexpage !
 
 Ce dépôt contient le code source de la v4 du [Lexpage](http://www.lexpage.net).
 Il s'agit essentiellement d'un ensemble de petites applications Django ainsi que des templates et les fichiers statiques
-associés pour faire tourner le site. 
+associés pour faire tourner le site.
 
 Certains fichiers (avatars, configuration en prod, flatpages, sniffer de la NSA, etc.) ne sont pas présents sur
 le dépôt pour des raisons évidentes qu'il ne faut bien entendu pas vous détailler.
 
-La suite de ce README s'organise ainsi : 
- - Une description rapide de ce que contient le dépôt. 
+La suite de ce README s'organise ainsi :
+ - Une description rapide de ce que contient le dépôt.
  - Des explications pour pouvoir builder et tester ce qui s'y trouve.
  - Des informations sur la manière de contribuer.
- 
+
 Bonne lecture !
 
 
 ## Que contient le dépôt ?
 
-Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage : 
+Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Les répertoires *blog*, *board*, *commons*, *messaging*, *minichat*, *notifications*, *profile* et *slogan*
    contiennent les applications.
  - Les répertoires *media*, *media_pub*, *static*, *static_pub* contiennent les fichiers statiques. *media* et
    *media_pub* ne sont pas utilisés. Le dossier *static_pub* sert à accueillir les fichiers statiques collectés
    automatiquement depuis les sous-répertoires *static* des différentes applications. C'est aussi dans ce dossier
-   que sont uploadés les avatars des utilisateurs. 
+   que sont uploadés les avatars des utilisateurs.
  - Le répertoire *templates* contient les templates globales du site. Les sous-répertoires *templates* des différentes
    applications contiennent les templates spécifiques
    à chaque application.
@@ -35,13 +35,13 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le fichier *settings_ci.py* contient les paramètres de l'intégration continue.
  - Le fichier *settings_docker.py* configure l'environnement Docker de développement.
  - Le reste est classique pour du Django.
-  
+
 La racine du dépôt contient notamment :
  - *pyproject.toml* décrit les dépendances et les groupes de dépendances.
  - *uv.lock* verrouille les versions utilisées.
  - *scripts/* contient les scripts de construction du frontend.
- 
- 
+
+
 ## Build frontend et intégration continue
 
 Node.js 24 et npm construisent les feuilles de style avec Dart Sass et Autoprefixer,

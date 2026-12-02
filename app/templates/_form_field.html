@@ -7,19 +7,19 @@
     <div class="form-group {{ field.css_classes }}{% if field.errors %} has-error{% endif %}">
         {% if field|widget_type == 'checkboxinput' %}
             <div class="checkbox {{ field.css_classes }}">
-                <label class="control-label {% if field.field.required %}required-field{% endif %}" 
+                <label class="control-label {% if field.field.required %}required-field{% endif %}"
                     for="{{ field.id_for_label }}">
                 {{ field }} {{ field.label }}</label>
             </div>
         {% else %}
-            <label class="control-label {% if field.field.required %}required-field{% endif %}" 
+            <label class="control-label {% if field.field.required %}required-field{% endif %}"
                     for="{{ field.id_for_label }}">
                 {{ field.label }}{% if field.field.required %} *{% endif %}
             </label>
 
-            {{ field|add_class:"form-control" }}            
+            {{ field|add_class:"form-control" }}
         {% endif %}
-        
+
         {% if field.errors %}
             {% for error in field.errors %}
                 <span class="label label-danger">
