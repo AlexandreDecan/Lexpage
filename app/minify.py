@@ -3,8 +3,8 @@ from django.core.files.base import ContentFile
 from django.conf import settings
 from django.utils.deconstruct import deconstructible
 
-from jsmin import jsmin
-from csscompressor import compress
+from rjsmin import jsmin
+from rcssmin import cssmin
 
 import logging
 
@@ -25,7 +25,7 @@ class MinifyStatic(StaticFilesStorage):
             if name.endswith('.js') and not name.endswith('.min.js') and self.minify_enabled('js'):
                 func = jsmin
             elif name.endswith('.css') and not name.endswith('.min.css') and self.minify_enabled('css'):
-                func = compress
+                func = cssmin
             else:
                 func = None
 

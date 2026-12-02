@@ -4,7 +4,10 @@ import os
 import filecmp
 import glob
 import datetime
+from tempfile import TemporaryDirectory
+from django.core.management import call_command
 from django.test import TestCase
+from django.test import override_settings
 from django.urls import reverse
 from django.conf import settings
 from . import markdown_extensions
@@ -162,6 +165,31 @@ class SearchViewsTests(TestCase):
                       'date_end': '01/01/15'}
             response = self.client.post(reverse('search'), fields)
             self.assertEqual(response.status_code, 200)
+
+
+class MinifyStaticTests(TestCase):
+    def test_collectstatic_minifies_assets_without_errors(self):
+        with TemporaryDirectory() as static_root:
+            with override_settings(
+                MINIFY_JS=True,
+                MINIFY_CSS=True,
+                STATIC_ROOT=static_root,
+            ):
+                with self.assertNoLogs(level='ERROR'):
+                    call_command(
+                        'collectstatic',
+                        clear=True,
+                        interactive=False,
+                        verbosity=0,
+                    )
+
+            collected_files = [
+                os.path.join(directory, filename)
+                for directory, _, filenames in os.walk(static_root)
+                for filename in filenames
+            ]
+            self.assertTrue(any(path.endswith('.js') for path in collected_files))
+            self.assertTrue(any(path.endswith('.css') for path in collected_files))
 
 
 @unittest.skipIf(not settings.RUN_NPM_TESTS, 'Grunt tests are disabled')

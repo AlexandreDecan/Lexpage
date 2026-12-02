@@ -36,10 +36,8 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le reste est classique pour du Django.
   
 La racine du dépôt contient notamment :
- - *requirements_common.txt* contient les dépendances communes aux différents environnements.
- - *requirements_dev.txt* contient les dépendances pour le développement et les tests.
-   Il charge automatiquement les dépendances de *requirements_common.txt*.
- - *requirements_prod.txt* contient les dépendances supplémentaires pour la production.
+ - *pyproject.toml* décrit les dépendances et les groupes de dépendances.
+ - *uv.lock* verrouille les versions utilisées.
  
  
 ## Intégration continue
@@ -51,19 +49,19 @@ Python 3.13, PostgreSQL 17 et Redis 6. Créer une base `appdb` et un utilisateur
 autorisé à créer des bases de test, puis installer les dépendances et configurer les services :
 
 ```sh
-pip install -r requirements_dev.txt -r requirements_prod.txt
+uv sync --locked --all-groups
 export DJANGO_SETTINGS_MODULE=settings_ci
 export POSTGRES_DB=appdb POSTGRES_USER=postgres POSTGRES_PASSWORD=ci-password
 export POSTGRES_HOST=localhost POSTGRES_PORT=5432 REDIS_LOCATION=127.0.0.1:6379
-python app/manage.py collectstatic --noinput
+uv run python app/manage.py collectstatic --noinput
 ```
 
 Pour les tests unitaires (sans navigateur ni compilation frontend) :
 
 ```sh
 unset SELENIUM_WEBDRIVER RUN_NPM_TESTS
-coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
-coverage xml
+uv run coverage run app/manage.py test -v 2
+uv run coverage xml
 ```
 
 Pour Selenium, installer Firefox ESR dans le `PATH` (Selenium Manager télécharge geckodriver si nécessaire) :
@@ -71,7 +69,7 @@ Pour Selenium, installer Firefox ESR dans le `PATH` (Selenium Manager téléchar
 ```sh
 unset RUN_NPM_TESTS
 export SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1
-python app/manage.py test -v 2 -p 'tests_selenium.py'
+uv run python app/manage.py test -v 2 -p 'tests_selenium.py'
 ```
 
 Pour le frontend, installer Node 16, Ruby 3.1 et Bundler, puis :
@@ -83,7 +81,7 @@ npm ci
 export PATH="$PWD/node_modules/.bin:$PATH"
 bundle config set --local path vendor/bundle
 bundle install
-python app/manage.py test -v 2 commons.tests.StaticFileTests
+uv run python app/manage.py test -v 2 commons.tests.StaticFileTests
 grunt nunjucks compass && git diff --exit-code
 ```
 
@@ -94,23 +92,17 @@ sont enregistrées dans les lockfiles.
 
 Tester localement le site se fait de manière assez simple, pour peu que vous sachiez suivre une documentation :-)
 
-### Mettre en place un environnement virtuel
+### Installer les dépendances
 
-Que vous utilisiez `docker`, `vagrant` ou `virtualenv`, l'important est d'isoler votre environnement.
-Lexpage nécessite Python 3.13 pour fonctionner, ainsi qu'une petite liste de dépendances que
-vous retrouverez dans le fichier *requirements.txt*.
+Lexpage nécessite Python 3.13. Depuis la racine du dépôt, `uv` crée l'environnement
+virtuel et installe les dépendances verrouillées :
 
-Si vous avez Python 3.13 sur votre système, c'est très simple :
- - On commence par installer de quoi gérer un environnement virtuel : `pip install virtualenv` (droits d'administrateur
- requis sauf si vous installez localement, consultez la documentation de `pip`)
- - On crée l'environnement : `virtualenv venv -p python3.13` va créer un environnement avec Python 3.13 dedans,
-   dans le répertoire *venv*.
- - On saute dedans avec `source venv/bin/activate`
- - On installe les dépendances avec `pip install -r requirements_dev.txt`
- - Et on a terminé !
+```sh
+uv sync
+```
 
 Vous pouvez utiliser le serveur de développement de Django pour tester le site:
-`python app/manage.py runserver --settings=settings_dev`
+`uv run python app/manage.py runserver --settings=settings_dev`
 
 ### Configurer et utiliser Django pour servir Lexpage
 
@@ -121,7 +113,7 @@ Avant de pouvoir tester le site, il y a quelques opérations à faire :
 Par défaut, la configuration de développement travaille avec SQLite. En production, nous tournons avec Postgresql.
 Si vous n'aimez pas SQLite ou que vous voulez utiliser autre chose, pensez à adapter le fichier de configuration.
 Dans tous les cas, si c'est la première fois que vous lancez le site, il faudra créer la base de données :
-`python app/manage.py migrate --settings=settings_dev`
+`uv run python app/manage.py migrate --settings=settings_dev`
 
 Cette commande va simplement exécuter les requêtes nécessaires à la création des tables.
 Si vous avez déjà une base de données pré-remplies, elle devrait normalement (et sous réserve de toute bonne volonté
@@ -130,11 +122,11 @@ de la part de l'ORM) être mise à jour automatiquement. Croisez les doigts pour
 A ce stade, une base va être créée et contiendra les différents modèles. La base est globalement vide.
 Des données de test sont fournies dans le répertoire `app/fixtures/`.
 Vous pouvez notamment charger ces données automatiquement dans la base de données via :
-`python app/manage.py loaddata devel --settings=settings_dev`
+`uv run python app/manage.py loaddata devel --settings=settings_dev`
 
 Si vous ne souhaitez pas utiliser ces données, mais que vous voulez tester l'authentification et ces machins-là sur
 le site, il vous faudra au moins un compte administrateur. Utilisez donc Django pour ça :
-`python app/manage.py createsuperuser`
+`uv run python app/manage.py createsuperuser --settings=settings_dev`
 Cette commande va vous permettre de créer un compte administrateur, étape indispensable pour pouvoir vous logguer et,
 si nécessaire, créer d'autres utilisateurs, et ainsi de suite.
 
@@ -143,11 +135,11 @@ si nécessaire, créer d'autres utilisateurs, et ainsi de suite.
 Enfin, afin que le site puisse fournir les fichiers statiques nécessaires à son affichage et à son fonctionnement,
 il convient d'indiquer à Django de collecter ces fichiers statiques depuis les différentes applications qui sont
 utilisées, et de les réunir dans un répertoire qui sert à... regrouper les fichiers statiques. Magie !
-La commande `python app/manage.py collectstatic --settings=settings_dev` fera cela pour vous.
+La commande `uv run python app/manage.py collectstatic --settings=settings_dev` fera cela pour vous.
 
 Bien entendu, c'est une commande à répéter à chaque fois que vous faites des modifications dans les fichiers statiques.
 Fastidieux ? Pas tellement : si vous utilisez le serveur de développement de Django (le truc que vous avez lancé
-avec `python app/manage.py runserver`), vous n'aurez pas à vous en soucier : le serveur de développement de Django
+avec `uv run python app/manage.py runserver`), vous n'aurez pas à vous en soucier : le serveur de développement de Django
 est prévu pour aller rechercher les fichiers statiques directement dans leur répertoire d'origine.
 
 ### Compiler les templates javascript
@@ -176,15 +168,15 @@ confondues) est `app/commons/static/js/nunjucks.templates.js`.
 #### Django retourne une erreur à propos de la base de données
 
 Pensez à créer la base de données localement si ce n'est pas encore fait,
-via `python app/manage.py migrate --settings=settings_dev`
+via `uv run python app/manage.py migrate --settings=settings_dev`
 
-N'oubliez pas de vous créer un superuser pour accéder au site via `python app/manage.py createsuperuser --settings=settings_dev`
+N'oubliez pas de vous créer un superuser pour accéder au site via `uv run python app/manage.py createsuperuser --settings=settings_dev`
 
 
 #### Aucune ressource statique ne semble s'afficher correctement
 
 Les fichiers statiques doivent être collectés et placés dans le répertoire *static_pub/*.
-Django peut le faire pour vous : `python app/manage.py collectstatic --settings=settings_dev`.
+Django peut le faire pour vous : `uv run python app/manage.py collectstatic --settings=settings_dev`.
 
 
 #### L'édito ne s'affiche pas, mais il y a une barre bleue à la place

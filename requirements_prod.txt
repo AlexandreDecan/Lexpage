@@ -1,4 +1,0 @@
--r requirements_common.txt
-psycopg[binary]==3.3.9
-gunicorn==23.0.0
-redis==5.3.1
