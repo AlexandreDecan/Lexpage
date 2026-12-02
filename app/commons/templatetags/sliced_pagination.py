@@ -7,7 +7,7 @@ register = Library()
 class _SlicedPaginator:
     def __init__(self, curpage, npages, maxpages_items):
         """Contructor.
-        
+
         Example:
         >>> _SlicedPaginator(1, 3, 3)
         _SlicedPaginator(curpage=1, npages=3, maxpages_items=3)
@@ -15,20 +15,21 @@ class _SlicedPaginator:
         self.curpage = int(curpage)
         self.npages = int(npages)
         self.maxpages_items = int(maxpages_items)
-        assert 1 <= self.curpage <= self.npages, "%s %s" % (self.curpage,
-                                                            self.npages)
+        assert 1 <= self.curpage <= self.npages, "%s %s" % (self.curpage, self.npages)
         assert self.maxpages_items > 0
-        assert self.maxpages_items % 2 == 1, "Only uneven maxpages_items supported. Unclear how to be presented otherwise."
+        assert self.maxpages_items % 2 == 1, (
+            "Only uneven maxpages_items supported. Unclear how to be presented otherwise."
+        )
         self.max_prev_items = (self.maxpages_items - 1) // 2
         self.max_next_items = self.max_prev_items
-        
+
     def __repr__(self):
         tmpl = "_SlicedPaginator(curpage={0}, npages={1}, maxpages_items={2})"
         return tmpl.format(self.curpage, self.npages, self.maxpages_items)
-        
+
     def _build_full_list(self):
         """Build a full list of pages.
-        
+
         Examples:
         >>> _SlicedPaginator(1, 7, 5)._build_full_list()
         [1, 2, 3, 4, 5]
@@ -50,8 +51,7 @@ class _SlicedPaginator:
         if self.npages <= self.maxpages_items:
             return list(range(1, self.npages + 1))
         else:
-            l = list(range(self.curpage - self.max_prev_items,
-                      self.curpage + self.max_next_items + 1))
+            l = list(range(self.curpage - self.max_prev_items, self.curpage + self.max_next_items + 1))
             while l and l[0] < 1:
                 l.append(l[-1] + 1)
                 del l[0]
@@ -59,11 +59,10 @@ class _SlicedPaginator:
                 l.insert(0, l[0] - 1)
                 del l[-1]
             return l
-            
-    
+
     def prev_pages(self):
         """Get the previous pages.
-        
+
         Example:
         >>> map(lambda i: _SlicedPaginator(i, 6, 3).prev_pages(), range(1, 7))
         [[], [1], [2], [3], [4], [4, 5]]
@@ -75,10 +74,10 @@ class _SlicedPaginator:
         [[], [1], [1, 2], [2, 3], [3, 4], [3, 4, 5], [3, 4, 5, 6]]
         """
         return [x for x in self._build_full_list() if x < self.curpage]
-    
+
     def hidden_prev_pages(self):
         """Check if the previous pages where sliced.
-        
+
         Example:
         >>> map(lambda i: _SlicedPaginator(i, 6, 3).hidden_prev_pages(), range(1, 7))
         [False, False, True, True, True, True]
@@ -91,10 +90,10 @@ class _SlicedPaginator:
         """
         prev_pages = self.prev_pages()
         return len(prev_pages) > 0 and prev_pages[0] > 1
-        
+
     def next_pages(self):
         """Get the next pages.
-        
+
         Example:
         >>> map(lambda i: _SlicedPaginator(i, 6, 3).next_pages(), range(1, 7))
         [[2, 3], [3], [4], [5], [6], []]
@@ -106,10 +105,10 @@ class _SlicedPaginator:
         [[2, 3, 4, 5], [3, 4, 5], [4, 5], [5, 6], [6, 7], [7], []]
         """
         return [x for x in self._build_full_list() if x > self.curpage]
-    
+
     def hidden_next_pages(self):
         """Check if the next pages where sliced.
-        
+
         Example:
         >>> map(lambda i: _SlicedPaginator(i, 6, 3).hidden_next_pages(), range(1, 7))
         [True, True, True, True, False, False]
@@ -129,28 +128,29 @@ class _PaginatorSliceNode(Node):
         self.context_name = context_name
         self.paginatorname = paginatorname
         self.maxpages_items = maxpages_items
+
     def render(self, context):
-        sliced_paginator = _SlicedPaginator(context[self.paginatorname].number,
-                                            context[self.paginatorname].paginator.num_pages,
-                                            self.maxpages_items)
+        sliced_paginator = _SlicedPaginator(
+            context[self.paginatorname].number, context[self.paginatorname].paginator.num_pages, self.maxpages_items
+        )
         context[self.context_name] = sliced_paginator
         return ""
-        
+
 
 def _get_errstr(fnctn):
     s = "%s takes the syntax %s limited_pagination paginator_page max_items\
              as context_variable"
     return s % (fnctn, fnctn)
 
-        
+
 @register.tag
 def sliced_pagination(parser, token):
     """
     Slices a paginator.
-    
+
     Syntax:
     {% sliced_pagination page 5 as sliced_paginator %}
-    
+
     where
      - page is an instance of the Django `Page` class.
      - max_items are the number of items to be shown in total. Ie., 5 will yield
@@ -161,7 +161,7 @@ def sliced_pagination(parser, token):
         << ... 10 11 12 13 15 >>
        Currently only uneven numbers are supported for this parameter due to
        have even lists of pages on both sides.
-    
+
     Sample syntax to use the sliced paginator:
     {% if sliced_paginator.hidden_prev_pages %}
     ...
@@ -176,7 +176,7 @@ def sliced_pagination(parser, token):
     {% if sliced_paginator.hidden_next_pages %}
     ...
     {% endif %}
-    
+
     Produces:
     ...           # only shown if needed
     <a href="?page=3">3</a>
@@ -185,12 +185,12 @@ def sliced_pagination(parser, token):
     <a href="?page=6">6</a>
     <a href="?page=7">7</a>
     ...           # only shown if needed
-    
+
     """
     try:
         fnctn, paginatorname, max_items, trash, context_name = token.split_contents()
     except ValueError:
         raise TemplateSyntaxError(_get_errstr(fnctn))
-    if not trash == 'as':
+    if not trash == "as":
         raise TemplateSyntaxError(_get_errstr(fnctn))
     return _PaginatorSliceNode(context_name, paginatorname, max_items)

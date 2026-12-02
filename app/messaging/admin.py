@@ -4,20 +4,20 @@ from .models import Message, Thread, MessageBox
 
 class MessageAdmin(admin.ModelAdmin):  # pragma: no cover
     model = Message
-    date_hierarchy = 'date'
-    search_field = ('text',)
+    date_hierarchy = "date"
+    search_field = ("text",)
 
 
 class ThreadAdmin(admin.ModelAdmin):  # pragma: no cover
     model = Thread
-    list_display = ('title',)
-    search_field = ('title',)
+    list_display = ("title",)
+    search_field = ("title",)
 
 
 class MessageBoxAdmin(admin.ModelAdmin):  # pragma: no cover
     model = MessageBox
-    list_display = ('user', 'thread', 'is_read', 'status')
-    date_hierarchy = 'date_read'
+    list_display = ("user", "thread", "is_read", "status")
+    date_hierarchy = "date_read"
 
 
 admin.site.register(MessageBox, MessageBoxAdmin)

@@ -11,9 +11,9 @@ class UniqueNotificationManager(models.Manager):
         Returns a tuple of (Notification, created), where created is a boolean
         specifying whether a Notification was created.
         """
-        recipient = kwargs['recipient']
-        app = kwargs['app']
-        key = kwargs['key']
+        recipient = kwargs["recipient"]
+        app = kwargs["app"]
+        key = kwargs["key"]
 
         try:
             return Notification.objects.get(recipient=recipient, app=app, key=key), False
@@ -25,30 +25,28 @@ class UniqueNotificationManager(models.Manager):
 
 class Notification(models.Model):
     ICON = {
-        'blog': 'fa-clipboard',
-        'messaging': 'fa-inbox',
-        'board': 'fa-comments-o',
-        'profile': 'fa-user',
-        'slogan': 'fa-quote-right',
-        'minichat': 'fa-at',
-
-        'game': 'fa-gamepad',
-
-        'info': 'fa-info',
-        'warning': 'fa-warning',
-        'danger': 'fa-minus-circle',
-        'success': 'fa-check',
-        'question': 'fa-question',
-        'reminder': 'fa-bell'
+        "blog": "fa-clipboard",
+        "messaging": "fa-inbox",
+        "board": "fa-comments-o",
+        "profile": "fa-user",
+        "slogan": "fa-quote-right",
+        "minichat": "fa-at",
+        "game": "fa-gamepad",
+        "info": "fa-info",
+        "warning": "fa-warning",
+        "danger": "fa-minus-circle",
+        "success": "fa-check",
+        "question": "fa-question",
+        "reminder": "fa-bell",
     }
 
-    title = models.CharField(verbose_name='Titre', max_length=100)
-    description = models.CharField(verbose_name='Description', max_length=255, blank=True, default='')
-    action = models.CharField(verbose_name='Action', max_length=255, blank=True, default='')
-    recipient = models.ForeignKey(User, verbose_name='Destinataire', on_delete=models.CASCADE)
-    app = models.CharField(verbose_name='Application', max_length=50)
-    key = models.CharField(verbose_name='Clé', max_length=100)
-    date = models.DateTimeField(verbose_name='Date', auto_now_add=True)
+    title = models.CharField(verbose_name="Titre", max_length=100)
+    description = models.CharField(verbose_name="Description", max_length=255, blank=True, default="")
+    action = models.CharField(verbose_name="Action", max_length=255, blank=True, default="")
+    recipient = models.ForeignKey(User, verbose_name="Destinataire", on_delete=models.CASCADE)
+    app = models.CharField(verbose_name="Application", max_length=50)
+    key = models.CharField(verbose_name="Clé", max_length=100)
+    date = models.DateTimeField(verbose_name="Date", auto_now_add=True)
 
     objects = UniqueNotificationManager()
 
@@ -56,20 +54,19 @@ class Notification(models.Model):
         self.delete()
 
     def icon(self):
-        return Notification.ICON.get(self.app, 'fa-warning')
+        return Notification.ICON.get(self.app, "fa-warning")
 
     def __str__(self):
-        return '[%s] %s' % (self.recipient.get_username(), self.title)
+        return "[%s] %s" % (self.recipient.get_username(), self.title)
 
     def show_url(self):
         if self.action:
-            return reverse('notification_show', kwargs={'pk': self.id})
+            return reverse("notification_show", kwargs={"pk": self.id})
 
     def dismiss_url(self):
-        return reverse('notification_api_dismiss', kwargs={'pk': self.id})
+        return reverse("notification_api_dismiss", kwargs={"pk": self.id})
 
     class Meta:
-        get_latest_by = 'date'
-        ordering = ['date']
-        unique_together = ('app', 'key', 'recipient')
-
+        get_latest_by = "date"
+        ordering = ["date"]
+        unique_together = ("app", "key", "recipient")

@@ -9,9 +9,9 @@ from helpers.regex import RE_ATUSER
 
 
 class Message(models.Model):
-    user = models.ForeignKey(User, related_name='+', on_delete=models.CASCADE)
-    text = models.CharField(max_length=180, verbose_name='Message')
-    date = models.DateTimeField(verbose_name='Heure', auto_now_add=True)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    text = models.CharField(max_length=180, verbose_name="Message")
+    date = models.DateTimeField(verbose_name="Heure", auto_now_add=True)
 
     def parse_anchors(self):
         """
@@ -38,7 +38,7 @@ class Message(models.Model):
         'to' in the last message of this author. Old text is available using *old_tex* attribute.
         :return: Unsaved modified message, or None
         """
-        match = re.match(r's/(.+)/(.*)', self.text)
+        match = re.match(r"s/(.+)/(.*)", self.text)
         if match:
             try:
                 # Get latest message for this author
@@ -53,8 +53,10 @@ class Message(models.Model):
         return None
 
     def get_absolute_url(self):
-        return reverse('minichat_archives', kwargs={'year': self.date.year, 'month': self.date.month}) + '#m{}'.format(self.pk)
+        return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + "#m{}".format(
+            self.pk
+        )
 
     class Meta:
-        get_latest_by = 'date'
-        ordering = ['date']
+        get_latest_by = "date"
+        ordering = ["date"]

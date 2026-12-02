@@ -11,68 +11,68 @@ from helpers.regex import RE_URL
 
 
 POST_ICONS = {
-    'achat': 'fa-shopping-cart',
-    'actualité': 'fa-flash',
-    'argent': 'fa-money',
-    'amour': 'fa-heart',
-    'android': 'fa-mobile',
-    'animaux': 'fa-bug',
-    'animation': 'fa-film',
-    'archive': 'fa-archive',
-    'astuces': 'fa-key',
-    'bd': 'fa-comment-o',
-    'bière': 'fa-beer',
-    'blague': 'fa-smile-o',
-    'bouffe': 'fa-cutlery',
-    'cadeau': 'fa-gift',
-    'calendrier': 'fa-calendar',
-    'carte': 'fa-map-marker',
-    'casse-tête': 'fa-puzzle-piece',
-    'citation': 'fa-quote-right',
-    'clavier': 'fa-keyboard-o',
-    'code': 'fa-code',
-    'coeur': 'fa-heart',
-    'court-métrage': 'fa-film',
-    'date': 'fa-calendar',
-    'download': 'fa-download',
-    'économie': 'fa-money',
-    'énigme': 'fa-puzzle-piece',
-    'femme': 'fa-female',
-    'film': 'fa-film',
-    'geek': 'fa-laptop',
-    'graphique': 'fa-bar-chart-o',
-    'homme': 'fa-male',
-    'humour': 'fa-smile-o',
-    'ios': 'fa-mobile',
-    'ipad': 'fa-tablet',
-    'iphone': 'fa-mobile',
-    'image': 'fa-picture-o',
-    'internet': 'fa-globe',
-    'jeu': 'fa-gamepad',
-    'lecture': 'fa-book',
-    'livre': 'fa-book',
-    'maison': 'fa-home',
-    'mobile': 'fa-mobile',
-    'monde': 'fa-globe',
-    'musique': 'fa-music',
-    'nourriture': 'fa-cutlery',
-    'nsfw': 'fa-warning',
-    'p2p': 'fa-exchange',
-    'pc': 'fa-desktop',
-    'people': 'fa-group',
-    'photo': 'fa-camera',
-    'quickshare': 'fa-share-alt',
-    'réseau': 'fa-signal',
-    'sciences': 'fa-flask',
-    'smartphone': 'fa-mobile',
-    'statistique' : 'fa-bar-chart-o',
-    'tablette': 'fa-tablet',
-    'téléchargement': 'fa-download',
-    'téléphone': 'fa-phone',
-    'terre': 'fa-globe',
-    'vidéo': 'fa-video-camera',
-    'voyage': 'fa-plane',
-    'wifi': 'fa-signal',
+    "achat": "fa-shopping-cart",
+    "actualité": "fa-flash",
+    "argent": "fa-money",
+    "amour": "fa-heart",
+    "android": "fa-mobile",
+    "animaux": "fa-bug",
+    "animation": "fa-film",
+    "archive": "fa-archive",
+    "astuces": "fa-key",
+    "bd": "fa-comment-o",
+    "bière": "fa-beer",
+    "blague": "fa-smile-o",
+    "bouffe": "fa-cutlery",
+    "cadeau": "fa-gift",
+    "calendrier": "fa-calendar",
+    "carte": "fa-map-marker",
+    "casse-tête": "fa-puzzle-piece",
+    "citation": "fa-quote-right",
+    "clavier": "fa-keyboard-o",
+    "code": "fa-code",
+    "coeur": "fa-heart",
+    "court-métrage": "fa-film",
+    "date": "fa-calendar",
+    "download": "fa-download",
+    "économie": "fa-money",
+    "énigme": "fa-puzzle-piece",
+    "femme": "fa-female",
+    "film": "fa-film",
+    "geek": "fa-laptop",
+    "graphique": "fa-bar-chart-o",
+    "homme": "fa-male",
+    "humour": "fa-smile-o",
+    "ios": "fa-mobile",
+    "ipad": "fa-tablet",
+    "iphone": "fa-mobile",
+    "image": "fa-picture-o",
+    "internet": "fa-globe",
+    "jeu": "fa-gamepad",
+    "lecture": "fa-book",
+    "livre": "fa-book",
+    "maison": "fa-home",
+    "mobile": "fa-mobile",
+    "monde": "fa-globe",
+    "musique": "fa-music",
+    "nourriture": "fa-cutlery",
+    "nsfw": "fa-warning",
+    "p2p": "fa-exchange",
+    "pc": "fa-desktop",
+    "people": "fa-group",
+    "photo": "fa-camera",
+    "quickshare": "fa-share-alt",
+    "réseau": "fa-signal",
+    "sciences": "fa-flask",
+    "smartphone": "fa-mobile",
+    "statistique": "fa-bar-chart-o",
+    "tablette": "fa-tablet",
+    "téléchargement": "fa-download",
+    "téléphone": "fa-phone",
+    "terre": "fa-globe",
+    "vidéo": "fa-video-camera",
+    "voyage": "fa-plane",
+    "wifi": "fa-signal",
 }
 
 
@@ -123,11 +123,11 @@ class BlogPost(models.Model):
     STATUS_HIDDEN = 5
 
     STATUS_CHOICES = (
-        (STATUS_DRAFT, 'Brouillon'),
-        (STATUS_SUBMITTED, 'Proposé'),
-        (STATUS_APPROVED, 'Validé'),
-        (STATUS_PUBLISHED, 'Publié'),
-        (STATUS_HIDDEN, 'Masqué')
+        (STATUS_DRAFT, "Brouillon"),
+        (STATUS_SUBMITTED, "Proposé"),
+        (STATUS_APPROVED, "Validé"),
+        (STATUS_PUBLISHED, "Publié"),
+        (STATUS_HIDDEN, "Masqué"),
     )
 
     PRIORITY_VERY_HIGH = 1
@@ -137,35 +137,47 @@ class BlogPost(models.Model):
     PRIORITY_VERY_LOW = 14
 
     PRIORITY_CHOICES = (
-        (PRIORITY_VERY_HIGH, 'Urgente'),
-        (PRIORITY_HIGH, 'Haute'),
-        (PRIORITY_NORMAL, 'Normale'),
-        (PRIORITY_LOW, 'Faible'),
-        (PRIORITY_VERY_LOW, 'Très faible')
+        (PRIORITY_VERY_HIGH, "Urgente"),
+        (PRIORITY_HIGH, "Haute"),
+        (PRIORITY_NORMAL, "Normale"),
+        (PRIORITY_LOW, "Faible"),
+        (PRIORITY_VERY_LOW, "Très faible"),
     )
 
-    title = models.CharField(verbose_name='Titre', max_length=100)
+    title = models.CharField(verbose_name="Titre", max_length=100)
     slug = models.SlugField(max_length=120, unique=False)
-    tags = models.CharField(verbose_name='Étiquettes', max_length=100, blank=True, help_text='Étiquettes associées, séparées par un espace.')
-    abstract = models.TextField(verbose_name='Chapeau', help_text='Mis en page avec Markdown.')
-    text = models.TextField(verbose_name='Contenu', help_text='Mis en page avec Markdown.', blank=True)
-    author = models.ForeignKey(User, verbose_name='Auteur', on_delete=models.CASCADE)
-    date_created = models.DateTimeField(verbose_name='Date de création', auto_now_add=True)
-    approved_by = models.ForeignKey(User, verbose_name='Validateur', blank=True, null=True, related_name='+', on_delete=models.CASCADE)
-    date_approved = models.DateTimeField(verbose_name='Date de validation', blank=True, null=True)
-    date_published = models.DateTimeField(verbose_name='Date de publication', blank=True, null=True)
-    date_modified = models.DateTimeField(verbose_name='Date de dernière modification', blank=True, null=True, auto_now=True)
-    priority = models.SmallIntegerField(verbose_name='Priorité', choices=PRIORITY_CHOICES, default=PRIORITY_NORMAL)
-    status = models.SmallIntegerField(verbose_name='État', choices=STATUS_CHOICES, default=STATUS_DRAFT)
+    tags = models.CharField(
+        verbose_name="Étiquettes", max_length=100, blank=True, help_text="Étiquettes associées, séparées par un espace."
+    )
+    abstract = models.TextField(verbose_name="Chapeau", help_text="Mis en page avec Markdown.")
+    text = models.TextField(verbose_name="Contenu", help_text="Mis en page avec Markdown.", blank=True)
+    author = models.ForeignKey(User, verbose_name="Auteur", on_delete=models.CASCADE)
+    date_created = models.DateTimeField(verbose_name="Date de création", auto_now_add=True)
+    approved_by = models.ForeignKey(
+        User, verbose_name="Validateur", blank=True, null=True, related_name="+", on_delete=models.CASCADE
+    )
+    date_approved = models.DateTimeField(verbose_name="Date de validation", blank=True, null=True)
+    date_published = models.DateTimeField(verbose_name="Date de publication", blank=True, null=True)
+    date_modified = models.DateTimeField(
+        verbose_name="Date de dernière modification", blank=True, null=True, auto_now=True
+    )
+    priority = models.SmallIntegerField(verbose_name="Priorité", choices=PRIORITY_CHOICES, default=PRIORITY_NORMAL)
+    status = models.SmallIntegerField(verbose_name="État", choices=STATUS_CHOICES, default=STATUS_DRAFT)
 
     objects = models.Manager()
-    drafts = PostManager(STATUS_DRAFT, ('-date_created',))
-    submitted = PostManager(STATUS_SUBMITTED, ('priority', 'date_created'))
-    approved = PostManager(STATUS_APPROVED, ('priority', 'date_created',))
-    published = PostManager(STATUS_PUBLISHED, ('date_published',))
+    drafts = PostManager(STATUS_DRAFT, ("-date_created",))
+    submitted = PostManager(STATUS_SUBMITTED, ("priority", "date_created"))
+    approved = PostManager(
+        STATUS_APPROVED,
+        (
+            "priority",
+            "date_created",
+        ),
+    )
+    published = PostManager(STATUS_PUBLISHED, ("date_published",))
 
     def get_absolute_url(self):
-        return reverse('blog_post_show', kwargs={'pk': self.pk})
+        return reverse("blog_post_show", kwargs={"pk": self.pk})
 
     def main_link(self):
         """
@@ -186,21 +198,21 @@ class BlogPost(models.Model):
         for tag in tags:
             if tag in POST_ICONS:
                 return POST_ICONS[tag]
-        return 'fa-question'
+        return "fa-question"
 
     def get_next(self):
-        """ Return the next published post."""
+        """Return the next published post."""
 
         try:
-            return BlogPost.published.filter(date_published__gt=self.date_published).order_by('date_published')[0]
+            return BlogPost.published.filter(date_published__gt=self.date_published).order_by("date_published")[0]
         except IndexError:
             pass
 
     def get_previous(self):
-        """ Return the previous published post. """
+        """Return the previous published post."""
 
         try:
-            return BlogPost.published.filter(date_published__lt=self.date_published).order_by('-date_published')[0]
+            return BlogPost.published.filter(date_published__lt=self.date_published).order_by("-date_published")[0]
         except IndexError:
             pass
 
@@ -212,16 +224,13 @@ class BlogPost(models.Model):
         """
 
         is_owner = self.author == user
-        if not user.has_perm('blog.can_approve'):
+        if not user.has_perm("blog.can_approve"):
             return is_owner and (
                 (self.status == BlogPost.STATUS_DRAFT)
                 or (self.is_quickshare() and self.status == BlogPost.STATUS_PUBLISHED)
             )
         else:
-            return (
-                (is_owner and self.status == BlogPost.STATUS_DRAFT)
-                or (self.status > BlogPost.STATUS_DRAFT)
-            )
+            return (is_owner and self.status == BlogPost.STATUS_DRAFT) or (self.status > BlogPost.STATUS_DRAFT)
 
     def change_status(self, user, new_status):
         """
@@ -261,17 +270,16 @@ class BlogPost(models.Model):
         :return: list of tags
         """
 
-        return [str(x) for x in self.tags.split(' ') if len(x) > 0]
+        return [str(x) for x in self.tags.split(" ") if len(x) > 0]
 
     def is_quickshare(self):
-        return 'quickshare' in self.tags_list()
+        return "quickshare" in self.tags_list()
 
     def __str__(self):
         return str(self.title)
 
     class Meta:
-        get_latest_by = 'date_published'
-        ordering = ['-date_published']
-        verbose_name = 'Billet'
-        permissions = (('can_approve', 'Peut valider'),)
-
+        get_latest_by = "date_published"
+        ordering = ["-date_published"]
+        verbose_name = "Billet"
+        permissions = (("can_approve", "Peut valider"),)

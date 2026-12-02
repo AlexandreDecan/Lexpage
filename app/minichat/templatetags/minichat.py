@@ -5,7 +5,7 @@ from django.utils.html import conditional_escape
 
 import re
 
-register = template.Library() 
+register = template.Library()
 
 simple_url_re = None
 
@@ -13,7 +13,9 @@ simple_url_re = None
 def lazy_simple_url_re():
     global simple_url_re
     if simple_url_re == None:
-        simple_url_re = re.compile(r'((https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])', re.IGNORECASE)
+        simple_url_re = re.compile(
+            r"((https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])", re.IGNORECASE
+        )
     return simple_url_re
 
 
@@ -21,7 +23,7 @@ def lazy_simple_url_re():
 def highlight_anchor(string, arg, autoescape=True):
     string = conditional_escape(string) if autoescape else string
     if arg:
-        result = re.sub('(@{})(\\b)'.format(arg), r'<span class="highlight">\1</span>\2', string)
+        result = re.sub("(@{})(\\b)".format(arg), r'<span class="highlight">\1</span>\2', string)
     else:
         result = string
     return mark_safe(result)
@@ -30,8 +32,8 @@ def highlight_anchor(string, arg, autoescape=True):
 @stringfilter
 def urlize2(value, arg, autoescape=True):
     """
-    Look into value for url (http://....) and replace 
-    those URL by <a href="url">arg</a>. 
+    Look into value for url (http://....) and replace
+    those URL by <a href="url">arg</a>.
     """
     if autoescape:
         esc = conditional_escape
@@ -45,7 +47,7 @@ def urlize2(value, arg, autoescape=True):
 @stringfilter
 def urlize3(value, autoescape=True):
     """
-    Look into value for url and replace by a glyphicon. 
+    Look into value for url and replace by a glyphicon.
     """
     if autoescape:
         esc = conditional_escape
@@ -56,7 +58,6 @@ def urlize3(value, autoescape=True):
     return mark_safe(lazy_simple_url_re().sub(substitute, value))
 
 
-register.filter('highlight_anchor', highlight_anchor, needs_autoescape=True)
-register.filter('urlize2', urlize2, needs_autoescape=True)
-register.filter('urlize3', urlize3, needs_autoescape=True)
-
+register.filter("highlight_anchor", highlight_anchor, needs_autoescape=True)
+register.filter("urlize2", urlize2, needs_autoescape=True)
+register.filter("urlize3", urlize3, needs_autoescape=True)

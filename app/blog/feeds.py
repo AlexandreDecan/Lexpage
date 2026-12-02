@@ -5,12 +5,12 @@ from .models import BlogPost
 
 
 class LatestEntriesFeed(Feed):
-    title = 'Derniers billets'
-    link = reverse_lazy('blog_archives')
-    description = 'Derniers billets postés sur Lexpage'
+    title = "Derniers billets"
+    link = reverse_lazy("blog_archives")
+    description = "Derniers billets postés sur Lexpage"
 
     def items(self):
-        return BlogPost.published.order_by('-date_published')[:10]
+        return BlogPost.published.order_by("-date_published")[:10]
 
     def item_title(self, item):
         return item.title
@@ -22,4 +22,4 @@ class LatestEntriesFeed(Feed):
         return item.abstract
 
     def item_link(self, item):
-        return reverse_lazy('blog_post_show', kwargs={'pk': item.pk, 'slug': item.slug})
+        return reverse_lazy("blog_post_show", kwargs={"pk": item.pk, "slug": item.slug})

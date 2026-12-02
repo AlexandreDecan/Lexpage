@@ -21,11 +21,11 @@ class ThreadManager(models.Manager):
         if len(title) == 0:
             usernames = [user.get_username()] + [x.get_username() for x in targets]
             usernames.sort()
-            title = 'Conversation entre %s et %s' % (', '.join(usernames[:-1]), usernames[-1])
+            title = "Conversation entre %s et %s" % (", ".join(usernames[:-1]), usernames[-1])
 
         # Create thread
         thread = Thread(title=title)
-        thread.save()   # Needed to have a PK value
+        thread.save()  # Needed to have a PK value
 
         # Create user's message box
         userMBox = MessageBox(user=user, thread=thread)
@@ -42,15 +42,22 @@ class ThreadManager(models.Manager):
 
 
 class Thread(models.Model):
-    title = models.CharField(verbose_name='Titre', max_length=60)
-    last_message = models.ForeignKey('Message', verbose_name='Dernier message', related_name='+', db_constraint=False, default=-1, on_delete=models.CASCADE)
+    title = models.CharField(verbose_name="Titre", max_length=60)
+    last_message = models.ForeignKey(
+        "Message",
+        verbose_name="Dernier message",
+        related_name="+",
+        db_constraint=False,
+        default=-1,
+        on_delete=models.CASCADE,
+    )
 
     objects = ThreadManager()
 
     class Meta:
-        get_latest_by = 'last_message'
-        ordering = ['-last_message__date']
-        verbose_name = 'Conversation'
+        get_latest_by = "last_message"
+        ordering = ["-last_message__date"]
+        verbose_name = "Conversation"
 
     def __str__(self):
         return self.title
@@ -103,18 +110,18 @@ class Thread(models.Model):
 
 
 class Message(models.Model):
-    author = models.ForeignKey(User, verbose_name='Auteur', related_name='+', on_delete=models.CASCADE)
-    thread = models.ForeignKey(Thread, verbose_name='Conversation', on_delete=models.CASCADE)
-    text = models.TextField(verbose_name='Message')
-    date = models.DateTimeField(verbose_name='Date', auto_now_add=True)
+    author = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, verbose_name="Conversation", on_delete=models.CASCADE)
+    text = models.TextField(verbose_name="Message")
+    date = models.DateTimeField(verbose_name="Date", auto_now_add=True)
 
     def __str__(self):
         return self.text
 
     class Meta:
-        get_latest_by = 'date'
-        ordering = ['date']
-        verbose_name = 'Message'
+        get_latest_by = "date"
+        ordering = ["date"]
+        verbose_name = "Message"
 
 
 class MessageBoxManager(models.Manager):
@@ -134,33 +141,33 @@ class MessageBox(models.Model):
     STATUS_ARCHIVED = 2
 
     STATUS_CHOICES = (
-        (STATUS_NORMAL, 'Normal'),
-        (STATUS_ARCHIVED, 'Archivée'),
-        (STATUS_DELETED, 'Supprimée'),
+        (STATUS_NORMAL, "Normal"),
+        (STATUS_ARCHIVED, "Archivée"),
+        (STATUS_DELETED, "Supprimée"),
     )
 
-    user = models.ForeignKey(User, verbose_name='Propriétaire', on_delete=models.CASCADE)
-    thread = models.ForeignKey(Thread, verbose_name='Conversation', on_delete=models.CASCADE)
-    date_read = models.DateTimeField(verbose_name='Dernière lecture', default=DEFAULT_UNREAD_DATE)
-    is_starred = models.BooleanField(verbose_name='Favorites ?', default=False)
-    status = models.SmallIntegerField(verbose_name='État', choices=STATUS_CHOICES, default=STATUS_NORMAL)
+    user = models.ForeignKey(User, verbose_name="Propriétaire", on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, verbose_name="Conversation", on_delete=models.CASCADE)
+    date_read = models.DateTimeField(verbose_name="Dernière lecture", default=DEFAULT_UNREAD_DATE)
+    is_starred = models.BooleanField(verbose_name="Favorites ?", default=False)
+    status = models.SmallIntegerField(verbose_name="État", choices=STATUS_CHOICES, default=STATUS_NORMAL)
 
     objects = models.Manager()
     archived = MessageBoxManager(STATUS_ARCHIVED)
     unarchived = MessageBoxManager(STATUS_NORMAL)
 
     class Meta:
-        ordering = ['-thread__last_message__date']
-        verbose_name = 'Boîte de réception'
-        verbose_name_plural = 'Boîtes de réceptions'
+        ordering = ["-thread__last_message__date"]
+        verbose_name = "Boîte de réception"
+        verbose_name_plural = "Boîtes de réceptions"
 
     def __str__(self):
-        return '%s: %s' % (self.user, self.thread)
+        return "%s: %s" % (self.user, self.thread)
 
     @property
     def is_read(self):
         return self.thread.last_message.date <= self.date_read
-        
+
     @property
     def is_archived(self):
         return self.status == MessageBox.STATUS_ARCHIVED
@@ -203,7 +210,7 @@ class MessageBox(models.Model):
         # Get MessageBoxes
         message_boxes = MessageBox.objects.filter(thread=self.thread)
 
-        # If every authors' MessageBox for this Thread is 
+        # If every authors' MessageBox for this Thread is
         # STATUS_DELETED, then remove everything related...
         for message_box in message_boxes:
             if message_box.status != MessageBox.STATUS_DELETED:

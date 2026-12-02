@@ -12,11 +12,11 @@ class SearchView(View):
 
         if self.form.is_valid():
             # Compute the query and store it
-            query = self.form.cleaned_data['query_text']
-            target = self.form.cleaned_data['target']
-            author = self.form.cleaned_data['author']
-            date_start = self.form.cleaned_data['date_start']
-            date_end = self.form.cleaned_data['date_end']
+            query = self.form.cleaned_data["query_text"]
+            target = self.form.cleaned_data["target"]
+            author = self.form.cleaned_data["author"]
+            date_start = self.form.cleaned_data["date_start"]
+            date_end = self.form.cleaned_data["date_end"]
 
             self.search = search.SEARCH[target]
 
@@ -31,20 +31,20 @@ class SearchView(View):
         return self.render(request)
 
     def render(self, request):
-        context = {'form': self.form}
+        context = {"form": self.form}
 
-        if hasattr(self, 'query'):
+        if hasattr(self, "query"):
             # We have a query, compute the queryset
-            results = self.search['manager'].all().filter(self.query).order_by('-' + self.search['date_field'])
+            results = self.search["manager"].all().filter(self.query).order_by("-" + self.search["date_field"])
             result_list = []
             for result in results:
-                setattr(result, 'search_title', self.search['display_title'](result))
-                setattr(result, 'search_summary', self.search['display_summary'](result))
+                setattr(result, "search_title", self.search["display_title"](result))
+                setattr(result, "search_summary", self.search["display_summary"](result))
 
-                setattr(result, 'search_author', self.search['display_author'](result))
-                setattr(result, 'search_date', self.search['display_date'](result))
+                setattr(result, "search_author", self.search["display_author"](result))
+                setattr(result, "search_date", self.search["display_date"](result))
                 result_list.append(result)
-            context['result_title'] = self.search['title']
-            context['result_list'] = result_list
+            context["result_title"] = self.search["title"]
+            context["result_list"] = result_list
 
-        return render(request, 'commons/search.html', context)
+        return render(request, "commons/search.html", context)

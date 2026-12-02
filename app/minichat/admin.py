@@ -4,10 +4,11 @@ from .models import Message
 
 class MessageAdmin(admin.ModelAdmin):  # pragma: no cover
     model = Message
-    list_display = ('user', 'text', 'date')
-    search_field = ('user__username', 'text')
-    ordering = ('-date',)
-    date_hierarchy = 'date'
-    list_editable = ('text',)
+    list_display = ("user", "text", "date")
+    search_field = ("user__username", "text")
+    ordering = ("-date",)
+    date_hierarchy = "date"
+    list_editable = ("text",)
+
 
 admin.site.register(Message, MessageAdmin)
