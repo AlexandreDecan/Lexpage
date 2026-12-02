@@ -101,7 +101,7 @@ $(document).ready(function() {
         confirmActionForm = actionForm.length ? actionForm : null;
         var confirmButton = $('#confirm-action #confirm-action-yes');
         if (confirmActionForm) {
-            confirmButton.removeAttr('href');
+            confirmButton.attr('href', '#');
         } else {
             confirmButton.attr('href', $(this).attr('href'));
         }
