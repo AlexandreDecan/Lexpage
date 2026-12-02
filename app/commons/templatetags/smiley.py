@@ -40,15 +40,13 @@ def replace_smiley(value):
     for s, name in smiley_list:
         value = value.replace(
             s,
-            '<img alt="{code}" src="{path}"/>'.format(
-                code=s, path=os.path.join(online_smiley_dir, name + ".gif")
-            ),
+            '<img alt="{code}" src="{path}"/>'.format(code=s, path=os.path.join(online_smiley_dir, name + ".gif")),
         )
 
     # Convert other smiley's
     for name, ext in smiley_other:
         value = value.replace(
-            ":%s:" % name,
+            f":{name}:",
             '<img alt=":{name}:" src="{path}"/>'.format(
                 name=name, path=os.path.join(online_smiley_dir, name + "." + ext)
             ),

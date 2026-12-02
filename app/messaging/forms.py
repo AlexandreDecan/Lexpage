@@ -7,7 +7,7 @@ from .models import Message
 
 class ReplyForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
-        super(ReplyForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["text"].widget.attrs.update({"rows": 5})
 
     class Meta:
@@ -27,13 +27,13 @@ class NewThreadForm(forms.Form):
     recipients = forms.CharField(
         max_length=100,
         label="Destinataires",
-        help_text="Vous pouvez choisir jusqu'à %d destinataires, séparés par un espace." % MAX_RECIPIENTS,
+        help_text=f"Vous pouvez choisir jusqu'à {MAX_RECIPIENTS} destinataires, séparés par un espace.",
     )
     text = forms.CharField(label="Message", required=True, widget=forms.Textarea({"rows": 5}))
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")
-        super(NewThreadForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["recipients"].widget.attrs.update({"class": "username_complete"})
 
     def clean_recipients(self):
@@ -49,14 +49,14 @@ class NewThreadForm(forms.Form):
                         raise forms.ValidationError("Vous ne devez pas vous inscrire dans les destinataires.")
                     else:
                         recipients.append(user)
-            except ActiveUser.DoesNotExist:
-                raise forms.ValidationError("Le nom d'utilisateur %s est incorrect." % str(recipient))
+            except ActiveUser.DoesNotExist as error:
+                raise forms.ValidationError(f"Le nom d'utilisateur {recipient} est incorrect.") from error
 
         # OK, so we now have a list of User objects...
         if not (1 <= len(recipients)):
             raise forms.ValidationError("Vous devez au moins choisir un destinataire.")
         if not (len(recipients) <= NewThreadForm.MAX_RECIPIENTS):
             raise forms.ValidationError(
-                "Vous ne pouvez entrer qu'au maximum %d destinataires." % NewThreadForm.MAX_RECIPIENTS
+                f"Vous ne pouvez entrer qu'au maximum {NewThreadForm.MAX_RECIPIENTS} destinataires."
             )
         return recipients

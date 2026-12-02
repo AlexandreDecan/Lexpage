@@ -47,4 +47,4 @@ class Command(BaseCommand):
         if latest_delay + 600 >= delay:  # Add 10 minutes to latest_delay as cron job are not very accurate
             post = BlogPost.approved.first()
             post.change_status(None, BlogPost.STATUS_PUBLISHED)
-            return "Publish %s" % post.title
+            return f"Publish {post.title}"

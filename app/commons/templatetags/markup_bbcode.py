@@ -60,7 +60,8 @@ _advanced_tags = [
     # sign=
     (
         r"\[sign=(.*?)\](.*?)\[/sign\]",
-        r'<div class="smiley-sign"><div class="smiley-sign-text">\2</div><div class="smiley-sign-smiley">\1</div></div>',
+        r'<div class="smiley-sign"><div class="smiley-sign-text">\2</div>'
+        r'<div class="smiley-sign-smiley">\1</div></div>',
         r"\2",
     ),
     # spoiler

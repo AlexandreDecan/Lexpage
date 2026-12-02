@@ -19,8 +19,8 @@ def new_slogan_notification(sender, created, **kwargs):
             Notification.objects.get_or_create(
                 recipient=recipient,
                 title="Nouveau slogan",
-                description="Le slogan <em>%s</em> a été proposé par %s et doit être validé pour être visible."
-                % (force_escape(slogan.slogan), slogan.author),
+                description=f"Le slogan <em>{force_escape(slogan.slogan)}</em> a été proposé par {slogan.author} "
+                "et doit être validé pour être visible.",
                 action=reverse("admin:slogan_slogan_changelist"),
                 app="slogan",
                 key=slogan.pk,

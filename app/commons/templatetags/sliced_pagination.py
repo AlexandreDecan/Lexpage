@@ -14,7 +14,7 @@ class _SlicedPaginator:
         self.curpage = int(curpage)
         self.npages = int(npages)
         self.maxpages_items = int(maxpages_items)
-        assert 1 <= self.curpage <= self.npages, "%s %s" % (self.curpage, self.npages)
+        assert 1 <= self.curpage <= self.npages, f"{self.curpage} {self.npages}"
         assert self.maxpages_items > 0
         assert self.maxpages_items % 2 == 1, (
             "Only uneven maxpages_items supported. Unclear how to be presented otherwise."
@@ -50,14 +50,14 @@ class _SlicedPaginator:
         if self.npages <= self.maxpages_items:
             return list(range(1, self.npages + 1))
         else:
-            l = list(range(self.curpage - self.max_prev_items, self.curpage + self.max_next_items + 1))
-            while l and l[0] < 1:
-                l.append(l[-1] + 1)
-                del l[0]
-            while l and l[-1] > self.npages:
-                l.insert(0, l[0] - 1)
-                del l[-1]
-            return l
+            pages = list(range(self.curpage - self.max_prev_items, self.curpage + self.max_next_items + 1))
+            while pages and pages[0] < 1:
+                pages.append(pages[-1] + 1)
+                del pages[0]
+            while pages and pages[-1] > self.npages:
+                pages.insert(0, pages[0] - 1)
+                del pages[-1]
+            return pages
 
     def prev_pages(self):
         """Get the previous pages.
@@ -188,8 +188,8 @@ def sliced_pagination(parser, token):
     """
     try:
         fnctn, paginatorname, max_items, trash, context_name = token.split_contents()
-    except ValueError:
-        raise TemplateSyntaxError(_get_errstr(fnctn))
+    except ValueError as error:
+        raise TemplateSyntaxError(_get_errstr(fnctn)) from error
     if not trash == "as":
         raise TemplateSyntaxError(_get_errstr(fnctn))
     return _PaginatorSliceNode(context_name, paginatorname, max_items)

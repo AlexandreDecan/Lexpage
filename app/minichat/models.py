@@ -7,10 +7,17 @@ from django.urls import reverse
 from helpers.regex import RE_ATUSER
 
 
-class Message(models.Model):
+class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
     text = models.CharField(max_length=180, verbose_name="Message")
     date = models.DateTimeField(verbose_name="Heure", auto_now_add=True)
+
+    class Meta:
+        get_latest_by = "date"
+        ordering = ["date"]
+
+    def get_absolute_url(self):
+        return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + f"#m{self.pk}"
 
     def parse_anchors(self):
         """
@@ -50,10 +57,3 @@ class Message(models.Model):
             except Message.DoesNotExist:
                 return None
         return None
-
-    def get_absolute_url(self):
-        return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + f"#m{self.pk}"
-
-    class Meta:
-        get_latest_by = "date"
-        ordering = ["date"]

@@ -4,7 +4,7 @@ import time
 from django.contrib.auth.models import User
 from django.contrib.humanize.templatetags.humanize import naturalday
 from django.urls import reverse
-from helpers.selenium import *
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from minichat.models import Message
 from minichat.templatetags.minichat import highlight_anchor
 from selenium.webdriver.common.keys import Keys
@@ -37,7 +37,7 @@ class NaturalDayFilterTests(LexpageSeleniumTestCase):
                 for i in range(0, 365 + 30):
                     d = datetime.date.today() - datetime.timedelta(days=i)
                     filter_date = self.selenium.execute_script(
-                        'return env.getFilter("naturalDay")("%s");' % d.isoformat()
+                        f'return env.getFilter("naturalDay")("{d.isoformat()}");'
                     )
                     self.assertEqual(filter_date, naturalday(d, "l j b."))
 
@@ -151,7 +151,7 @@ class MessageVisibilityTests(MinichatSeleniumTests):
         Ensure that given message is visible after given delay.
         """
         # Ensure message was not already visible
-        text_element = '//*[@class="minichat-text-content" and contains(.,"%s")]' % text_message
+        text_element = f'//*[@class="minichat-text-content" and contains(.,"{text_message}")]'
         with self.assertRaises(exceptions.NoSuchElementException):
             self.selenium.find_element(By.XPATH, text_element)
 
@@ -204,7 +204,7 @@ class MessagesGroupingTests(MinichatSeleniumTests):
             self.sleep(125)
 
         self.users = [
-            User.objects.create_user(username=username, email="%s@example.com" % username, password=username)
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
             for username in ("user1", "user2", "user3")
         ]
 
@@ -305,7 +305,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         super().setUp()
 
         self.users = [
-            User.objects.create_user(username=username, email="%s@example.com" % username, password=username)
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
             for username in ("user1", "user2", "user3")
         ]
 
@@ -322,7 +322,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         """
         Visitors should never see a bold anchor.
         """
-        for message, nb in MessagesHighlightingTests.test_cases:
+        for message, _ in MessagesHighlightingTests.test_cases:
             self.post_message(message)
             highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
             self.assertEqual(len(highlights), 0, f"Failed with {message}")
@@ -332,7 +332,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         User3 should never see a bold anchor, as it is not the target of registered anchors.
         """
         self.login("user3", "user3")
-        for message, nb in MessagesHighlightingTests.test_cases:
+        for message, _ in MessagesHighlightingTests.test_cases:
             self.post_message(message)
             highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
             self.assertEqual(len(highlights), 0, f"Failed with {message}")
@@ -349,7 +349,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
             self.assertEqual(len(highlights), nb, f"Failed with {message}")
 
     def test_feature_parity(self):
-        for message, nb in MessagesHighlightingTests.test_cases:
+        for message, _ in MessagesHighlightingTests.test_cases:
             js_result = self.selenium.execute_script(
                 'return env.getFilter("highlightAnchor")("{}", "{}");'.format(message, "user1")
             )
@@ -363,7 +363,7 @@ class ReadingStatusTests(MinichatSeleniumTests):
         super().setUp()
 
         self.users = [
-            User.objects.create_user(username=username, email="%s@example.com" % username, password=username)
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
             for username in ("user1", "user2", "user3")
         ]
 

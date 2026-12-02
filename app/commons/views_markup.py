@@ -8,7 +8,7 @@ class MarkupPreviewView(TemplateView):
 
     @method_decorator(login_required)
     def post(self, request, *args, **kwargs):
-        context = super(MarkupPreviewView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
 
         context["markup"] = kwargs["markup"]
         try:

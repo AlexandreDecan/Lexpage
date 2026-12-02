@@ -53,7 +53,10 @@ class ProfileChangeView(FormView):
             for chunk in image_file.chunks():
                 new_file.write(chunk)
             new_file.close()
-            profile.avatar = f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}{os.path.join(settings.STATIC_URL, file_relative_path)}"
+            profile.avatar = (
+                f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}"
+                f"{os.path.join(settings.STATIC_URL, file_relative_path)}"
+            )
 
         user.save()
         profile.save()
@@ -66,7 +69,7 @@ class ProfileShowView(TemplateView):
     template_name = "profile/profile_show.html"
 
     def get_context_data(self, **kwargs):
-        context = super(ProfileShowView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         user = get_object_or_404(ActiveUser, username=kwargs["username"])
 
         context["profile"] = user
@@ -86,7 +89,7 @@ class LoginView(DefaultLoginView):
         if not remember_me:
             self.request.session.set_expiry(0)
         self.request.session["incognito"] = incognito
-        messages.success(self.request, "Bienvenue %s !" % self.request.user.get_username())
+        messages.success(self.request, f"Bienvenue {self.request.user.get_username()} !")
 
         return response
 

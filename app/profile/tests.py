@@ -150,7 +150,7 @@ class AutocompleteTests(TestCase):
 
     def setUp(self):
         for username in ("user2", "user3"):
-            User.objects.create_user(username=username, email="%s@example.com" % username, password="top_secret")
+            User.objects.create_user(username=username, email=f"{username}@example.com", password="top_secret")
 
     def test_403_without_login(self):
         response = self.client.get(reverse("profile_api_list"), {"query": "adm"}, format="json")
@@ -235,6 +235,6 @@ class AutocompleteTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_403_even_when_query_not_starting_with_prefix(self):
-        """If a query does not start with the prefix BUT the user is not authenticated, we should return 403 and not 400"""
+        """Unauthenticated queries should return 403, even without the prefix."""
         response = self.client.get(reverse("profile_api_list"), {"query": "user1", "prefix": "@"}, format="json")
         self.assertEqual(response.status_code, 403)

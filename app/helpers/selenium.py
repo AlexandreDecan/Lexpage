@@ -31,7 +31,7 @@ class LexpageSeleniumTestCase(LiveServerTestCase):
     @classmethod
     def tearDownClass(cls):
         cls.selenium.quit()
-        super(LexpageSeleniumTestCase, cls).tearDownClass()
+        super().tearDownClass()
 
     def sleep(self, duration):
         return sleep(duration)

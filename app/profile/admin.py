@@ -12,7 +12,18 @@ class ProfileAdminForm(forms.ModelForm):
 
     class Meta:
         model = Profile
-        fields = "__all__"
+        fields = [
+            "user",
+            "gender",
+            "country",
+            "city",
+            "website_name",
+            "website_url",
+            "birthdate",
+            "avatar",
+            "last_visit",
+            "theme",
+        ]
 
 
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover

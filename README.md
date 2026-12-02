@@ -117,6 +117,12 @@ Vous pouvez utiliser le serveur de développement de Django pour tester le site:
 ### Tests
 
 Construisez d'abord les ressources frontend avec `npm ci` puis `npm run build`, avant de lancer les tests.
+Dans un terminal local, sélectionnez les paramètres de développement (la CI configure `settings_ci`) :
+
+```sh
+export DJANGO_SETTINGS_MODULE=settings_dev
+```
+
 Les tests unitaires s'exécutent avec :
 
 ```sh
