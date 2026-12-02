@@ -32,7 +32,7 @@ class Command(BaseCommand):
         context = {"user": user, "notifications": notifications}
         context.update(global_settings())
 
-        subject = render_to_string("notifications/mail_subject.txt", context)
+        subject = "".join(render_to_string("notifications/mail_subject.txt", context).splitlines())
         text = render_to_string("notifications/mail_content.txt", context)
 
         # Send it!
