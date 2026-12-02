@@ -10,23 +10,23 @@
     {% endif %}
     | {{ block.super}}
     {% endblock %}
-    
+
 
     {% block content %}
     {% if not archived %}
         <h3>Boîte de réception <small>({{ box_list|length }})</small></h3>
 
         <p class="well">Votre boîte de réception contient toutes les conversations dans lesquelles
-        vous intervenez. Vous pouvez marquer ces conversations d'une 
-        étoile (<span class="fa fa-star"></span>) afin de les repérer plus facilement, 
-        changer l'état de lecture (<span class="fa fa-eye"></span>), 
-        les déplacer dans les archives (<span class="fa fa-folder-open"></span>), ou 
+        vous intervenez. Vous pouvez marquer ces conversations d'une
+        étoile (<span class="fa fa-star"></span>) afin de les repérer plus facilement,
+        changer l'état de lecture (<span class="fa fa-eye"></span>),
+        les déplacer dans les archives (<span class="fa fa-folder-open"></span>), ou
         encore les supprimer (<span class="text-danger fa fa-trash-o"></span>).</p>
 
     {% else %}
         <h3>Messages archivés <small>({{ box_list|length }})</small></h3>
     {% endif %}
-    
+
     {% if box_list %}
 
     <table class="table table-middle msg-msglist">
@@ -45,11 +45,11 @@
         <td>
         <div class="msg-msglist-flag">
             {% if not box.is_read %}
-                <a data-toggle="tooltip" title="Aller au premier message non-lu" 
+                <a data-toggle="tooltip" title="Aller au premier message non-lu"
                     class="btn btn-sm btn-danger btn-circle"
                     href="{% url 'messaging_show' box.thread.pk %}#unread"><span class="fa fa-eye-slash"></span></span></a>
             {% else %}
-                <a data-toggle="tooltip" title="Aller au dernier message" 
+                <a data-toggle="tooltip" title="Aller au dernier message"
                     class="btn btn-sm btn-info btn-circle"
                     href="{% url 'messaging_show' box.thread.pk %}#last"><span class="fa fa-eye"></span></span></a>
             {% endif %}
@@ -68,10 +68,10 @@
         </div>
 
         <div class="msg-msglist-last-message text-muted small">
-            <span class="badge" data-toggle="tooltip" title="Nombre de messages">{{ box.thread.number }}</span> 
-            Dernier : 
-            {{ box.thread.last_message.date|naturalday }} 
-            à {{ box.thread.last_message.date|time:'H:i' }} par 
+            <span class="badge" data-toggle="tooltip" title="Nombre de messages">{{ box.thread.number }}</span>
+            Dernier :
+            {{ box.thread.last_message.date|naturalday }}
+            à {{ box.thread.last_message.date|time:'H:i' }} par
             <a href="{% url 'profile_show' box.thread.last_message.author %}">
                 {{ box.thread.last_message.author.username }}</a>.
         </div>
@@ -86,7 +86,7 @@
             </a>
         {% endfor %}
         </div>
-        </td> 
+        </td>
 
 
         <td>

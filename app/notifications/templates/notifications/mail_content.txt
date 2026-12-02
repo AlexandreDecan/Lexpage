@@ -1,5 +1,5 @@
 {% load humanize %}
-Bonjour {{ user.username }}, 
+Bonjour {{ user.username }},
 
 Vous avez {{ notifications|length }} notification{{ notifications|pluralize }} non-lue{{ notifications|pluralize }} sur {{ SITE_NAME }} :
 {% for notification in notifications %}
@@ -7,4 +7,3 @@ Vous avez {{ notifications|length }} notification{{ notifications|pluralize }} n
 {% endfor %}
 
 Rendez-vous sur {{ SITE_SCHEME }}://{{ SITE_DOMAIN }} pour plus de détails !
-

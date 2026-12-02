@@ -10,7 +10,7 @@
     <h3>{{ thread.title }}</h3>
 
     {% if thread.blogboardlink %}
-        <p>Cette discussion est en relation avec le billet suivant : </p>    
+        <p>Cette discussion est en relation avec le billet suivant : </p>
         <div class="well">
         {% include "blog/_post_inlist.html" with post=thread.blogboardlink.post %}
         </div>
@@ -19,7 +19,7 @@
     <div align="center">
     {% include "_pagination_param2.html" with page_obj=page_obj page_url='board_thread_show' page_param1=thread.pk page_param2=thread.slug %}
     </div>
-    
+
 
     <div class="board-messagelist">
     {% if previous %}
@@ -61,11 +61,11 @@
         {% with "Envoyer;Publier;Poster;Z'y va;Yes!;Troller;Wesh;+1;Plusun!;Ping;Flooder;Ça c'est sûr !;Détourner"|split:';' as txt %}
             <button class="btn btn-primary" type="submit">{{ txt|random }}</button>
         {% endwith %}
-        </form>  
+        </form>
 
 
         <script>
-        // Add event handler for quote and add quote links. 
+        // Add event handler for quote and add quote links.
         $(document).ready(function () {
             var target = $(".markup-input-bbcode").get(0);
 
@@ -81,7 +81,7 @@
             });
         });
         </script>
-                 
+
     {% else %}
 
         <em>Vous devez être inscrit et identifié.</em>

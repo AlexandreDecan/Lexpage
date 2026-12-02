@@ -13,7 +13,9 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
+        exclude: ^app/[^/]+/migrations/|^app/.*/static/
       - id: trailing-whitespace
+        exclude: ^app/[^/]+/migrations/|^app/.*/static/
       - id: check-merge-conflict
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.9.9

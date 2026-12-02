@@ -5,7 +5,7 @@
 
 {% block content %}
 
-    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="pull-right btn btn-xs btn-info" 
+    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="pull-right btn btn-xs btn-info"
             data-toggle="tooltip"
             href="{% url 'messaging_create' profile.username %}">
             <span class="fa fa-envelope"></span> envoyer un message</a>{% endif %}</h3>
@@ -15,7 +15,7 @@
         <img src="{{ profile.profile.avatar }}" title="{{ profile.username }}" class="avatar"/>
         </span>
 
-    <div class="media-body">    
+    <div class="media-body">
         <dl class="dl-horizontal">
             <dt>Prénom</dt>
             <dd>{{ profile.first_name|default:'-' }}</dd>
@@ -66,7 +66,7 @@
             <dt>Dernière identification</dt>
             <dd>{{ profile.last_login|naturalday }} à {{ profile.last_login|time:"H:i:s" }} ({{ profile.last_login|naturaltime }})</dd>
             <dt>Dernière visite</dt>
-            <dd>{{ profile.profile.last_visit|naturalday }} 
+            <dd>{{ profile.profile.last_visit|naturalday }}
                 à {{ profile.profile.last_visit|time:"H:i:s" }} ({{ profile.profile.last_visit|naturaltime }})</dd>
         </dl>
     {% endif %}

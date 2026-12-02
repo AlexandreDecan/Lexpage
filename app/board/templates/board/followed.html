@@ -9,7 +9,7 @@
     <p class="well">
     Vous trouverez ci-dessous la liste de vos discussions suivies, c'est-à-dire
     les discussions que vous avez au moins partiellement parcourues. Vous pouvez
-    choisir de <a href="{% url 'board_followed' %}">les afficher toutes</a>, ou 
+    choisir de <a href="{% url 'board_followed' %}">les afficher toutes</a>, ou
     de limiter l'affichage à <a href="{% url 'board_followed_unread' %}">celles
     contenant de nouveaux messages</a>.
     </p>
@@ -37,6 +37,6 @@
         {% include "_pagination.html" with page_obj=page_obj page_url='board_followed' %}
     {% endif %}
     </div>
-    
+
 
 {% endblock %}

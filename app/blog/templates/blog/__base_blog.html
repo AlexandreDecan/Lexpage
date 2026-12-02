@@ -1,9 +1,9 @@
 {% extends "__base.html" %}
- 
+
 {% block title %}Billets | {{ block.super }}{% endblock title %}
 
 {% block page %}
-    <h2>Billets 
+    <h2>Billets
         <div class="pull-right">
             <a class="btn"
                 href="{% url 'blog_rss' %}"
@@ -20,7 +20,7 @@
     $(document).ready(function () {
         $(".tags_complete").autocomplete({
             serviceUrl: "{% url 'blog_api_tags' %}",
-            minChars: 2, 
+            minChars: 2,
             autoSelectFirst: true,
             delimiter: " ",
             tabDisabled: true,
