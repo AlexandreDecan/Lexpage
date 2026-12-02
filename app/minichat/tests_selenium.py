@@ -64,15 +64,15 @@ class RemainingChars(MinichatSeleniumTests):
         self.login()
         self.wait_for_minichat()
 
-        self.input_element = self.selenium.find_element_by_css_selector(
+        self.input_element = self.selenium.find_element(By.CSS_SELECTOR,
             self.selenium.execute_script('return app_minichat._input_text_selector;')
         )
 
-        self.remaining_element = self.selenium.find_element_by_css_selector(
+        self.remaining_element = self.selenium.find_element(By.CSS_SELECTOR,
             self.selenium.execute_script('return app_minichat._remaining_chars_selector;')
         )
 
-        self.button_element = self.selenium.find_element_by_css_selector(
+        self.button_element = self.selenium.find_element(By.CSS_SELECTOR,
             self.selenium.execute_script('return app_minichat._button_selector;')
         )
 
@@ -121,7 +121,7 @@ class RemainingChars(MinichatSeleniumTests):
         WebDriverWait(self.selenium, self.timeout).until(
             EC.presence_of_element_located((By.CSS_SELECTOR, '.minichat-text-content'))
         )
-        message = self.selenium.find_element_by_css_selector('.minichat-text-content')
+        message = self.selenium.find_element(By.CSS_SELECTOR, '.minichat-text-content')
         self.assertIn('Hello world! This is a test!', message.text)
 
     def test_post_empty_message(self):
@@ -131,7 +131,7 @@ class RemainingChars(MinichatSeleniumTests):
         """
         self.button_element.click()
 
-        message = self.selenium.find_element_by_css_selector('.contrib-messages .alert-danger')
+        message = self.selenium.find_element(By.CSS_SELECTOR, '.contrib-messages .alert-danger')
         self.assertNotIn('{"text":["Ce champ ne peut être vide."]}', message.text)
         self.assertIn('Ce champ ne peut être vide.', message.text)
 
@@ -152,7 +152,7 @@ class MessageVisibilityTests(MinichatSeleniumTests):
         # Ensure message was not already visible
         text_element = '//*[@class="minichat-text-content" and contains(.,"%s")]' % text_message
         with self.assertRaises(exceptions.NoSuchElementException):
-            self.selenium.find_element_by_xpath(text_element)
+            self.selenium.find_element(By.XPATH, text_element)
 
         # Create new message
         Message.objects.create(user=self.author, text=text_message)
@@ -162,7 +162,7 @@ class MessageVisibilityTests(MinichatSeleniumTests):
             self.force_minichat_refresh()
         else:
             WebDriverWait(self.selenium, timeout).until(
-                lambda driver: driver.find_element_by_xpath(text_element))
+                lambda driver: driver.find_element(By.XPATH, text_element))
 
     def test_post_message(self):
         """
@@ -218,11 +218,11 @@ class MessagesGroupingTests(MinichatSeleniumTests):
         """
         self.force_minichat_refresh()
 
-        displayed_groups = self.selenium.find_elements_by_css_selector('.minichat-group')
+        displayed_groups = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-group')
 
         self.assertEqual(len(groups), len(displayed_groups))
         for i, group in enumerate(groups[::-1]):
-            displayed_messages = displayed_groups[i].find_elements_by_css_selector('.minichat-text-content')
+            displayed_messages = displayed_groups[i].find_elements(By.CSS_SELECTOR, '.minichat-text-content')
             self.assertEqual(len(group), len(displayed_messages))
             for j, message in enumerate(group):
                 self.assertEqual(message, displayed_messages[j].text)
@@ -324,7 +324,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         """
         for message, nb in MessagesHighlightingTests.test_cases:
             self.post_message(message)
-            highlights = self.selenium.find_elements_by_css_selector('.minichat-text-content .highlight')
+            highlights = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-text-content .highlight')
             self.assertEqual(len(highlights), 0, 'Failed with {}'.format(message))
 
     def test_no_highlight_for_user3(self):
@@ -334,7 +334,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         self.login('user3', 'user3')
         for message, nb in MessagesHighlightingTests.test_cases:
             self.post_message(message)
-            highlights = self.selenium.find_elements_by_css_selector('.minichat-text-content .highlight')
+            highlights = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-text-content .highlight')
             self.assertEqual(len(highlights), 0, 'Failed with {}'.format(message))
 
     def test_highlight_for_user1(self):
@@ -345,7 +345,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         for message, nb in MessagesHighlightingTests.test_cases:
             self.post_message(message)
 
-            highlights = self.selenium.find_elements_by_css_selector('.minichat-text-content .highlight')
+            highlights = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-text-content .highlight')
             self.assertEqual(len(highlights), nb, 'Failed with {}'.format(message))
 
     def test_feature_parity(self):
@@ -378,16 +378,16 @@ class ReadingStatusTests(MinichatSeleniumTests):
         expected_read = set(m_read)
         expected_unread = set(m_unread)
 
-        all_messages = self.selenium.find_elements_by_css_selector('.minichat-text')
-        unread_messages = self.selenium.find_elements_by_css_selector('.minichat-text.new')
+        all_messages = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-text')
+        unread_messages = self.selenium.find_elements(By.CSS_SELECTOR, '.minichat-text.new')
 
         read = set()
         unread = set()
         for message in unread_messages:
-            text = message.find_element_by_css_selector('.minichat-text-content').text
+            text = message.find_element(By.CSS_SELECTOR, '.minichat-text-content').text
             unread.add(text)
         for message in all_messages:
-            text = message.find_element_by_css_selector('.minichat-text-content').text
+            text = message.find_element(By.CSS_SELECTOR, '.minichat-text-content').text
             if text not in unread:
                 read.add(text)
 

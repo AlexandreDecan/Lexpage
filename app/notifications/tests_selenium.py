@@ -16,8 +16,8 @@ class NotificationsSeleniumTests(LexpageSeleniumTestCase):
         WebDriverWait(self.selenium, self.timeout).until(
             EC.presence_of_element_located((By.CSS_SELECTOR, '.notification_list .notification'))
         )
-        dropdown = self.selenium.find_element_by_css_selector('#notifications_container .dropdown-toggle')
-        other_element = self.selenium.find_element_by_css_selector('h2')
+        dropdown = self.selenium.find_element(By.CSS_SELECTOR, '#notifications_container .dropdown-toggle')
+        other_element = self.selenium.find_element(By.CSS_SELECTOR, 'h2')
         ActionChains(self.selenium).move_to_element(other_element).move_to_element(dropdown).perform()
 
 
@@ -54,7 +54,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         )
         self.open_notifications_dropdown()
 
-        notifications = self.selenium.find_elements_by_css_selector('.notification_title')
+        notifications = self.selenium.find_elements(By.CSS_SELECTOR, '.notification_title')
         self.assertEqual(len(notifications), 1)
         self.assertEqual(notifications[-1].text, 'salut')
 
@@ -71,7 +71,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         Notification.objects.get_or_create(recipient=self.users[0], app='test', key='2', title='salut1', description='coucou1')
         self.force_notifications_refresh()
 
-        notifications = self.selenium.find_elements_by_css_selector('.notification_title')
+        notifications = self.selenium.find_elements(By.CSS_SELECTOR, '.notification_title')
         self.assertEqual(len(notifications), 2)
         self.assertEqual(notifications[-1].text, 'salut1')
 
@@ -112,38 +112,38 @@ class NotificationsDismissTests(NotificationsSeleniumTests):
         """
         Notifications list shouldn't list dismissed notifications.
         """
-        self.assertEqual(len(self.selenium.find_elements_by_css_selector('.notification_list .notification')), 3)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, '.notification_list .notification')), 3)
         self.open_notifications_dropdown()
 
         # Dismiss one of them
-        self.selenium.find_element_by_css_selector('.notification_list .notification .close').click()
+        self.selenium.find_element(By.CSS_SELECTOR, '.notification_list .notification .close').click()
         self.force_notifications_refresh()
 
-        self.assertEqual(len(self.selenium.find_elements_by_css_selector('.notification_list .notification')), 2)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, '.notification_list .notification')), 2)
 
     def test_dismiss_all_notifications(self):
         """
         Notifications list should disappear if we dismiss all notifications.
         """
-        self.assertEqual(len(self.selenium.find_elements_by_css_selector('.notification_list .notification')), 3)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, '.notification_list .notification')), 3)
         self.open_notifications_dropdown()
 
         # Dismiss all of them
-        element = self.selenium.find_element_by_css_selector('.notification_list .close')
+        element = self.selenium.find_element(By.CSS_SELECTOR, '.notification_list .close')
         element.click()
         WebDriverWait(self.selenium, self.timeout).until(
             EC.staleness_of(element)
         )
 
         self.open_notifications_dropdown()
-        element = self.selenium.find_element_by_css_selector('.notification_list .close')
+        element = self.selenium.find_element(By.CSS_SELECTOR, '.notification_list .close')
         element.click()
         WebDriverWait(self.selenium, self.timeout).until(
             EC.staleness_of(element)
         )
 
         self.open_notifications_dropdown()
-        self.selenium.find_element_by_css_selector('.notification_list .close').click()
+        self.selenium.find_element(By.CSS_SELECTOR, '.notification_list .close').click()
         WebDriverWait(self.selenium, self.timeout).until_not(
             EC.presence_of_element_located((By.CSS_SELECTOR, '.notification_list .notification'))
         )

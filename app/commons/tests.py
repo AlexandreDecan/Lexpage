@@ -7,6 +7,9 @@ import datetime
 from django.test import TestCase
 from django.urls import reverse
 from django.conf import settings
+from . import markdown_extensions
+from .templatetags.markup_markdown import blogpost_markdown
+import markdown
 from .search import SEARCH
 from difflib import context_diff
 from .templatetags import misc
@@ -54,6 +57,81 @@ class MarkupViewsTests(TestCase):
         response = self.client.post(url, {'content': '[embed]http://lexpage.net[/embed]!'})
         self.assertContains(response, '<a class="oembed" href="http://lexpage.net">http://lexpage.net</a>', status_code=200)
         self.client.logout()
+
+
+class MarkdownRenderingTests(TestCase):
+    def test_blogpost_markdown_rendering(self):
+        cases = [
+            (
+                '[!embed](https://example.com/path)',
+                '<p><a class="oembed" href="https://example.com/path">example.com/path</a></p>',
+            ),
+            (
+                'Visit https://example.com/path now.',
+                '<p>Visit <a class="inline-url" href="https://example.com/path">example.com/path</a> now.</p>',
+            ),
+            (
+                '#hashtag',
+                '<p><a class="hashtag" href="/posts/tags/hashtag/">#hashtag</a></p>',
+            ),
+            (
+                '- first\n- second',
+                '<ul>\n<li>first</li>\n<li>second</li>\n</ul>',
+            ),
+            (
+                'first line\nsecond line',
+                '<p>first line<br>\nsecond line</p>',
+            ),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(str(blogpost_markdown(source)), expected)
+
+    def test_spoiler_extension_rendering(self):
+        rendered = markdown.markdown(
+            '$$hidden text$$',
+            extensions=[markdown_extensions.SpoilerExtension()],
+        )
+        self.assertEqual(
+            rendered,
+            '<p><span class="spoiler" onclick="$(this).toggleClass(\'spoiler-show\');">'
+            '<span>hidden text</span></span></p>',
+        )
+
+    def test_bbcode_quote_extension_rendering(self):
+        cases = [
+            (
+                '[quote]quoted text[/quote]',
+                '<p><blockquote>quoted text</blockquote></p>',
+            ),
+            (
+                '[quote=Alice]quoted text[/quote]',
+                '<p><blockquote><cite>Alice</cite>quoted text</blockquote></p>',
+            ),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(
+                    markdown.markdown(
+                        source,
+                        extensions=[markdown_extensions.BBCodeQuoteExtension()],
+                    ),
+                    expected,
+                )
+
+    def test_untrusted_markdown_is_neutralized(self):
+        cases = [
+            ('<script>alert(1)</script>', '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>'),
+            ('<img src=x onerror=alert(1)>', '<p>&lt;img src=x onerror=alert(1)&gt;</p>'),
+            ('[click](javascript:alert(1))', '<p><a href="">click</a></p>'),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                rendered = str(blogpost_markdown(source))
+                self.assertEqual(rendered, expected)
+                self.assertNotIn('<script', rendered.lower())
+                self.assertNotIn('<img', rendered.lower())
+                self.assertNotIn('javascript:', rendered.lower())
 
 
 class SearchViewsTests(TestCase):

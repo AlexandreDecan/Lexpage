@@ -45,19 +45,19 @@ class LexpageSeleniumTestCase(LiveServerTestCase):
 
     def login(self, username='user1', password='user1', incognito=False):
         self.go(reverse('auth_login'))
-        username_input = self.selenium.find_element_by_name("username")
+        username_input = self.selenium.find_element(By.NAME, "username")
         username_input.send_keys(username)
-        password_input = self.selenium.find_element_by_name("password")
+        password_input = self.selenium.find_element(By.NAME, "password")
         password_input.send_keys(password)
 
         if incognito:
-            self.selenium.find_element_by_name('incognito').click()
+            self.selenium.find_element(By.NAME, 'incognito').click()
 
         with self.wait_for_page_load():
-            self.selenium.find_element_by_xpath('//button[text()="S\'identifier"]').click()
+            self.selenium.find_element(By.XPATH, '//button[text()="S\'identifier"]').click()
 
         try:
-            element = self.selenium.find_element_by_css_selector('.alert.alert-danger')
+            element = self.selenium.find_element(By.CSS_SELECTOR, '.alert.alert-danger')
             raise AssertionError('Cannot login: ' + element.text)
         except exceptions.NoSuchElementException:
             pass
@@ -68,7 +68,7 @@ class LexpageSeleniumTestCase(LiveServerTestCase):
 
     @contextmanager
     def wait_for_page_load(self, timeout=None):
-        old_page = self.selenium.find_element_by_tag_name('html')
+        old_page = self.selenium.find_element(By.TAG_NAME, 'html')
         yield
         WebDriverWait(self.selenium, timeout or self.timeout).until(
             EC.staleness_of(old_page)

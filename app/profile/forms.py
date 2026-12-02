@@ -5,8 +5,8 @@ from commons.widgets import DateTimePicker
 from django import forms
 from .models import Profile
 
-from captcha.fields import ReCaptchaField
-from captcha.widgets import ReCaptchaV2Checkbox
+from django_recaptcha.fields import ReCaptchaField
+from django_recaptcha.widgets import ReCaptchaV2Checkbox
 
 import datetime
 
@@ -99,7 +99,7 @@ class RegistrationForm(forms.Form):
     password2 = forms.CharField(widget=forms.PasswordInput,
                                 required=True,
                                 label='Confirmation')
-    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox(api_params={'theme': 'clean', 'hl': 'fr'}))
+    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox(api_params={'hl': 'fr'}))
 
     def __init__(self, *args, **kwargs):
         super(RegistrationForm, self).__init__(*args, **kwargs)
