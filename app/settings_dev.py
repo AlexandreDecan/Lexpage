@@ -40,7 +40,7 @@ MANAGERS = ADMINS
 
 
 # Recaptcha
-RECAPTCHA_PRIVATE_KEY = None
+RECAPTCHA_PRIVATE_KEY = ''
 NOCAPTCHA = False  # Input field, enter "PASSED" in the captcha field to bypass captcha while testing.
 os.environ['RECAPTCHA_TESTING'] = 'True'
 

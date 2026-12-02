@@ -6,6 +6,7 @@ from django import forms
 from .models import Profile
 
 from captcha.fields import ReCaptchaField
+from captcha.widgets import ReCaptchaV2Checkbox
 
 import datetime
 
@@ -98,7 +99,7 @@ class RegistrationForm(forms.Form):
     password2 = forms.CharField(widget=forms.PasswordInput,
                                 required=True,
                                 label='Confirmation')
-    captcha = ReCaptchaField(attrs={'theme': 'clean', 'lang': 'fr'})
+    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox(api_params={'theme': 'clean', 'hl': 'fr'}))
 
     def __init__(self, *args, **kwargs):
         super(RegistrationForm, self).__init__(*args, **kwargs)
