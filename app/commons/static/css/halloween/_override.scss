@@ -5,14 +5,14 @@ h2 {
   font-family: "Frijole", Helvetica, sans-serif;
   border: 0;
   font-size: $font-size-h2 * 0.9;
-  text-shadow: 0 4px 5px opacify(lighten($brand-primary, 30%), 0.6);
+  text-shadow: 0 4px 5px color.adjust(color.adjust($brand-primary, $lightness: 30%), $alpha: 0.6);
   .btn {
     text-shadow: none;
   }
 }
 
 .navbar {
-  background-image: linear-gradient(#341904, lighten($brand-primary, 10%));
+  background-image: linear-gradient(#341904, color.adjust($brand-primary, $lightness: 10%));
 
   .navbar-brand {
     font-family: "Frijole", Helvetica, sans-serif;
@@ -30,7 +30,7 @@ h2 {
 
   border-radius: 0px 0px $border-radius-base $border-radius-base;
   border-top: 6px solid $brand-primary;
-  background-image: linear-gradient(lighten($brand-primary-alt, 50%), white 45px);
+  background-image: linear-gradient(color.adjust($brand-primary-alt, $lightness: 50%), white 45px);
 }
 
 .avatar, .smallavatar, .verysmallavatar {

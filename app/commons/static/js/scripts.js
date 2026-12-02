@@ -9,28 +9,33 @@ if (navigator.userAgent.match(/IEMobile\/10\.0/)) {
   document.querySelector('head').appendChild(msViewportStyle)
 }
 
-function refresh_oembed(target) {
-    target.find('a.oembed').oembed(null, {maxHeight:"400"});
-
-    target.find('span.embedly').each(function (i, e) {
-        e = $(e);
-        var url = "https://noembed.com/embed?url=" + e.attr('data-url');
-
-        $.getJSON(url).done(function (r) {
-            if (r['thumbnail_url']) {
-               e.append('<a href="'+ e.attr('data-url')+ '"><img src="'+r['thumbnail_url']+'"/></a>');
-            } else {
-               e.replaceWith('');
-            }
-        });
-    });
-}
-
 function activate_tooltips(target) {
-    if (!Modernizr.touch){
+    if (!Modernizr.touchevents) {
         $(target).find("[data-toggle='tooltip']").tooltip();
         $(target).find(".avatar[title]").tooltip();
     }
+}
+
+function refresh_embeds(target) {
+    target.find('span.embedly').each(function (i, element) {
+        var embed = $(element);
+        var url = embed.attr('data-url');
+        var link = $('<a>', {href: url, text: url});
+
+        $.getJSON('https://noembed.com/embed', {url: url}).done(function (result) {
+            if (result.thumbnail_url) {
+                embed.empty().append(
+                    $('<a>', {href: url}).append(
+                        $('<img>', {src: result.thumbnail_url, alt: url})
+                    )
+                );
+            } else {
+                embed.replaceWith(link);
+            }
+        }).fail(function () {
+            embed.replaceWith(link);
+        });
+    });
 }
 
 function replace_invalid_avatar(inside) {
@@ -38,8 +43,9 @@ function replace_invalid_avatar(inside) {
     $(inside).find("img.avatar[src='']").each(function() {
       $(this).attr("src", "/static/images/avatars/default.png");
     });
-    $(inside).find("img.avatar").error(function () {
-     $(this).unbind("error").attr("src", "/static/images/avatars/erreur404.png"); });
+    $(inside).find("img.avatar").on("error", function () {
+        $(this).off("error").attr("src", "/static/images/avatars/erreur404.png");
+    });
 }
 
 function getCookie(name) {
@@ -77,17 +83,19 @@ $(document).ready(function() {
     // Activate tooltips
     activate_tooltips($("body"));
 
+    refresh_embeds($("body"));
+
     // Open navbar menu when hover, only if navbar is not collapsed
-    $('#navbarA-collapse .dropdown-toggle').closest('li').hover(function(){
+    $('#navbarA-collapse .dropdown-toggle').closest('li').on('mouseenter', function(){
         if (! $('#navbarA-collapse').hasClass('in'))                
             $(this).addClass('open');
-    }, function() {
+    }).on('mouseleave', function() {
         if (! $('#navbarA-collapse').hasClass('in')) 
             $(this).removeClass('open');
     });
 
     var confirmActionForm = null;
-    $('#confirm-action #confirm-action-yes').click(function (e) {
+    $('#confirm-action #confirm-action-yes').on('click', function (e) {
         if (confirmActionForm) {
             e.preventDefault();
             confirmActionForm[0].submit();
@@ -95,7 +103,7 @@ $(document).ready(function() {
         }
     });
 
-    $('.confirm-action').click(function (e) {
+    $('.confirm-action').on('click', function (e) {
         e.preventDefault();
         var actionForm = $(this).closest('form');
         confirmActionForm = actionForm.length ? actionForm : null;
@@ -107,9 +115,6 @@ $(document).ready(function() {
         }
         $('#confirm-action').modal('show');
     });
-
-    // OEmbed-ed elements
-    refresh_oembed($("body"));
 
     // Auto-hide navbar on scroll
     $(".navbar-fixed-top").autoHidingNavbar({showOnBottom: false});

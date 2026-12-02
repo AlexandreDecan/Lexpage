@@ -163,7 +163,7 @@ function preview_markup(url, source_text, target_element) {
     $.post(url, {content: text})
         .done(function(data) {
             target_element.html(data);
-            refresh_oembed(target_element);
+            refresh_embeds(target_element);
         })
         .fail(function(data) {
             target_element.html("<strong>Erreur lors du chargement de la prévisualisation.</strong>");
@@ -239,7 +239,7 @@ function get_markup_toolbar(markup, target) {
 
     function get_button(target, markup, action) {
         var link = $('<a>', {"class": "btn btn-default"});
-        link.click({markup:markup, action:action, target:target}, function(e) {
+        link.on('click', {markup:markup, action:action, target:target}, function(e) {
             markup_proceed(MARKUP[e.data.markup][e.data.action], e.data.target);
         });
         add_tooltip(link, MARKUP[markup][action].desc+"\n"+MARKUP[markup][action].syntaxe);
@@ -281,7 +281,7 @@ function get_markup_toolbar(markup, target) {
             var html = $("<div>", {"class": "smiley-popup"});
             for (var i=0; i<SMILEY_LIST.length; i++) {
                 var elem = $("<a>", {"class":"btn btn-xs"});
-                elem.click({smiley:SMILEY_LIST[i], target:target}, function(e){
+                elem.on('click', {smiley:SMILEY_LIST[i], target:target}, function(e){
                     markup_proceed(get_smiley_tag(e.data.smiley), e.data.target);
                 });
                 elem.append($("<img>", {src:SMILEY_URL+SMILEY_LIST[i]+".gif", title:":"+SMILEY_LIST[i]+":"}));
@@ -294,7 +294,7 @@ function get_markup_toolbar(markup, target) {
         var link = $("<a>", {"class": "btn btn-default"});
         add_tooltip(link, "Liste des smileys");
 
-        link.click({target:target}, function(e) {
+        link.on('click', {target:target}, function(e) {
             var smiley = e.data.target.prev(".smiley-popup").get(0);
             if (! smiley) {
                 html = get_smiley_html(e.data.target);
@@ -315,7 +315,7 @@ function get_markup_toolbar(markup, target) {
     // Add preview
     var div = $("<div>", {"class": "btn-group btn-group-sm"});
     var link = $("<a>", {"class": "btn btn-default"});
-    link.click({target:target, markup:markup}, function(e) {
+    link.on('click', {target:target, markup:markup}, function(e) {
         // Get first preview div, if any
         var preview = e.data.target.next(".markup-preview").get(0);
         if (preview) {
@@ -360,7 +360,7 @@ function attach_toolbar(target, markup_name) {
         var handler = function (event) {
             this.lastKeyWasEnter = bbcode_quote_handler(target, event, this.lastKeyWasEnter);
         };
-        $(target).keyup(handler);
+        $(target).on('keyup', handler);
     } else if (markup_name == MARKDOWN_name) {
         // Nothing special
     } else {

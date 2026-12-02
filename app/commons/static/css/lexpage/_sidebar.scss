@@ -93,7 +93,7 @@
       .minichat-text {
         border-left: 2px solid $brand-primary;
         &.new{
-          border-left-color: lighten($brand-danger, 5%);
+          border-left-color: color.adjust($brand-danger, $lightness: 5%);
         }
       }
     }
@@ -110,7 +110,7 @@
     /* Time (HH:MM) */
     .minichat-time {
       display: inline-block;
-      padding-right: $padding-small-horizontal / 2;
+      padding-right: math.div($padding-small-horizontal, 2);
       font-size: 80%;
       color: $text-muted;
     }

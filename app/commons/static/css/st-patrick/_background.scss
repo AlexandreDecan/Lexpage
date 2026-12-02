@@ -1,6 +1,6 @@
 body {
     background: url('/static/images/st-patrick/beer.svg') no-repeat bottom right, url(/static/images/st-patrick/clovers.png);
-    background-color: darken($brand-primary, 20%);
+    background-color: color.adjust($brand-primary, $lightness: -20%);
 }
 
 .footer .container p:first-child:after {

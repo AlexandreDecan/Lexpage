@@ -1,13 +1,33 @@
 {
   "name": "lexpage",
   "version": "4.3.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "browserslist": [
+    "defaults"
+  ],
   "scripts": {
-    "build": "grunt"
+    "build:css": "node scripts/build-css.mjs",
+    "build:templates": "node scripts/build-templates.mjs",
+    "build:libs": "node scripts/build-libs.mjs",
+    "build": "npm run build:css && npm run build:templates && npm run build:libs",
+    "watch": "node scripts/watch.mjs"
   },
   "devDependencies": {
-    "grunt": "1.0.4",
-    "grunt-cli": "1.4.3",
-    "grunt-contrib-compass": "1.1.1",
-    "nunjucks": "3.0.1"
+    "autoprefixer": "10.7.1",
+    "bootstrap-autohidingnavbar": "4.0.0",
+    "bootstrap-sass": "3.4.1",
+    "devbridge-autocomplete": "2.0.7",
+    "font-awesome": "4.7.0",
+    "jquery": "3.7.1",
+    "lodash": "4.17.21",
+    "modernizr": "3.13.1",
+    "moment": "2.30.1",
+    "moment-datepicker": "2.0.4",
+    "nunjucks": "3.2.4",
+    "postcss": "8.5.34",
+    "sass": "1.79.6"
   }
 }

@@ -69,12 +69,12 @@
         $(document).ready(function () {
             var target = $(".markup-input-bbcode").get(0);
 
-            $("a[data-quote]").click(function (e) {
+            $("a[data-quote]").on('click', function (e) {
                 $(this).closest(".board-message").addClass("message-quoted");
                 board_add_quote($(this).attr("data-messageid"), $(this).attr("data-quote"), target);
             });
 
-            $("a[data-addquote]").click(function (e) {
+            $("a[data-addquote]").on('click', function (e) {
                 e.preventDefault();
                 $(this).closest(".board-message").addClass("message-quoted");
                 board_add_quote($(this).attr("data-messageid"), $(this).attr("data-addquote"), target);

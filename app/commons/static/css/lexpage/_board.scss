@@ -4,7 +4,7 @@
   padding-top: $padding-base-vertical;
   padding-bottom: $padding-base-vertical;
 
-  margin-left: $padding-base-horizontal / 2;
+  margin-left: math.div($padding-base-horizontal, 2);
   border-left: 0.4em solid transparent;
   margin-bottom: 1px;
 
@@ -118,7 +118,7 @@
 
 
   &.message-unread .message-content {
-    border-color: lighten($brand-danger, 5%);
+    border-color: color.adjust($brand-danger, $lightness: 5%);
   }
   &.message-read .message-content {
     border-color: $brand-primary;

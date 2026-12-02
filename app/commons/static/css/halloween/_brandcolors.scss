@@ -3,6 +3,6 @@
 // --------------------------------------------------
 
 $brand-primary:         #88450E;
-$brand-primary-alt:     darken(#FE9600, 20%);
-$brand-info:            transparentize(#88450E, 0.6);
+$brand-primary-alt:     color.adjust(#FE9600, $lightness: -20%);
+$brand-info:            color.adjust(#88450E, $alpha: -0.6);
 

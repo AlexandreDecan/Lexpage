@@ -26,15 +26,15 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         _this._input_text_selector = _this.form_selector + " input[type='text']";
         _this._remaining_chars_selector = _this.form_selector + " .minichat-remainingChars";
 
-        $(_this._button_selector).click(function(e) {
+        $(_this._button_selector).on('click', function(e) {
             e.preventDefault();
             $(_this._button_selector).find('span').addClass('fa-spinner fa-spin');
             _this.post_message();
         });
 
 
-        $(_this._input_text_selector).change(function() { _this.update_chars_count(); });
-        $(_this._input_text_selector).keyup(function() { _this.update_chars_count(); });
+        $(_this._input_text_selector).on('change', function() { _this.update_chars_count(); });
+        $(_this._input_text_selector).on('keyup', function() { _this.update_chars_count(); });
         _this.update_chars_count();
 
         _this.refresh();
@@ -114,7 +114,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         // Prevent race condition
         _this.stop_timer();
 
-        $.get(_this.content_url + "?hash=" + _this.last_hash).success(function (data, textStatus, xhr) {
+        $.get(_this.content_url + "?hash=" + _this.last_hash).done(function (data, textStatus, xhr) {
             if (data && (!_this.last_hash || _this.last_hash != data.hash)) {
                 _this.last_hash = data.hash;
                 _this.refresh_content_with(data.results)
