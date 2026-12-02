@@ -11,10 +11,10 @@
 
     {% block stylesheets %}
         {%  if THEMES.FORCED %}
-            <link href="{% static "css/"|add:THEMES.FORCED|add:".css" %}?20181220" rel="stylesheet"/>
+            <link href="{% static "css/"|add:THEMES.FORCED|add:".css" %}" rel="stylesheet"/>
         {% else %}
             {% with theme=user.profile.get_theme|default:THEMES.DEFAULT %}
-                <link href="{% static "css/"|add:theme|add:".css" %}?20181220" rel="stylesheet"/>
+                <link href="{% static "css/"|add:theme|add:".css" %}" rel="stylesheet"/>
             {% endwith %}
         {% endif %}
         <link href="{% static "libs/font-awesome/css/font-awesome.css" %}" rel="stylesheet"/>
@@ -29,13 +29,13 @@
         <script src="{% static "libs/lodash.js" %}"></script>
         <script src="{% static "libs/moment/moment.js" %}"></script>
         <script src="{% static "libs/moment/moment.fr.js" %}"></script>
-        <script src="{% static "js/nunjucks.templates.js" %}"></script>
         <script src="{% static "libs/nunjucks/nunjucks-slim.js" %}"></script>
-        <script src="{% static "libs/nunjucks/nunjucks.js" %}"></script>
-        <script src="{% static "js/scripts.js" %}?v20171023"></script>
-        <script src="{% static "js/notifications.js" %}?v20171023"></script>
-        <script src="{% static "js/minichat.js" %}?v20171023"></script>
-        <script src="{% static "js/markup.js" %}?v20171023"></script>
+        <script src="{% static "js/nunjucks.templates.js" %}"></script>
+        <script src="{% static "js/nunjucks.filters.js" %}"></script>
+        <script src="{% static "js/scripts.js" %}"></script>
+        <script src="{% static "js/notifications.js" %}"></script>
+        <script src="{% static "js/minichat.js" %}"></script>
+        <script src="{% static "js/markup.js" %}"></script>
 
     {% endblock javascript %}
     {{ form.media }}
@@ -102,8 +102,7 @@
 {% block javascript_bottom %}
     <script src="{% static "libs/bootstrap/js/bootstrap.js" %}"></script>
     <script src="{% static "libs/autocomplete.js" %}"></script>
-    <script src="{% static "libs/jquery.oembed.js" %}"></script>
-    <script src="{% static "libs/jquery.tagcloud.js" %}"></script>
+    <script src="{% static "js/jquery.tagcloud.js" %}"></script>
     <script src="{% static "libs/jquery.bootstrap-autohidingnavbar.js" %}"></script>
     <script src="{% static "libs/modernizr.js" %}"></script>
 {% endblock %}

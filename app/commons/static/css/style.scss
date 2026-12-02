@@ -1,6 +1,5 @@
-// for mixins and compatibility helpers
-@import "compass/css3";
-@import "compass/css3/transform";
+@use "sass:math";
+@use "sass:color";
 
 // overload stock bootstrap variables and set new ones for lexpage
 @import "lexpage/brandcolors";

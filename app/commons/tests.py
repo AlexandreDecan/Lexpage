@@ -1,24 +1,17 @@
-import unittest
-import subprocess
 import os
-import filecmp
-import glob
 import datetime
 from tempfile import TemporaryDirectory
 from django.core.management import call_command
+from django.core.files.base import ContentFile
+from django.core.files.storage import storages
 from django.test import TestCase
 from django.test import override_settings
 from django.urls import reverse
-from django.conf import settings
 from . import markdown_extensions
 from .templatetags.markup_markdown import blogpost_markdown
 import markdown
 from .search import SEARCH
-from difflib import context_diff
 from .templatetags import misc
-
-
-backup_file = lambda x: '%s.orig' % x
 
 
 class MarkupViewsTests(TestCase):
@@ -174,6 +167,15 @@ class MinifyStaticTests(TestCase):
                 MINIFY_JS=True,
                 MINIFY_CSS=True,
                 STATIC_ROOT=static_root,
+                DEBUG=False,
+                STORAGES={
+                    'default': {
+                        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+                    },
+                    'staticfiles': {
+                        'BACKEND': 'minify.MinifyManifestStaticFilesStorage',
+                    },
+                },
             ):
                 with self.assertNoLogs(level='ERROR'):
                     call_command(
@@ -183,6 +185,14 @@ class MinifyStaticTests(TestCase):
                         verbosity=0,
                     )
 
+                storage = storages['staticfiles']
+                style_path = storage.stored_name('css/style.css')
+                self.assertNotEqual(style_path, 'css/style.css')
+                self.assertTrue(os.path.isfile(os.path.join(static_root, style_path)))
+                with open(os.path.join(static_root, style_path), 'rb') as stylesheet:
+                    digest = storage.file_hash('css/style.css', ContentFile(stylesheet.read()))
+                self.assertTrue(storage.url('css/style.css').endswith('.{}.css'.format(digest)))
+
             collected_files = [
                 os.path.join(directory, filename)
                 for directory, _, filenames in os.walk(static_root)
@@ -190,48 +200,6 @@ class MinifyStaticTests(TestCase):
             ]
             self.assertTrue(any(path.endswith('.js') for path in collected_files))
             self.assertTrue(any(path.endswith('.css') for path in collected_files))
-
-
-@unittest.skipIf(not settings.RUN_NPM_TESTS, 'Grunt tests are disabled')
-class StaticFileTests(TestCase):
-    nunjucks_templates = 'app/commons/static/js/nunjucks.templates.js'
-    styles = glob.glob('app/commons/static/css/*.css')
-    files = [nunjucks_templates] + styles
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        for path in cls.files:
-            os.rename(path, backup_file(path))
-
-    @classmethod
-    def tearDownClass(cls):
-        for path in cls.files:
-            os.rename(backup_file(path), path)
-        super().tearDownClass()
-
-    def compare_with_backup(self, path):  # pragma: no cover
-        samefile = filecmp.cmp(path, backup_file(path), False)
-        if not samefile:
-            files = []
-            for filename in (backup_file(path), path):
-                with open(filename) as f:
-                    content = f.readlines()
-                files.append(content)
-            for line in context_diff(*files, fromfile=backup_file(path), tofile=path):
-                print(line)
-        self.assertTrue(samefile)
-
-    def test_templates_rendered(self):
-        grunt = subprocess.call(['grunt', 'nunjucks'])
-        self.assertEqual(grunt, 0)
-        self.compare_with_backup(self.nunjucks_templates)
-
-    def test_css_rendered(self):
-        grunt = subprocess.call(['grunt', 'compass'])
-        self.assertEqual(grunt, 0)
-        for filename in self.styles:
-            self.compare_with_backup(filename)
 
 
 class ShortTimeSinceTests(TestCase):

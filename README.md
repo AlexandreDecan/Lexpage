@@ -40,53 +40,40 @@ La racine du dépôt contient notamment :
  - *uv.lock* verrouille les versions utilisées.
  
  
-## Intégration continue
+## Build frontend et intégration continue
 
-GitHub Actions exécute trois jobs séparés : `unit` pour les tests Django et la couverture,
-`selenium` pour les tests navigateur, et `frontend` pour comparer les fichiers générés aux
-versions committées. Les commandes suivantes se lancent depuis la racine du dépôt, avec
-Python 3.13, PostgreSQL 17 et Redis 6. Créer une base `appdb` et un utilisateur PostgreSQL
-autorisé à créer des bases de test, puis installer les dépendances et configurer les services :
-
-```sh
-uv sync --locked --all-groups
-export DJANGO_SETTINGS_MODULE=settings_ci
-export POSTGRES_DB=appdb POSTGRES_USER=postgres POSTGRES_PASSWORD=ci-password
-export POSTGRES_HOST=localhost POSTGRES_PORT=5432 REDIS_LOCATION=127.0.0.1:6379
-uv run python app/manage.py collectstatic --noinput
-```
-
-Pour les tests unitaires (sans navigateur ni compilation frontend) :
+Node.js 24 et npm construisent les feuilles de style avec Dart Sass et Autoprefixer,
+précompilent les templates Nunjucks et copient les bibliothèques depuis `node_modules`.
+Les fichiers produits (CSS, `nunjucks.templates.js` et `libs/`) ne sont pas suivis par Git :
+ils doivent être générés avant `collectstatic`.
 
 ```sh
-unset SELENIUM_WEBDRIVER RUN_NPM_TESTS
-uv run coverage run app/manage.py test -v 2
-uv run coverage xml
-```
-
-Pour Selenium, installer Firefox ESR dans le `PATH` (Selenium Manager télécharge geckodriver si nécessaire) :
-
-```sh
-unset RUN_NPM_TESTS
-export SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1
-uv run python app/manage.py test -v 2 -p 'tests_selenium.py'
-```
-
-Pour le frontend, installer Node 16, Ruby 3.1 et Bundler, puis :
-
-```sh
-unset SELENIUM_WEBDRIVER
-export RUN_NPM_TESTS=yes
 npm ci
-export PATH="$PWD/node_modules/.bin:$PATH"
-bundle config set --local path vendor/bundle
-bundle install
-uv run python app/manage.py test -v 2 commons.tests.StaticFileTests
-grunt nunjucks compass && git diff --exit-code
+npm run build
 ```
 
-La CI utilise Debian Bookworm, Compass 1.0.3 et Sass 3.4.25 ; les versions npm et Ruby exactes
-sont enregistrées dans les lockfiles.
+Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `unit` et
+`selenium` le récupèrent avant `collectstatic`; Selenium exécute également les comparaisons
+visuelles des quatre thèmes et vérifie l'absence d'erreurs JavaScript et d'avertissements
+jQuery Migrate. Les captures sont publiées comme artefact si ce job échoue.
+
+Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
+`scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés
+`naturalDay`, `relativeDate`, `time`, `isAfter` et `highlightAnchor` sont enregistrés dans
+`app/commons/static/js/nunjucks.filters.js`. Le runtime précède les templates précompilés.
+Aucun template n'est compilé à l'exécution.
+
+Les références visuelles initiales sont dans `app/commons/tests_visual_reference/`. La
+tolérance autorise jusqu'à 1 % des pixels dont la différence RGB maximale dépasse 24, afin
+d'absorber les écarts d'anti-aliasing; l'ordre, les dimensions et le contenu du rendu restent
+contrôlés.
+
+Les CSS compilés et les autres fichiers produits sont intentionnellement ignorés, afin que
+les dépendances et les artefacts compilés ne soient pas committés. `ManifestStaticFilesStorage`
+ajoute un hash aux URLs collectées; `MinifyManifestStaticFilesStorage` minifie avant le calcul
+du hash. Les paramètres manuels de cache ont donc été supprimés.
+Le serveur de développement utilise `MinifyStatic` sans manifeste, car il sert les fichiers
+source directement.
 
 ## Comment tester localement ?
 
@@ -95,10 +82,13 @@ Tester localement le site se fait de manière assez simple, pour peu que vous sa
 ### Installer les dépendances
 
 Lexpage nécessite Python 3.13. Depuis la racine du dépôt, `uv` crée l'environnement
-virtuel et installe les dépendances verrouillées :
+virtuel et installe les dépendances verrouillées. Les ressources frontend doivent aussi
+être construites avec Node.js 24 avant la collecte des fichiers statiques :
 
 ```sh
 uv sync
+npm ci
+npm run build
 ```
 
 Vous pouvez utiliser le serveur de développement de Django pour tester le site:
@@ -142,26 +132,15 @@ Fastidieux ? Pas tellement : si vous utilisez le serveur de développement de Dj
 avec `uv run python app/manage.py runserver`), vous n'aurez pas à vous en soucier : le serveur de développement de Django
 est prévu pour aller rechercher les fichiers statiques directement dans leur répertoire d'origine.
 
-### Compiler les templates javascript
+### Compiler les ressources frontend
 
 Ce projet utilise [nunjucks](https://mozilla.github.io/nunjucks/) pour générer
 des templates javascript dont le rendu est effectué par les clients. Ces
 templates sont dans les répertoires 'js_templates' de chaque application.
 
-Les templates sont précompilés, de manière à ne service qu'une version légère de
-la librairie aux clients. Chaque modification d'un template nécéssite donc une
-compilation.
-
-Pour ce faire, nous utilisons [grunt](http://gruntjs.com/). Voici la démarche à
-suivre pour précompiler les templates (après avoir installé `grunt` et `npm`):
-
-```
-npm ci
-npx grunt nunjucks
-```
-
-Le fichier contenant les templates compilés (de toutes les applications
-confondues) est `app/commons/static/js/nunjucks.templates.js`.
+Les ressources sont construites avec `npm run build` après chaque modification des templates,
+des styles Sass ou des bibliothèques. Le fichier précompilé est
+`app/commons/static/js/nunjucks.templates.js`.
 
 ### Les problèmes fréquents et leurs solutions connues
 
@@ -204,21 +183,12 @@ par la modification de la charte graphique du site, le dossier */static/css/* co
 En particulier, il contient le point d'entrée Sass dans le fichier *style.scss*.
 Les éléments partiels sont dans le dossier *lexpage* (ceux de Bootstrap sont, naturellement, dans le dossier *bootstrap*).
 Les éléments partiels sont décomposés en plusieurs fichiers dont la sémantique est assez facile à identifier.
-En particulier, le fichier *_variables.scss* contient la définition des variables (antérieures à celles de Bootstrap)
-nécessaire pour le thème. Le fichier *_mixins.scss* contient des mixins nécessaires aux éléments partiels
-(ou des ré-écriture de certains mixins Bootstrap, dans le cas où des modifications doivent être appliquées
-directement sur ces derniers).
+En particulier, le fichier *_variables.scss* contient les variables du thème. Les sources
+Bootstrap 3.4.1 viennent de `bootstrap-sass` dans `node_modules`; les surcharges Lexpage restent
+dans `lexpage/` et les répertoires propres à chaque thème.
 
-Pour compiler le css, nous utilisons [grunt](http://gruntjs.com/) et
-[compass](http://compass-style.org/). Voici la démarche à suivre pour compiler les
-styles (après avoir installé `npm`, `grunt-cli`, et `bundler`):
-
-```
-npm ci
-bundle config set --local path vendor/bundle
-bundle install
-npx grunt compass
-```
+Pour compiler les styles en Dart Sass puis appliquer Autoprefixer, lancez `npm run build:css`.
+`npm run build` compile aussi les templates et copie les bibliothèques npm.
 
 En environnement de développement, le fichier *app/commons/static/css/style.css* sera directement utilisé lorsque le
 site est affiché (`DEBUG = True` dans les `settings`).

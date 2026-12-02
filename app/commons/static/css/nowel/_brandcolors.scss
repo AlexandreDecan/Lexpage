@@ -3,7 +3,7 @@
 // --------------------------------------------------
 
 $brand-primary:         #cb2d3e;
-$brand-primary-alt:     darken(#cb2d3e, 10%);
-$brand-info:            lighten($brand-primary, 25%);
-$brand-danger:          darken($brand-primary, 10%);
+$brand-primary-alt:     color.adjust(#cb2d3e, $lightness: -10%);
+$brand-info:            color.adjust($brand-primary, $lightness: 25%);
+$brand-danger:          color.adjust($brand-primary, $lightness: -10%);
 

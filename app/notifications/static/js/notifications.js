@@ -17,16 +17,16 @@ function Notifications(container, button_container, url) {
         var _this = this;
 
         // Disable click event to prevent dropdown closing
-        $(_this.container_selector).click(function (e) {
+        $(_this.container_selector).on('click', function (e) {
             e.stopPropagation();
         });
 
         // Allow to show notifications on mouse over
-        $(_this.container_selector).hover(function () {
+        $(_this.container_selector).on('mouseenter', function () {
             // Only if navbar is not collapsed
             //if (!$(this).closest('.navbar-collapse').hasClass('in'))
                 $(this).addClass('open');
-        }, function () {
+        }).on('mouseleave', function () {
             //if (!$(this).closest('.navbar-collapse').hasClass('in'))
                 $(this).removeClass('open');
         });
@@ -84,7 +84,7 @@ function Notifications(container, button_container, url) {
         // Prevent race condition
         _this.stop_timer();
 
-        $.get(_this.content_url + "?hash=" + _this.last_hash).success(function (data, textStatus, xhr) {
+        $.get(_this.content_url + "?hash=" + _this.last_hash).done(function (data, textStatus, xhr) {
             if (data && (!_this.last_hash || _this.last_hash != data.hash)) {
                 _this.last_hash = data.hash;
                 _this.refresh_content_with({data: data.results})
@@ -106,7 +106,7 @@ function Notifications(container, button_container, url) {
         _this.stop_timer();
 
         $("#" + element + " a.close").addClass("fa-spinner fa-spin");
-        $.ajax({url: url, type: 'DELETE'}).success(function () {
+        $.ajax({url: url, type: 'DELETE'}).done(function () {
             _this.refresh();
         }).fail(function (data, textStatus) {
             contrib_message('danger', 'Une erreur est survenue pendant la suppression de la notification.');

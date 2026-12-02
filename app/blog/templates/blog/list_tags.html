@@ -26,7 +26,7 @@
         $('#tag_list a').tagcloud();
 
         var tag_input = $("#{{ form.tags.id_for_label }}");
-        $("#tag_list a[data-tag]").click(function (){
+        $("#tag_list a[data-tag]").on('click', function (){
             var val = $(tag_input).val();
             var tag = $(this).attr("data-tag");
             var pattern = new RegExp("(\\s|^)"+tag+"(\\s|$)", "i");

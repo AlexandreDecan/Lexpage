@@ -10,6 +10,13 @@ SITE_DEMONYM = 'Lexpagiens'
 
 # Static
 MINIFY_JS = MINIFY_CSS = False
+# Development servers serve source files, so they cannot serve manifest-hashed URLs.
+STORAGES = {
+    **STORAGES,
+    'staticfiles': {
+        'BACKEND': 'minify.MinifyStatic',
+    },
+}
 
 
 # Database
@@ -65,4 +72,3 @@ LOGGING = {
 
 # Tests
 SELENIUM_WEBDRIVER = os.environ.get('SELENIUM_WEBDRIVER', None)
-RUN_NPM_TESTS = os.environ.get('RUN_NPM_TESTS', False)

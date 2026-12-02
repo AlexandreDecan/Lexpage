@@ -113,7 +113,7 @@ input[type="file"] {
 
 .btn-default {
   &:hover {
-    background-color: darken($btn-default-bg, 5%);
+    background-color: color.adjust($btn-default-bg, $lightness: -5%);
   }
 }
 

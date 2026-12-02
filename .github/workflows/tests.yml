@@ -26,6 +26,7 @@ env:
 jobs:
   unit:
     name: Tests unitaires
+    needs: frontend
     runs-on: ubuntu-latest
     container: python:3.13-bookworm
     services:
@@ -45,6 +46,10 @@ jobs:
           --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-assets
+          path: app/commons/static
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.13'
@@ -68,12 +73,14 @@ jobs:
 
   selenium:
     name: Tests Selenium
+    needs: frontend
     runs-on: ubuntu-latest
     container: python:3.13-bookworm
     env:
       HOME: /root
-      SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
+      SELENIUM_WEBDRIVER: commons.tests_selenium_visual.firefox_with_bidi
       MOZ_HEADLESS: '1'
+      VISUAL_ARTIFACTS_DIR: artifacts/visual
     services:
       postgres:
         image: postgres:17
@@ -91,6 +98,10 @@ jobs:
           --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-assets
+          path: app/commons/static
       - name: Installer Firefox ESR
         run: |
           apt-get update
@@ -103,7 +114,13 @@ jobs:
           cache-dependency-glob: uv.lock
       - run: uv sync --locked --all-groups
       - run: uv run python app/manage.py collectstatic --noinput
-      - run: uv run python app/manage.py test -v 2 -p 'tests_selenium.py'
+      - run: uv run python app/manage.py test -v 2 -p 'tests_selenium*.py'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-test-artifacts
+          path: artifacts/visual/
+          if-no-files-found: warn
       - name: Sauvegarder le journal geckodriver
         if: failure()
         uses: actions/upload-artifact@v4
@@ -115,51 +132,20 @@ jobs:
   frontend:
     name: Tests frontend
     runs-on: ubuntu-latest
-    container: python:3.13-bookworm
-    env:
-      RUN_NPM_TESTS: 'yes'
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: appdb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci-password
-        options: >-
-          --health-cmd "pg_isready -U postgres -d appdb"
-          --health-interval 10s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:6
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Installer Ruby 3.1 et les outils de compilation
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends ruby ruby-dev bundler build-essential
-          ruby --version
       - uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '24'
           cache: npm
       - run: npm ci
-      - run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - run: npm run build
+      - run: npm audit --omit=dev
+      - uses: actions/upload-artifact@v4
         with:
-          path: vendor/bundle
-          key: gems-${{ runner.os }}-ruby31-${{ hashFiles('Gemfile.lock') }}
-      - run: bundle config set --local path vendor/bundle && bundle install
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: '3.13'
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-      - run: uv sync --locked --all-groups
-      - run: uv run python app/manage.py test -v 2 commons.tests.StaticFileTests
-      - name: Vérifier les fichiers générés
-        if: ${{ !cancelled() }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          grunt nunjucks compass && git diff --exit-code
+          name: frontend-assets
+          path: |
+            app/commons/static/css/*.css
+            app/commons/static/js/nunjucks.templates.js
+            app/commons/static/libs/
+          if-no-files-found: error

@@ -65,7 +65,7 @@
       background-color: $btn-danger-bg;
 
       &:hover {
-        background-color: lighten($btn-danger-bg, 20%);
+        background-color: color.adjust($btn-danger-bg, $lightness: 20%);
       }
     }
   }

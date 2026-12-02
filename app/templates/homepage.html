@@ -24,7 +24,7 @@ __base.html, so you HAVE to do the job here... #}
             var show = $('<div id="edito-next"><span class="btn btn-xs btn-info fa fa-angle-double-down"></span></div>');
             hidden.before(show);
 
-            show.click(function() {
+            show.on('click', function() {
                 hidden.slideToggle();
                 show.find('span').toggleClass('fa-angle-double-down');
                 show.find('span').toggleClass('fa-angle-double-up');

@@ -13,7 +13,7 @@ from django.utils.encoding import force_str
 
 class DateTimePicker(DateTimeInput):
     class Media:
-        js = ['libs/moment/moment-datepicker.min.js']
+        js = ['libs/moment/moment-datepicker.js']
         css = {'all': ('libs/moment/datepicker.css',), }
 
     # http://momentjs.com/docs/#/parsing/string-format/
@@ -48,7 +48,7 @@ class DateTimePicker(DateTimeInput):
     html_template = '''
         <div%(div_attrs)s>
             <input%(input_attrs)s/>
-            <span class="input-group-addon btn btn-info">
+            <span class="input-group-addon btn btn-info add-on">
                 <span%(icon_attrs)s></span>
             </span>
         </div>'''

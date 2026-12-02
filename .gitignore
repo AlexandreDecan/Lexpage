@@ -36,6 +36,9 @@ gunicorn.pid
 
 # Static files
 app/static_pub/*
+app/commons/static/css/*.css
+app/commons/static/js/nunjucks.templates.js
+app/commons/static/libs/
 vendor/
 artifacts/
 

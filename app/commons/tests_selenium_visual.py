@@ -21,10 +21,24 @@ def remote_firefox():
     from selenium.webdriver import Remote
     from selenium.webdriver.firefox.options import Options
 
+    options = Options()
+    options.enable_bidi = True
     return Remote(
         command_executor=os.environ.get('SELENIUM_REMOTE_URL', 'http://127.0.0.1:4444'),
-        options=Options(),
+        options=options,
     )
+
+
+def firefox_with_bidi():
+    from selenium.webdriver import Firefox, Remote
+    from selenium.webdriver.firefox.options import Options
+
+    options = Options()
+    options.enable_bidi = True
+    remote_url = os.environ.get('SELENIUM_REMOTE_URL')
+    if remote_url:
+        return Remote(command_executor=remote_url, options=options)
+    return Firefox(options=options)
 
 
 class VisualRegressionTests(LexpageSeleniumTestCase, StaticLiveServerTestCase):
@@ -38,6 +52,11 @@ class VisualRegressionTests(LexpageSeleniumTestCase, StaticLiveServerTestCase):
         self.login()
 
     def test_theme_pages_match_reference(self):
+        javascript_errors = []
+        console_messages = []
+        self.selenium.script.add_javascript_error_handler(javascript_errors.append)
+        self.selenium.script.add_console_handler(console_messages.append)
+
         pages = {
             'homepage': reverse('homepage'),
             'blog': reverse('blog_tags'),
@@ -72,6 +91,32 @@ class VisualRegressionTests(LexpageSeleniumTestCase, StaticLiveServerTestCase):
                             artifact = ARTIFACT_DIR / filename
                             self.selenium.save_screenshot(str(artifact))
 
+                            if page_name == 'datepicker':
+                                initialized = self.selenium.execute_script(
+                                    "return !!jQuery('#id_birthdate_picker').data('datepicker');"
+                                )
+                                self.assertTrue(initialized, 'Datepicker did not initialize')
+                                self.selenium.find_element(
+                                    By.CSS_SELECTOR,
+                                    '#id_birthdate_picker .input-group-addon',
+                                ).click()
+                                WebDriverWait(self.selenium, self.timeout).until(
+                                    EC.visibility_of_element_located(
+                                        (By.CSS_SELECTOR, '.datepicker')
+                                    )
+                                )
+                                self.selenium.execute_script(
+                                    "jQuery('#id_birthdate_picker').datepicker('set', new Date());"
+                                )
+                                self.assertRegex(
+                                    self.selenium.find_element(
+                                        By.NAME,
+                                        'birthdate',
+                                    ).get_attribute('value'),
+                                    r'^\d{2}/\d{2}/\d{4}$',
+                                )
+                                self.selenium.find_element(By.TAG_NAME, 'body').click()
+
                             reference = REFERENCE_DIR / filename
                             if update_references:
                                 REFERENCE_DIR.mkdir(parents=True, exist_ok=True)
@@ -80,6 +125,24 @@ class VisualRegressionTests(LexpageSeleniumTestCase, StaticLiveServerTestCase):
 
                             self.assertTrue(reference.exists(), 'Missing visual reference: {}'.format(reference))
                             self.assert_images_match(reference, artifact)
+
+        self.assertFalse(
+            javascript_errors,
+            'JavaScript errors: {}'.format([entry.text for entry in javascript_errors]),
+        )
+        console_errors = [entry for entry in console_messages if entry.level == 'error']
+        self.assertFalse(
+            console_errors,
+            'Browser console errors: {}'.format([entry.text for entry in console_errors]),
+        )
+        migrate_warnings = [
+            entry for entry in console_messages
+            if entry.level == 'warn' and 'JQMIGRATE' in (entry.text or '')
+        ]
+        self.assertFalse(
+            migrate_warnings,
+            'jQuery Migrate warnings: {}'.format([entry.text for entry in migrate_warnings]),
+        )
 
     def assert_images_match(self, reference_path, actual_path):
         with Image.open(reference_path) as reference, Image.open(actual_path) as actual:
