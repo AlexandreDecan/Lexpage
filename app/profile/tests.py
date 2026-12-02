@@ -32,9 +32,15 @@ class AuthViewsTests(TestCase):
 
     def test_logout(self):
         self.login()
-        response = self.client.get(reverse('auth_logout'), follow=True)
+        response = self.client.post(reverse('auth_logout'), follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_logout_rejects_get(self):
+        self.login()
+        response = self.client.get(reverse('auth_logout'))
+        self.assertEqual(response.status_code, 405)
+        self.assertIn('_auth_user_id', self.client.session)
 
     def test_change_password(self):
         response = self.client.get(reverse('auth_password_change'), follow=True)

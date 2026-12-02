@@ -33,15 +33,15 @@ _simple_tags = [
 
     # url
 
-    (r'(^|\s|\(|\[)('+RE_URL+')($|\s|\)|\])', (lambda m: '{1}<a href="{2}">{0}</a>{3}'.format(shorten_link(m.group(2)), *m.groups())), r'\1\2\3'),
-    (r'\[url\]('+RE_URL+')\[/url\]', (lambda m: '<a href="{1}">{0}</a>'.format(shorten_link(m.group(1)), *m.groups())), r'\1'),
-    (r'\[url=('+RE_URL+')\](.*?)\[/url\]', r'<a href="\1">\2</a>', r'\2'),
+    (r'(^|\s|\(|\[)(' + RE_URL + r')($|\s|\)|\])', (lambda m: '{1}<a href="{2}">{0}</a>{3}'.format(shorten_link(m.group(2)), *m.groups())), r'\1\2\3'),
+    (r'\[url\](' + RE_URL + r')\[/url\]', (lambda m: '<a href="{1}">{0}</a>'.format(shorten_link(m.group(1)), *m.groups())), r'\1'),
+    (r'\[url=(' + RE_URL + r')\](.*?)\[/url\]', r'<a href="\1">\2</a>', r'\2'),
 
     # img
-    (r'\[img\]('+RE_URL+')\[/img\]', r'<img src="\1"/>', r'\1'),
+    (r'\[img\](' + RE_URL + r')\[/img\]', r'<img src="\1"/>', r'\1'),
 
     # embed
-    (r'\[embed\]('+RE_URL+')\[/embed\]', r'<a class="oembed" href="\1">\1</a>', r'\1'),
+    (r'\[embed\](' + RE_URL + r')\[/embed\]', r'<a class="oembed" href="\1">\1</a>', r'\1'),
 ]
 
 _advanced_tags = [

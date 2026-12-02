@@ -12,8 +12,8 @@ import logging
 @deconstructible
 class MinifyStatic(StaticFilesStorage):
 
-    def __init__(self, option=None):
-        super().__init__()
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self._ignored_prefixes = getattr(settings, 'MINIFY_IGNORED_PATHS', [])
 
     def minify_enabled(self, kind):

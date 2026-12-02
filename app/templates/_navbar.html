@@ -82,11 +82,21 @@
             {% if user.is_authenticated %}
               <li class="disabled"><a href="#"><span class="fa fa-fw fa-sign-in"></span> S'identifier</a></li>
               <li class="disabled"><a href="#"><span class="fa fa-fw fa-hand-o-right"></span> S'inscrire</a></li>
-              <li><a href="{% url 'auth_logout' %}"><span class="fa fa-fw fa-sign-out"></span> Se déconnecter</a></li>
+              <li>
+                <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-link" style="padding:3px 20px; width:100%; text-align:left;"><span class="fa fa-fw fa-sign-out"></span> Se déconnecter</button>
+                </form>
+              </li>
             {% else %}
               <li><a href="{% url 'auth_login' %}"><span class="fa fa-fw fa-sign-in"></span> S'identifier</a></li>
               <li><a href="{% url 'registration_register' %}"><span class="fa fa-fw fa-hand-o-right"></span> S'inscrire</a></li>
-              <li class="disabled"><a href="{% url 'auth_logout' %}"><span class="fa fa-fw fa-sign-out"></span> Se déconnecter</a></li>
+              <li class="disabled">
+                <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-link" disabled style="padding:3px 20px; width:100%; text-align:left;"><span class="fa fa-fw fa-sign-out"></span> Se déconnecter</button>
+                </form>
+              </li>
             {% endif %}
 
           </ul><!-- menu -->
@@ -142,7 +152,12 @@
                     <li><a href="{% url 'profile_edit' %}"><span class="fa fa-fw fa-gear"></span> Éditer mon profil</a></li>
                     <li class="dropdown-header">Mon compte</li>
                     <li><a href="{% url 'auth_password_change' %}"><span class="fa fa-fw fa-lock"></span> Changer le mot de passe</a></li>
-                    <li><a class="confirm-action" href="{% url 'auth_logout' %}"><span class="fa fa-fw fa-sign-out"></span> Me déconnecter</a></li>
+                    <li>
+                        <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-link confirm-action" style="padding:3px 20px; width:100%; text-align:left;"><span class="fa fa-fw fa-sign-out"></span> Me déconnecter</button>
+                        </form>
+                    </li>
 
                 </ul>
             </li>
