@@ -1,9 +1,12 @@
 from django.template.defaultfilters import truncatechars
-
+import html
 import markdown
 import re
+from markdown.inlinepatterns import InlineProcessor
+from markdown.postprocessors import Postprocessor
+from xml.etree import ElementTree as etree
 
-from helpers.regex import RE_URL, RE_HASHTAG
+from helpers.regex import RE_URL
 
 
 def shorten_link(link, length=25):
@@ -11,114 +14,112 @@ def shorten_link(link, length=25):
 
 
 class EmbedExtension(markdown.Extension):
-    """
-    Support for [!embed](link)
-    """
-    class EmbedPattern(markdown.inlinepatterns.LinkPattern):
-        def handleMatch(self, m):
-            link = m.group(2)
-            text = shorten_link(link)
-
-            el = markdown.util.etree.Element('a')
-            el.text = markdown.util.AtomicString(text)
-            el.set('href', self.unescape(link))
+    class EmbedPattern(InlineProcessor):
+        def handleMatch(self, m, data):
+            link = html.unescape(m.group(1))
+            el = etree.Element('a')
+            el.text = shorten_link(link)
+            el.set('href', link)
             el.set('class', 'oembed')
+            return el, m.start(0), m.end(0)
 
-            return el
-
-    def extendMarkdown(self, md, md_globals):
-        """ Modify inline patterns. """
-        md.inlinePatterns.add('embed', EmbedExtension.EmbedPattern(r'\[!embed\]\((' + RE_URL + ')\)', md), '<link')
+    def extendMarkdown(self, md):
+        md.inlinePatterns.register(
+            self.EmbedPattern(r'\[!embed\]\((' + RE_URL + r')\)', md),
+            'embed',
+            175,
+        )
 
 
 class InlineURLExtension(markdown.Extension):
-    class InlineURLPattern(markdown.inlinepatterns.LinkPattern):
-        def handleMatch(self, m):
-            link = m.group(2)
-            text = shorten_link(link)
-
-            el = markdown.util.etree.Element('a')
-            el.text = markdown.util.AtomicString(text)
-            el.set('href', self.unescape(link))
+    class InlineURLPattern(InlineProcessor):
+        def handleMatch(self, m, data):
+            link = html.unescape(m.group(1))
+            el = etree.Element('a')
+            el.text = shorten_link(link)
+            el.set('href', link)
             el.set('class', 'inline-url')
+            return el, m.start(0), m.end(0)
 
-            return el
-
-    def extendMarkdown(self, md, md_globals):
-        md.inlinePatterns.add('inlineurl', InlineURLExtension.InlineURLPattern('({})'.format(RE_URL), md), '_end')
+    def extendMarkdown(self, md):
+        md.inlinePatterns.register(
+            self.InlineURLPattern('(' + RE_URL + ')', md),
+            'inlineurl',
+            1,
+        )
 
 
 class SpoilerExtension(markdown.Extension):
-    """
-    E.g.: $$hidden text$$
-
-    """
-
-    class SpoilerPattern(markdown.inlinepatterns.Pattern):
-        def handleMatch(self, m):
-            el = markdown.util.etree.Element('span')
+    class SpoilerPattern(InlineProcessor):
+        def handleMatch(self, m, data):
+            el = etree.Element('span')
             el.set('class', 'spoiler')
             el.set('onclick', '$(this).toggleClass(\'spoiler-show\');')
 
-            subel = markdown.util.etree.SubElement(el, 'span')
-            subel.text = m.group(2)
+            subel = etree.SubElement(el, 'span')
+            subel.text = m.group(1)
+            return el, m.start(0), m.end(0)
 
-            return el
-
-    def extendMarkdown(self, md, md_globals):
-        md.inlinePatterns.add('spoiler', SpoilerExtension.SpoilerPattern(r'\$\$(.*)\$\$', md), '_end')
+    def extendMarkdown(self, md):
+        md.inlinePatterns.register(
+            self.SpoilerPattern(r'\$\$(.*?)\$\$', md),
+            'spoiler',
+            1,
+        )
 
 
 class BBCodeQuoteExtension(markdown.Extension):
-    """
-    Support for [quote]text[/quote] and [quote=author]text[/quote]
-
-    """
-    class BBCodeQuotePostProcessor(markdown.postprocessors.Postprocessor):
+    class BBCodeQuotePostProcessor(Postprocessor):
         def run(self, text):
-            RE_QUOTE = (r'(?:\n)*\[quote\](?:\n)?(.*?)(?:\n)?\[/quote\](?:\n)*', r'<blockquote>\1</blockquote>')
-            RE_QUOTE_AUTHOR = (r'(?:\n)*\[quote=(.*?)\](?:\n)?(.*?)(?:\n)?\[/quote\](?:\n)*',
-                               r'<blockquote><cite>\1</cite>\2</blockquote>')
-
-            for reg, rep in [RE_QUOTE, RE_QUOTE_AUTHOR]:
-                temp = ''
-                while temp != text:
-                    temp = text
-                    text = re.sub(reg, rep, text, flags=re.DOTALL)
-
+            replacements = [
+                (
+                    r'(?:\n)*\[quote\](?:\n)?(.*?)(?:\n)?\[/quote\](?:\n)*',
+                    r'<blockquote>\1</blockquote>',
+                ),
+                (
+                    r'(?:\n)*\[quote=(.*?)\](?:\n)?(.*?)(?:\n)?\[/quote\](?:\n)*',
+                    r'<blockquote><cite>\1</cite>\2</blockquote>',
+                ),
+            ]
+            for pattern, replacement in replacements:
+                previous = None
+                while previous != text:
+                    previous = text
+                    text = re.sub(pattern, replacement, text, flags=re.DOTALL)
             return text
 
-    def extendMarkdown(self, md, md_globals):
-        md.postprocessors.add('BBCodeQuote', BBCodeQuoteExtension.BBCodeQuotePostProcessor(), '_end')
+    def extendMarkdown(self, md):
+        md.postprocessors.register(
+            self.BBCodeQuotePostProcessor(),
+            'BBCodeQuote',
+            1,
+        )
 
 
 class HashtagExtension(markdown.Extension):
-    """
-    Convert #things into a link.
-    Reverse function must be provided, ie. a function that receives a tag and produce an URI.
-
-    Notice that this extension slightly changes the way headers are identified by
-    Markdown: a space is needed between # and the text.
-    """
     def __init__(self, reverse, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._reverse = reverse
 
-    class HashtagPattern(markdown.inlinepatterns.Pattern):
-        def __init__(self, reverse, *args, **kwargs):
-            super().__init__(*args, **kwargs)
+    class HashtagPattern(InlineProcessor):
+        def __init__(self, pattern, md, reverse):
+            super().__init__(pattern, md)
             self._reverse = reverse
 
-        def handleMatch(self, m):
-            tag = m.group(2)
-
-            el = markdown.util.etree.Element('a')
+        def handleMatch(self, m, data):
+            tag = m.group(1)
+            el = etree.Element('a')
             el.set('class', 'hashtag')
             el.set('href', self._reverse(tag))
             el.text = tag
+            return el, m.start(0), m.end(0)
 
-            return el
-
-    def extendMarkdown(self, md, md_globals):
-        md.inlinePatterns.add('hashtag', HashtagExtension.HashtagPattern(self._reverse, '({})'.format(RE_HASHTAG), md), '_end')
-        md.parser.blockprocessors['hashheader'].RE = re.compile(r'(^|\n)(?P<level>#{1,6}) (?P<header>.*?)#*(\n|$)')
+    def extendMarkdown(self, md):
+        md.inlinePatterns.register(
+            self.HashtagPattern(r'(#([\w\-_]{2,}))(?=\b|\W)', md, self._reverse),
+            'hashtag',
+            1,
+        )
+        md.parser.blockprocessors['hashheader'].RE = re.compile(
+            r'(^|\n)(?P<level>#{1,6}) (?P<header>.*?)#*(\n|$)'
+        )

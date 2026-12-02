@@ -40,9 +40,9 @@ MANAGERS = ADMINS
 
 
 # Recaptcha
-RECAPTCHA_PRIVATE_KEY = ''
-NOCAPTCHA = False  # Input field, enter "PASSED" in the captcha field to bypass captcha while testing.
-os.environ['RECAPTCHA_TESTING'] = 'True'
+RECAPTCHA_PUBLIC_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'
+RECAPTCHA_PRIVATE_KEY = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'
+SILENCED_SYSTEM_CHECKS = ['django_recaptcha.recaptcha_test_key_error']
 
 
 # Logging

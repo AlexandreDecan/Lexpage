@@ -34,7 +34,7 @@ INSTALLED_APPS = (
     'django.contrib.flatpages',
 
     'rest_framework',
-    'captcha',
+    'django_recaptcha',
 
     'widget_tweaks',
     'commons',
