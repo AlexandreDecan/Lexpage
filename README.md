@@ -53,20 +53,13 @@ npm run build
 ```
 
 Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `unit` et
-`selenium` le récupèrent avant `collectstatic`; Selenium exécute également les comparaisons
-visuelles des quatre thèmes et vérifie l'absence d'erreurs JavaScript et d'avertissements
-jQuery Migrate. Les captures sont publiées comme artefact si ce job échoue.
+`selenium` le récupèrent avant `collectstatic`.
 
 Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
 `scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés
 `naturalDay`, `relativeDate`, `time`, `isAfter` et `highlightAnchor` sont enregistrés dans
 `app/commons/static/js/nunjucks.filters.js`. Le runtime précède les templates précompilés.
 Aucun template n'est compilé à l'exécution.
-
-Les références visuelles initiales sont dans `app/commons/tests_visual_reference/`. La
-tolérance autorise jusqu'à 1 % des pixels dont la différence RGB maximale dépasse 24, afin
-d'absorber les écarts d'anti-aliasing; l'ordre, les dimensions et le contenu du rendu restent
-contrôlés.
 
 Les CSS compilés et les autres fichiers produits sont intentionnellement ignorés, afin que
 les dépendances et les artefacts compilés ne soient pas committés. `ManifestStaticFilesStorage`

@@ -78,9 +78,8 @@ jobs:
     container: python:3.13-bookworm
     env:
       HOME: /root
-      SELENIUM_WEBDRIVER: commons.tests_selenium_visual.firefox_with_bidi
+      SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
-      VISUAL_ARTIFACTS_DIR: artifacts/visual
     services:
       postgres:
         image: postgres:17
@@ -115,12 +114,6 @@ jobs:
       - run: uv sync --locked --all-groups
       - run: uv run python app/manage.py collectstatic --noinput
       - run: uv run python app/manage.py test -v 2 -p 'tests_selenium*.py'
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: visual-test-artifacts
-          path: artifacts/visual/
-          if-no-files-found: warn
       - name: Sauvegarder le journal geckodriver
         if: failure()
         uses: actions/upload-artifact@v4
