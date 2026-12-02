@@ -45,14 +45,21 @@ jobs:
           --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: astral-sh/setup-uv@v6
         with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-py313-${{ hashFiles('requirements_*.txt') }}
-      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
-      - run: python app/manage.py collectstatic --noinput
-      - run: coverage run --source app/ --omit '*/migrations/*,*/management/*' app/manage.py test -v 2
-      - run: coverage xml
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-groups
+      - run: uv run python app/manage.py collectstatic --noinput
+      - run: uv run coverage run app/manage.py test -v 2
+      - run: uv run coverage xml
+      - uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: coverage.xml
+          format: cobertura
+          fail-on-error: false
       - uses: actions/upload-artifact@v4
         with:
           name: coverage
@@ -89,9 +96,14 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends firefox-esr
           firefox --version
-      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
-      - run: python app/manage.py collectstatic --noinput
-      - run: python app/manage.py test -v 2 -p 'tests_selenium.py'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-groups
+      - run: uv run python app/manage.py collectstatic --noinput
+      - run: uv run python app/manage.py test -v 2 -p 'tests_selenium.py'
       - name: Sauvegarder le journal geckodriver
         if: failure()
         uses: actions/upload-artifact@v4
@@ -139,8 +151,13 @@ jobs:
           path: vendor/bundle
           key: gems-${{ runner.os }}-ruby31-${{ hashFiles('Gemfile.lock') }}
       - run: bundle config set --local path vendor/bundle && bundle install
-      - run: pip install -r requirements_dev.txt -r requirements_prod.txt
-      - run: python app/manage.py test -v 2 commons.tests.StaticFileTests
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-groups
+      - run: uv run python app/manage.py test -v 2 commons.tests.StaticFileTests
       - name: Vérifier les fichiers générés
         if: ${{ !cancelled() }}
         run: |

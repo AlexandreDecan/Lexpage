@@ -1,7 +1,0 @@
-django==5.2.19
-django-recaptcha==4.1.0
-django-widget-tweaks==1.5.1
-djangorestframework==3.16.1
-Markdown==3.11.4
-jsmin==3.0.0
-csscompressor==0.9.5
