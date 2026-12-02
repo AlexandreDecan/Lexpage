@@ -10,7 +10,7 @@ from .models import Message, Flag
 @signal_ignore_fixture
 def update_thread_on_message_creation(sender, created, **kwargs):
     if created:
-        message = kwargs['instance']
+        message = kwargs["instance"]
         message.thread.last_message = message
         message.thread.number += 1
         message.thread.save()
@@ -18,7 +18,7 @@ def update_thread_on_message_creation(sender, created, **kwargs):
 
 @receiver(pre_delete, sender=Message)
 def update_thread_on_message_deletion(sender, **kwargs):
-    message = kwargs['instance']
+    message = kwargs["instance"]
 
     previous = message.previous_message()
     if previous is None:
@@ -38,7 +38,7 @@ def update_thread_on_message_deletion(sender, **kwargs):
 
 @receiver(post_delete, sender=Message)
 def remove_empty_thread_on_message_deletion(sender, **kwargs):
-    message = kwargs['instance']
+    message = kwargs["instance"]
 
     if message.thread.number == 0:
         message.thread.delete()

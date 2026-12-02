@@ -13,24 +13,27 @@ from django.utils.encoding import force_str
 
 class DateTimePicker(DateTimeInput):
     class Media:
-        js = ['libs/moment/moment-datepicker.js']
-        css = {'all': ('libs/moment/datepicker.css',), }
+        js = ["libs/moment/moment-datepicker.js"]
+        css = {
+            "all": ("libs/moment/datepicker.css",),
+        }
 
     # http://momentjs.com/docs/#/parsing/string-format/
     # http://docs.python.org/2/library/datetime.html#strftime-strptime-behavior
-    format_map = (('DDD', r'%j'),
-                  ('DD', r'%d'),
-                  ('MMMM', r'%B'),
-                  ('MMM', r'%b'),
-                  ('MM', r'%m'),
-                  ('YYYY', r'%Y'),
-                  ('YY', r'%y'),
-                  ('HH', r'%H'),
-                  ('hh', r'%I'),
-                  ('mm', r'%M'),
-                  ('ss', r'%S'),
-                  ('a', r'%p'),
-                  ('ZZ', r'%z'),
+    format_map = (
+        ("DDD", r"%j"),
+        ("DD", r"%d"),
+        ("MMMM", r"%B"),
+        ("MMM", r"%b"),
+        ("MM", r"%m"),
+        ("YYYY", r"%Y"),
+        ("YY", r"%y"),
+        ("HH", r"%H"),
+        ("hh", r"%I"),
+        ("mm", r"%M"),
+        ("ss", r"%S"),
+        ("a", r"%p"),
+        ("ZZ", r"%z"),
     )
 
     @classmethod
@@ -45,67 +48,69 @@ class DateTimePicker(DateTimeInput):
             format = format.replace(js, py)
         return format
 
-    html_template = '''
+    html_template = """
         <div%(div_attrs)s>
             <input%(input_attrs)s/>
             <span class="input-group-addon btn btn-info add-on">
                 <span%(icon_attrs)s></span>
             </span>
-        </div>'''
+        </div>"""
 
-    js_template = '''
+    js_template = """
         <script language="javascript">
             $(document).ready(function() {
                 $("#%(picker_id)s").datepicker(%(options)s);
             });
-        </script>'''
+        </script>"""
 
     def __init__(self, attrs=None, format=None, options=None, div_attrs=None, icon_attrs=None):
         if not icon_attrs:
-            icon_attrs = {'class': 'fa fa-calendar'}
-            options.update({'icons': {'date': 'fa fa-calendar', 'time': 'fa fa-calendar'}})
+            icon_attrs = {"class": "fa fa-calendar"}
+            options.update({"icons": {"date": "fa fa-calendar", "time": "fa fa-calendar"}})
         if not div_attrs:
-            div_attrs = {'class': 'input-group date', 'data-date': ''}
-        if format is None and options and options.get('format'):
-            format = self.conv_datetime_format_js2py(options.get('format'))
+            div_attrs = {"class": "input-group date", "data-date": ""}
+        if format is None and options and options.get("format"):
+            format = self.conv_datetime_format_js2py(options.get("format"))
         super(DateTimePicker, self).__init__(attrs, format)
-        if 'class' not in self.attrs:
-            self.attrs['class'] = 'form-control'
+        if "class" not in self.attrs:
+            self.attrs["class"] = "form-control"
         self.div_attrs = div_attrs and div_attrs.copy() or {}
         self.icon_attrs = icon_attrs and icon_attrs.copy() or {}
-        self.picker_id = self.div_attrs.get('id') or None
+        self.picker_id = self.div_attrs.get("id") or None
         if options == False:  # datetimepicker will not be initalized only when options is False
             self.options = False
         else:
             self.options = options and options.copy() or {}
-            self.options['language'] = translation.get_language()
-            if format and not self.options.get('format') and not self.attrs.get('date-format'):
-                self.options['format'] = self.conv_datetime_format_py2js(format)
+            self.options["language"] = translation.get_language()
+            if format and not self.options.get("format") and not self.attrs.get("date-format"):
+                self.options["format"] = self.conv_datetime_format_py2js(format)
 
     def render(self, name, value, attrs=None, renderer=None):
         if value is None:
-            value = ''
-        base_attrs = {'name': name}
-        if 'class' in self.attrs:
-            base_attrs['class'] = self.attrs['class']
+            value = ""
+        base_attrs = {"name": name}
+        if "class" in self.attrs:
+            base_attrs["class"] = self.attrs["class"]
         input_attrs = self.build_attrs(attrs, base_attrs)
-        if value != '':
+        if value != "":
             # Only add the 'value' attribute if a value is non-empty.
-            input_attrs['value'] = self.div_attrs['data-date'] = force_str(self.format_value(value))
-        input_attrs = dict([(key, conditional_escape(val)) for key, val in list(input_attrs.items())])  # python2.6 compatible
+            input_attrs["value"] = self.div_attrs["data-date"] = force_str(self.format_value(value))
+        input_attrs = dict(
+            [(key, conditional_escape(val)) for key, val in list(input_attrs.items())]
+        )  # python2.6 compatible
         if not self.picker_id:
-            self.picker_id = input_attrs.get('id', '') + '_picker'
-        self.div_attrs['id'] = self.picker_id
+            self.picker_id = input_attrs.get("id", "") + "_picker"
+        self.div_attrs["id"] = self.picker_id
         picker_id = conditional_escape(self.picker_id)
         div_attrs = dict(
-            [(key, conditional_escape(val)) for key, val in list(self.div_attrs.items())])  # python2.6 compatible
+            [(key, conditional_escape(val)) for key, val in list(self.div_attrs.items())]
+        )  # python2.6 compatible
         icon_attrs = dict([(key, conditional_escape(val)) for key, val in list(self.icon_attrs.items())])
-        html = self.html_template % dict(div_attrs=flatatt(div_attrs),
-                                         input_attrs=flatatt(input_attrs),
-                                         icon_attrs=flatatt(icon_attrs))
+        html = self.html_template % dict(
+            div_attrs=flatatt(div_attrs), input_attrs=flatatt(input_attrs), icon_attrs=flatatt(icon_attrs)
+        )
         if not self.options:
-            js = ''
+            js = ""
         else:
-            js = self.js_template % dict(picker_id=picker_id,
-                                         options=json.dumps(self.options or {}))
+            js = self.js_template % dict(picker_id=picker_id, options=json.dumps(self.options or {}))
         return mark_safe(force_str(html + js))

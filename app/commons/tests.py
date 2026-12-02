@@ -15,43 +15,45 @@ from .templatetags import misc
 
 
 class MarkupViewsTests(TestCase):
-    fixtures = ['devel']
+    fixtures = ["devel"]
 
     def setUp(self):
         pass
 
     def test_markuppage_bbcode(self):
-        response = self.client.post(reverse('markup_bbcode'))
+        response = self.client.post(reverse("markup_bbcode"))
         self.assertEqual(response.status_code, 200)
 
     def test_markuppage_markdown(self):
-        response = self.client.post(reverse('markup_markdown'))
+        response = self.client.post(reverse("markup_markdown"))
         self.assertEqual(response.status_code, 200)
 
     def test_markuppreview_loginrequired(self):
-        url = reverse('markup_preview', kwargs={'markup': 'bbcode'})
+        url = reverse("markup_preview", kwargs={"markup": "bbcode"})
         response = self.client.post(url)
-        self.assertRedirects(response, reverse('auth_login') + '?next=' + url, 302, 200)
+        self.assertRedirects(response, reverse("auth_login") + "?next=" + url, 302, 200)
 
     def test_markuppreview_empty(self):
-        self.client.login(username='user1', password='user1')
-        url = reverse('markup_preview', kwargs={'markup': 'bbcode'})
+        self.client.login(username="user1", password="user1")
+        url = reverse("markup_preview", kwargs={"markup": "bbcode"})
         response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
         self.client.logout()
 
     def test_markuppreview_not_empty(self):
-        self.client.login(username='user1', password='user1')
-        url = reverse('markup_preview', kwargs={'markup': 'bbcode'})
-        response = self.client.post(url, {'content': '[b]Hello World[/b]!'})
-        self.assertContains(response, 'Hello World', status_code=200)
+        self.client.login(username="user1", password="user1")
+        url = reverse("markup_preview", kwargs={"markup": "bbcode"})
+        response = self.client.post(url, {"content": "[b]Hello World[/b]!"})
+        self.assertContains(response, "Hello World", status_code=200)
         self.client.logout()
 
     def test_markup_embed(self):
-        self.client.login(username='user1', password='user1')
-        url = reverse('markup_preview', kwargs={'markup': 'bbcode'})
-        response = self.client.post(url, {'content': '[embed]http://lexpage.net[/embed]!'})
-        self.assertContains(response, '<a class="oembed" href="http://lexpage.net">http://lexpage.net</a>', status_code=200)
+        self.client.login(username="user1", password="user1")
+        url = reverse("markup_preview", kwargs={"markup": "bbcode"})
+        response = self.client.post(url, {"content": "[embed]http://lexpage.net[/embed]!"})
+        self.assertContains(
+            response, '<a class="oembed" href="http://lexpage.net">http://lexpage.net</a>', status_code=200
+        )
         self.client.logout()
 
 
@@ -59,24 +61,24 @@ class MarkdownRenderingTests(TestCase):
     def test_blogpost_markdown_rendering(self):
         cases = [
             (
-                '[!embed](https://example.com/path)',
+                "[!embed](https://example.com/path)",
                 '<p><a class="oembed" href="https://example.com/path">example.com/path</a></p>',
             ),
             (
-                'Visit https://example.com/path now.',
+                "Visit https://example.com/path now.",
                 '<p>Visit <a class="inline-url" href="https://example.com/path">example.com/path</a> now.</p>',
             ),
             (
-                '#hashtag',
+                "#hashtag",
                 '<p><a class="hashtag" href="/posts/tags/hashtag/">#hashtag</a></p>',
             ),
             (
-                '- first\n- second',
-                '<ul>\n<li>first</li>\n<li>second</li>\n</ul>',
+                "- first\n- second",
+                "<ul>\n<li>first</li>\n<li>second</li>\n</ul>",
             ),
             (
-                'first line\nsecond line',
-                '<p>first line<br>\nsecond line</p>',
+                "first line\nsecond line",
+                "<p>first line<br>\nsecond line</p>",
             ),
         ]
         for source, expected in cases:
@@ -85,24 +87,24 @@ class MarkdownRenderingTests(TestCase):
 
     def test_spoiler_extension_rendering(self):
         rendered = markdown.markdown(
-            '$$hidden text$$',
+            "$$hidden text$$",
             extensions=[markdown_extensions.SpoilerExtension()],
         )
         self.assertEqual(
             rendered,
             '<p><span class="spoiler" onclick="$(this).toggleClass(\'spoiler-show\');">'
-            '<span>hidden text</span></span></p>',
+            "<span>hidden text</span></span></p>",
         )
 
     def test_bbcode_quote_extension_rendering(self):
         cases = [
             (
-                '[quote]quoted text[/quote]',
-                '<p><blockquote>quoted text</blockquote></p>',
+                "[quote]quoted text[/quote]",
+                "<p><blockquote>quoted text</blockquote></p>",
             ),
             (
-                '[quote=Alice]quoted text[/quote]',
-                '<p><blockquote><cite>Alice</cite>quoted text</blockquote></p>',
+                "[quote=Alice]quoted text[/quote]",
+                "<p><blockquote><cite>Alice</cite>quoted text</blockquote></p>",
             ),
         ]
         for source, expected in cases:
@@ -117,46 +119,50 @@ class MarkdownRenderingTests(TestCase):
 
     def test_untrusted_markdown_is_neutralized(self):
         cases = [
-            ('<script>alert(1)</script>', '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>'),
-            ('<img src=x onerror=alert(1)>', '<p>&lt;img src=x onerror=alert(1)&gt;</p>'),
-            ('[click](javascript:alert(1))', '<p><a href="">click</a></p>'),
-            ('> quoted text', '<blockquote>\n<p>quoted text</p>\n</blockquote>'),
-            ('`<b>code</b>`', '<p><code>&lt;b&gt;code&lt;/b&gt;</code></p>'),
+            ("<script>alert(1)</script>", "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>"),
+            ("<img src=x onerror=alert(1)>", "<p>&lt;img src=x onerror=alert(1)&gt;</p>"),
+            ("[click](javascript:alert(1))", '<p><a href="">click</a></p>'),
+            ("> quoted text", "<blockquote>\n<p>quoted text</p>\n</blockquote>"),
+            ("`<b>code</b>`", "<p><code>&lt;b&gt;code&lt;/b&gt;</code></p>"),
         ]
         for source, expected in cases:
             with self.subTest(source=source):
                 rendered = str(blogpost_markdown(source))
                 self.assertEqual(rendered, expected)
-                self.assertNotIn('<script', rendered.lower())
-                self.assertNotIn('<img', rendered.lower())
-                self.assertNotIn('javascript:', rendered.lower())
+                self.assertNotIn("<script", rendered.lower())
+                self.assertNotIn("<img", rendered.lower())
+                self.assertNotIn("javascript:", rendered.lower())
 
 
 class SearchViewsTests(TestCase):
-    fixtures = ['devel']
+    fixtures = ["devel"]
 
     def test_searchpage(self):
-        response = self.client.get(reverse('search'))
+        response = self.client.get(reverse("search"))
         self.assertEqual(response.status_code, 200)
 
     def test_emptysearch(self):
-        fields = {'query_text': '',
-                  'target': 2,  # blogpost
-                  'author': '',
-                  'date_start': '',
-                  'date_end': ''}
-        response = self.client.post(reverse('search'), fields)
+        fields = {
+            "query_text": "",
+            "target": 2,  # blogpost
+            "author": "",
+            "date_start": "",
+            "date_end": "",
+        }
+        response = self.client.post(reverse("search"), fields)
         self.assertEqual(response.status_code, 200)
 
     def test_search(self):
         targets = range(len(SEARCH))
         for target in targets:
-            fields = {'query_text': 'hello',
-                      'target': target,
-                      'author': 'world',
-                      'date_start': '01/01/14',
-                      'date_end': '01/01/15'}
-            response = self.client.post(reverse('search'), fields)
+            fields = {
+                "query_text": "hello",
+                "target": target,
+                "author": "world",
+                "date_start": "01/01/14",
+                "date_end": "01/01/15",
+            }
+            response = self.client.post(reverse("search"), fields)
             self.assertEqual(response.status_code, 200)
 
 
@@ -169,37 +175,37 @@ class MinifyStaticTests(TestCase):
                 STATIC_ROOT=static_root,
                 DEBUG=False,
                 STORAGES={
-                    'default': {
-                        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+                    "default": {
+                        "BACKEND": "django.core.files.storage.FileSystemStorage",
                     },
-                    'staticfiles': {
-                        'BACKEND': 'minify.MinifyManifestStaticFilesStorage',
+                    "staticfiles": {
+                        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
                     },
                 },
             ):
-                with self.assertNoLogs(level='ERROR'):
+                with self.assertNoLogs(level="ERROR"):
                     call_command(
-                        'collectstatic',
+                        "collectstatic",
                         clear=True,
                         interactive=False,
                         verbosity=0,
                     )
 
-                storage = storages['staticfiles']
-                style_path = storage.stored_name('css/style.css')
-                self.assertNotEqual(style_path, 'css/style.css')
+                storage = storages["staticfiles"]
+                style_path = storage.stored_name("css/style.css")
+                self.assertNotEqual(style_path, "css/style.css")
                 self.assertTrue(os.path.isfile(os.path.join(static_root, style_path)))
-                with open(os.path.join(static_root, style_path), 'rb') as stylesheet:
-                    digest = storage.file_hash('css/style.css', ContentFile(stylesheet.read()))
-                self.assertTrue(storage.url('css/style.css').endswith('.{}.css'.format(digest)))
+                with open(os.path.join(static_root, style_path), "rb") as stylesheet:
+                    digest = storage.file_hash("css/style.css", ContentFile(stylesheet.read()))
+                self.assertTrue(storage.url("css/style.css").endswith(".{}.css".format(digest)))
 
             collected_files = [
                 os.path.join(directory, filename)
                 for directory, _, filenames in os.walk(static_root)
                 for filename in filenames
             ]
-            self.assertTrue(any(path.endswith('.js') for path in collected_files))
-            self.assertTrue(any(path.endswith('.css') for path in collected_files))
+            self.assertTrue(any(path.endswith(".js") for path in collected_files))
+            self.assertTrue(any(path.endswith(".css") for path in collected_files))
 
 
 class ShortTimeSinceTests(TestCase):
@@ -209,32 +215,32 @@ class ShortTimeSinceTests(TestCase):
 
     def test_values(self):
         delta = [
-            (0, '<1m'),
-            (1, '<1m'),
-            (30, '<1m'),
-            (59, '<1m'),
-            (60, '1m'),
-            (61, '1m'),
-            (120, '2m'),
-            (121, '2m'),
-            (3559, '59m'),
-            (3600, '1h'),
-            (3600 * 6, '6h'),
-            (3600 * 24 - 1, '23h'),
-            (3600 * 24, '1j'),
-            (3600 * 24 * 15, '15j'),
-            (3600 * 24 * 15 - 1, '14j'),
-            (3600 * 24 * 15 + 1, '15j'),
-            (3600 * 24 * 30 - 1, '29j'),
-            (3600 * 24 * 30, '13 sep'),
-            (3600 * 24 * 34, '9 sep'),
-            (3600 * 24 * 30 * 6, '16 avr'),
-            (3600 * 24 * 30 * 12, '18 oct'),
-            (3600 * 24 * 30 * 18, 'avr 2016'),
-            (3600 * 24 * 30 * 20, 'fév 2016'),  # Check for locale
+            (0, "<1m"),
+            (1, "<1m"),
+            (30, "<1m"),
+            (59, "<1m"),
+            (60, "1m"),
+            (61, "1m"),
+            (120, "2m"),
+            (121, "2m"),
+            (3559, "59m"),
+            (3600, "1h"),
+            (3600 * 6, "6h"),
+            (3600 * 24 - 1, "23h"),
+            (3600 * 24, "1j"),
+            (3600 * 24 * 15, "15j"),
+            (3600 * 24 * 15 - 1, "14j"),
+            (3600 * 24 * 15 + 1, "15j"),
+            (3600 * 24 * 30 - 1, "29j"),
+            (3600 * 24 * 30, "13 sep"),
+            (3600 * 24 * 34, "9 sep"),
+            (3600 * 24 * 30 * 6, "16 avr"),
+            (3600 * 24 * 30 * 12, "18 oct"),
+            (3600 * 24 * 30 * 18, "avr 2016"),
+            (3600 * 24 * 30 * 20, "fév 2016"),  # Check for locale
         ]
 
         for value, expected in delta:
             with self.subTest():
                 result = misc.shorttimesince(self.date - datetime.timedelta(seconds=value), self.date)
-                self.assertEqual(result, expected, msg='Testing {} seconds'.format(value))
+                self.assertEqual(result, expected, msg="Testing {} seconds".format(value))

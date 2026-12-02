@@ -12,5 +12,5 @@ from notifications.models import Notification
 @receiver(post_save, sender=Notification)
 @signal_ignore_fixture
 def update_cached_etag(*args, **kwargs):
-    username = kwargs['instance'].recipient.username
-    cache.delete('cache-notifications-{}'.format(username))
+    username = kwargs["instance"].recipient.username
+    cache.delete("cache-notifications-{}".format(username))

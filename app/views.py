@@ -17,11 +17,11 @@ def homepage(request):
     context = {}
 
     # Latest posts
-    context['post_list'] = BlogPost.published.order_by('-date_published')[:HOMEPAGE_POST_NUMBER]
+    context["post_list"] = BlogPost.published.order_by("-date_published")[:HOMEPAGE_POST_NUMBER]
 
     # Latest threads
     threads_paginator = Paginator(
-        object_list=Thread.objects.order_by('-last_message__date'),
+        object_list=Thread.objects.order_by("-last_message__date"),
         per_page=BoardLatestsView.paginate_by,
         orphans=BoardLatestsView.paginate_orphans,
         allow_empty_first_page=True,
@@ -30,6 +30,6 @@ def homepage(request):
     for thread in threads.object_list:
         thread.annotate_flag(request.user)
 
-    context['threads'] = threads
+    context["threads"] = threads
 
-    return render(request, 'homepage.html', context)
+    return render(request, "homepage.html", context)

@@ -5,12 +5,12 @@ from .models import Message
 
 
 class LatestsFeed(Feed):
-    title = 'Discussions récentes'
-    link = reverse_lazy('board_latests')
-    description = 'Derniers messages dans les discussions'
+    title = "Discussions récentes"
+    link = reverse_lazy("board_latests")
+    description = "Derniers messages dans les discussions"
 
     def items(self):
-        return Message.objects.all().order_by('-date')[:30]
+        return Message.objects.all().order_by("-date")[:30]
 
     def item_title(self, item):
         return item.thread.title
@@ -19,8 +19,7 @@ class LatestsFeed(Feed):
         return item.date
 
     def item_description(self, item):
-        return 'Message par {}:\n\n{}'.format(item.author.username, item.text)
+        return "Message par {}:\n\n{}".format(item.author.username, item.text)
 
     def item_link(self, item):
         return item.get_absolute_url()
-

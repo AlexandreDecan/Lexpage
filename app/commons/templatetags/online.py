@@ -12,4 +12,5 @@ def who_is_online():
     users = ActiveUser.objects.filter(is_active=True, profile__last_visit__gt=absolute_timeout)
     return users
 
+
 register.simple_tag(who_is_online)

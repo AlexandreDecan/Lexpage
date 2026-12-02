@@ -8,7 +8,11 @@ class MessageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Message
-        fields = ('author', 'text', 'date',)
+        fields = (
+            "author",
+            "text",
+            "date",
+        )
 
 
 class MessageViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):

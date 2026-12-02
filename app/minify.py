@@ -10,21 +10,20 @@ from rcssmin import cssmin
 
 @deconstructible
 class MinifyStatic(StaticFilesStorage):
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._ignored_prefixes = getattr(settings, 'MINIFY_IGNORED_PATHS', [])
+        self._ignored_prefixes = getattr(settings, "MINIFY_IGNORED_PATHS", [])
 
     def minify_enabled(self, kind):
-        return getattr(settings, 'MINIFY_%s' % kind.upper(), False)
+        return getattr(settings, "MINIFY_%s" % kind.upper(), False)
 
     def minify(self, name, content):
         if not name or any(name.startswith(prefix) for prefix in self._ignored_prefixes):
             return content
 
-        if name.endswith('.js') and not name.endswith('.min.js') and self.minify_enabled('js'):
+        if name.endswith(".js") and not name.endswith(".min.js") and self.minify_enabled("js"):
             func = jsmin
-        elif name.endswith('.css') and not name.endswith('.min.css') and self.minify_enabled('css'):
+        elif name.endswith(".css") and not name.endswith(".min.css") and self.minify_enabled("css"):
             func = cssmin
         else:
             return content

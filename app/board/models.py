@@ -20,21 +20,28 @@ class Thread(models.Model):
     STATUS_READ = 2
     STATUS_UPDATED = 3
 
-    title = models.CharField(verbose_name='Titre', max_length=80)
+    title = models.CharField(verbose_name="Titre", max_length=80)
     slug = models.SlugField(max_length=90, unique=False)
-    number = models.IntegerField(verbose_name='Nombre de messages', default=0)
-    date_created = models.DateTimeField(verbose_name='Date de création', auto_now_add=True)
+    number = models.IntegerField(verbose_name="Nombre de messages", default=0)
+    date_created = models.DateTimeField(verbose_name="Date de création", auto_now_add=True)
     # models.DO_NOTHING is required as we update last_message using a *_delete signal.
     # if models.CASCADE or models.SET_DEFAULT, then its value is updated after signal handling.
-    last_message = models.ForeignKey('Message', verbose_name='Dernier message', on_delete=models.DO_NOTHING, db_constraint=False, related_name='+', default=-1)
+    last_message = models.ForeignKey(
+        "Message",
+        verbose_name="Dernier message",
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        related_name="+",
+        default=-1,
+    )
 
     class Meta:
-        get_latest_by = 'date_created'
-        ordering = ['date_created']
-        verbose_name = 'Discussion'
+        get_latest_by = "date_created"
+        ordering = ["date_created"]
+        verbose_name = "Discussion"
 
     def get_absolute_url(self):
-        return reverse('board_thread_show', kwargs={'thread': self.pk})
+        return reverse("board_thread_show", kwargs={"thread": self.pk})
 
     def annotate_flag(self, user):
         """
@@ -75,11 +82,9 @@ class Thread(models.Model):
         Return an ordered list of the N first most active authors.
         """
         most_active = (
-            User
-                .objects
-                .filter(board_post__thread=self)
-                .annotate(msg=models.Count('board_post'), first_msg=models.Min('board_post__date'))
-                .order_by('-msg', 'first_msg')
+            User.objects.filter(board_post__thread=self)
+            .annotate(msg=models.Count("board_post"), first_msg=models.Min("board_post__date"))
+            .order_by("-msg", "first_msg")
         )
 
         first = Message.objects.filter(thread=self).first().author
@@ -88,24 +93,25 @@ class Thread(models.Model):
         return ([first] + [x for x in most_active if x != first])[:n]
 
 
-
 class Message(models.Model):
-    author = models.ForeignKey(User, verbose_name='Auteur', related_name='board_post', on_delete=models.CASCADE)
-    thread = models.ForeignKey(Thread, verbose_name='Sujet', on_delete=models.CASCADE)
-    text = models.TextField(verbose_name='Message', help_text='Mis en page avec le BBCode.')
-    moderated = models.BooleanField(verbose_name='Message modéré ?', default=False,
-                                    help_text='Si le message est modéré, son auteur ne pourra plus le modifier.')
-    date = models.DateTimeField(verbose_name='Date', auto_now_add=True)
+    author = models.ForeignKey(User, verbose_name="Auteur", related_name="board_post", on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
+    text = models.TextField(verbose_name="Message", help_text="Mis en page avec le BBCode.")
+    moderated = models.BooleanField(
+        verbose_name="Message modéré ?",
+        default=False,
+        help_text="Si le message est modéré, son auteur ne pourra plus le modifier.",
+    )
+    date = models.DateTimeField(verbose_name="Date", auto_now_add=True)
 
     class Meta:
-        get_latest_by = 'date'
-        ordering = ['date']
-        verbose_name = 'Message'
-        permissions = (('can_moderate', 'Peut modérer'),
-                       ('can_destroy', 'Peut détruire'))
+        get_latest_by = "date"
+        ordering = ["date"]
+        verbose_name = "Message"
+        permissions = (("can_moderate", "Peut modérer"), ("can_destroy", "Peut détruire"))
 
     def get_absolute_url(self):
-        return reverse('board_message_show', kwargs={'message': self.pk})
+        return reverse("board_message_show", kwargs={"message": self.pk})
 
     def __str__(self):
         return self.text[:50] + "..."
@@ -147,13 +153,10 @@ class Message(models.Model):
         Edit current message and create a MessageHistory instance.
         """
         if USE_DIFF_FOR_HISTORY:
-            diff = difflib.unified_diff(self.text.splitlines(),
-                text.splitlines(),
-                fromfile='ancien',
-                tofile='nouveau',
-                n=0,
-                lineterm='')
-            ntext = '\n'.join([str(x) for x in diff])
+            diff = difflib.unified_diff(
+                self.text.splitlines(), text.splitlines(), fromfile="ancien", tofile="nouveau", n=0, lineterm=""
+            )
+            ntext = "\n".join([str(x) for x in diff])
         else:
             ntext = self.text
 
@@ -166,7 +169,7 @@ class Message(models.Model):
         """
         Return the last modification.
         """
-        return MessageHistory.objects.filter(message=self).latest('date')
+        return MessageHistory.objects.filter(message=self).latest("date")
 
     def number_modified(self):
         """
@@ -176,16 +179,18 @@ class Message(models.Model):
 
 
 class MessageHistory(models.Model):
-    message = models.ForeignKey(Message, verbose_name='Message', related_name='history', on_delete=models.CASCADE)
-    edited_by = models.ForeignKey(User, verbose_name='Auteur de la modification', related_name='+', on_delete=models.CASCADE)
-    date = models.DateTimeField(verbose_name='Date', auto_now_add=True)
-    text = models.TextField(verbose_name='Historique')
+    message = models.ForeignKey(Message, verbose_name="Message", related_name="history", on_delete=models.CASCADE)
+    edited_by = models.ForeignKey(
+        User, verbose_name="Auteur de la modification", related_name="+", on_delete=models.CASCADE
+    )
+    date = models.DateTimeField(verbose_name="Date", auto_now_add=True)
+    text = models.TextField(verbose_name="Historique")
 
     class Meta:
-        get_latest_by = 'date'
-        ordering = ['date']
-        verbose_name = 'Édition de message'
-        verbose_name_plural = 'Éditions de message'
+        get_latest_by = "date"
+        ordering = ["date"]
+        verbose_name = "Édition de message"
+        verbose_name_plural = "Éditions de message"
 
 
 class FlagManager(models.Manager):
@@ -196,7 +201,7 @@ class FlagManager(models.Manager):
         """
         if not user.is_authenticated:
             return
-        flag, created = self.get_or_create(user=user, thread=message.thread, defaults={'message': message})
+        flag, created = self.get_or_create(user=user, thread=message.thread, defaults={"message": message})
         # Only update if needed or wanted
         if force or (flag.message.date < message.date):
             flag.message = message
@@ -226,15 +231,15 @@ class FlagManager(models.Manager):
 
 
 class Flag(models.Model):
-    user = models.ForeignKey(User, verbose_name='Auteur', related_name='+', on_delete=models.CASCADE)
-    thread = models.ForeignKey(Thread, verbose_name='Sujet', on_delete=models.CASCADE)
-    message = models.ForeignKey(Message, verbose_name='Dernier message lu', on_delete=models.CASCADE)
+    user = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
+    message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.CASCADE)
 
     objects = FlagManager()
 
     class Meta:
-        verbose_name = 'Suivi'
-        unique_together = (('user', 'thread'),)
+        verbose_name = "Suivi"
+        unique_together = (("user", "thread"),)
 
 
 class BlogBoardLink(models.Model):
@@ -243,5 +248,6 @@ class BlogBoardLink(models.Model):
     This class is used to make a direct link when a Thread is created
     for a BlogPost.
     """
+
     thread = models.OneToOneField(Thread, on_delete=models.CASCADE)
     post = models.OneToOneField(BlogPost, on_delete=models.CASCADE)

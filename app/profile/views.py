@@ -20,7 +20,7 @@ from .models import ActivationKey, Profile, ActiveUser
 
 class ProfileChangeView(FormView):
     form_class = ChangeProfileForm
-    template_name = 'profile/profile_edit.html'
+    template_name = "profile/profile_edit.html"
 
     dispatch = method_decorator(login_required)(FormView.dispatch)
 
@@ -46,66 +46,68 @@ class ProfileChangeView(FormView):
             setattr(profile, field, form.cleaned_data[field])
 
         # Uploaded avatar handling
-        if form.cleaned_data['avatar_file']:
-            image_file = form.cleaned_data['avatar_file']
-            file_relative_path = os.path.join('images', 'avatars', self.request.user.get_username()+'.upload')
+        if form.cleaned_data["avatar_file"]:
+            image_file = form.cleaned_data["avatar_file"]
+            file_relative_path = os.path.join("images", "avatars", self.request.user.get_username() + ".upload")
             file_local_path = os.path.join(settings.STATIC_ROOT, file_relative_path)
 
-            new_file = open(file_local_path, 'wb')
+            new_file = open(file_local_path, "wb")
             for chunk in image_file.chunks():
                 new_file.write(chunk)
             new_file.close()
-            profile.avatar = '{scheme}://{domain}{filepath}'.format(scheme=settings.SITE_SCHEME,
-                                                                     domain=settings.SITE_DOMAIN,
-                                                                     filepath=os.path.join(settings.STATIC_URL, file_relative_path))
+            profile.avatar = "{scheme}://{domain}{filepath}".format(
+                scheme=settings.SITE_SCHEME,
+                domain=settings.SITE_DOMAIN,
+                filepath=os.path.join(settings.STATIC_URL, file_relative_path),
+            )
 
         user.save()
         profile.save()
 
-        messages.success(self.request, 'Les informations de votre profil ont été mises à jour.')
-        return redirect('profile_edit')
+        messages.success(self.request, "Les informations de votre profil ont été mises à jour.")
+        return redirect("profile_edit")
 
 
 class ProfileShowView(TemplateView):
-    template_name = 'profile/profile_show.html'
+    template_name = "profile/profile_show.html"
 
     def get_context_data(self, **kwargs):
         context = super(ProfileShowView, self).get_context_data(**kwargs)
-        user = get_object_or_404(ActiveUser, username=kwargs['username'])
+        user = get_object_or_404(ActiveUser, username=kwargs["username"])
 
-        context['profile'] = user
+        context["profile"] = user
 
         return context
 
 
 class LoginView(DefaultLoginView):
-    template_name = 'profile/login.html'
+    template_name = "profile/login.html"
     authentication_form = LoginForm
 
     def form_valid(self, form):
         response = super().form_valid(form)
 
-        remember_me = form.cleaned_data['remember_me']
-        incognito = form.cleaned_data['incognito']
+        remember_me = form.cleaned_data["remember_me"]
+        incognito = form.cleaned_data["incognito"]
         if not remember_me:
             self.request.session.set_expiry(0)
-        self.request.session['incognito'] = incognito
-        messages.success(self.request, 'Bienvenue %s !' % self.request.user.get_username())
+        self.request.session["incognito"] = incognito
+        messages.success(self.request, "Bienvenue %s !" % self.request.user.get_username())
 
         return response
 
 
 class ProfileListView(ListView):
     model = ActiveUser
-    template_name = 'profile/profile_list.html'
-    context_object_name = 'user_list'
+    template_name = "profile/profile_list.html"
+    context_object_name = "user_list"
     paginate_by = 25
     paginate_orphans = 5
 
 
 class RegistrationView(FormView):
     form_class = RegistrationForm
-    template_name = 'profile/registration_form.html'
+    template_name = "profile/registration_form.html"
 
     def dispatch(self, *args, **kwargs):
         # Remove expired activation keys
@@ -115,33 +117,37 @@ class RegistrationView(FormView):
 
     def form_valid(self, form):
         # Create new user
-        username, email, password = form.cleaned_data['username'], form.cleaned_data['email'], form.cleaned_data['password1']
+        username, email, password = (
+            form.cleaned_data["username"],
+            form.cleaned_data["email"],
+            form.cleaned_data["password1"],
+        )
         new_user, new_key = ActivationKey.objects.create_inactive_user(username, email, password)
 
         # Send email
         context = new_key.send_activation_email()
 
-        return render(self.request, 'profile/registration_complete.html', context)
+        return render(self.request, "profile/registration_complete.html", context)
 
 
 class ActivationView(FormView):
     form_class = ActivationForm
-    template_name = 'profile/activation_confirm.html'
+    template_name = "profile/activation_confirm.html"
 
     def form_valid(self, form):
-        key = form.cleaned_data['key']
+        key = form.cleaned_data["key"]
         activated_user = ActivationKey.objects.activate_user(key)
 
         if activated_user:
             # Don't use a signal to handle this, because it will handle every User.save(), which occurs on EVERY page!
             Notification.objects.get_or_create(
                 recipient=activated_user,
-                title='Bienvenue sur Lexpage',
-                description='Bienvenue sur Lexpage. Pensez à compléter votre profil et à choisir un avatar !',
-                action=reverse('profile_edit'),
-                app='profile',
-                key='new')
-            return redirect('registration_activation_complete')
+                title="Bienvenue sur Lexpage",
+                description="Bienvenue sur Lexpage. Pensez à compléter votre profil et à choisir un avatar !",
+                action=reverse("profile_edit"),
+                app="profile",
+                key="new",
+            )
+            return redirect("registration_activation_complete")
         else:
-            return redirect('registration_activation_failed')
-
+            return redirect("registration_activation_failed")
