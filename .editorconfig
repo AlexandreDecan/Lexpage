@@ -9,6 +9,13 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 
-[*.{scss,js,mjs,json,yml,yaml}]
+[*.{scss,mjs,json,yml,yaml}]
 indent_style = space
+indent_size = 2
+
+[*.js]
+indent_style = space
+indent_size = 4
+
+[app/commons/static/js/jquery.tagcloud.js]
 indent_size = 2
