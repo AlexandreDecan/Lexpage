@@ -145,10 +145,4 @@ jobs:
       - run: python app/manage.py test -v 2 commons.tests.StaticFileTests
       - name: Vérifier les fichiers générés
         if: ${{ !cancelled() }}
-        run: |
-          grunt nunjucks compass
-          printf 'cwd=%s\nworkspace=%s\n' "$PWD" "$GITHUB_WORKSPACE"
-          ls -ld "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
-          type -a git
-          git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
-          git -C "$GITHUB_WORKSPACE" diff --exit-code
+        run: grunt nunjucks compass && git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code
