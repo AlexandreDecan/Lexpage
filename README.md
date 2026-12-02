@@ -33,11 +33,13 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le fichier *settings_dev.py* contient les paramètres de développement, et doivent être utilisés en local.
    Il charge automatiquement tout ce qui se trouve dans *settings_common.py*.
  - Le fichier *settings_ci.py* contient les paramètres de l'intégration continue.
+ - Le fichier *settings_docker.py* configure l'environnement Docker de développement.
  - Le reste est classique pour du Django.
   
 La racine du dépôt contient notamment :
  - *pyproject.toml* décrit les dépendances et les groupes de dépendances.
  - *uv.lock* verrouille les versions utilisées.
+ - *scripts/* contient les scripts de construction du frontend.
  
  
 ## Build frontend et intégration continue
@@ -68,9 +70,34 @@ du hash. Les paramètres manuels de cache ont donc été supprimés.
 Le serveur de développement utilise `MinifyStatic` sans manifeste, car il sert les fichiers
 source directement.
 
+Pour ignorer les commits de formatage dans `git blame`, configurez :
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 ## Comment tester localement ?
 
 Tester localement le site se fait de manière assez simple, pour peu que vous sachiez suivre une documentation :-)
+
+### Démarrer avec Docker
+
+Depuis la racine du dépôt, lancez les services :
+
+```sh
+docker compose up --build
+```
+
+Dans un autre terminal, initialisez la base de données et les données de développement :
+
+```sh
+docker compose exec web uv run python app/manage.py migrate --settings=settings_docker
+docker compose exec web uv run python app/manage.py loaddata devel --settings=settings_docker
+docker compose exec web uv run python app/manage.py createsuperuser --settings=settings_docker
+```
+
+Le site est accessible sur [http://localhost:8000](http://localhost:8000). Les ressources CSS sont
+reconstruites et servies directement par le serveur de développement.
 
 ### Installer les dépendances
 
@@ -86,6 +113,28 @@ npm run build
 
 Vous pouvez utiliser le serveur de développement de Django pour tester le site:
 `uv run python app/manage.py runserver --settings=settings_dev`
+
+### Tests
+
+Construisez d'abord les ressources frontend avec `npm ci` puis `npm run build`, avant de lancer les tests.
+Les tests unitaires s'exécutent avec :
+
+```sh
+uv run python app/manage.py test
+```
+
+Les tests Selenium nécessitent Firefox et se lancent avec :
+
+```sh
+SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1 uv run python app/manage.py test -p 'tests_selenium*.py'
+```
+
+Pour mesurer et afficher la couverture :
+
+```sh
+uv run coverage run app/manage.py test
+uv run coverage report
+```
 
 ### Configurer et utiliser Django pour servir Lexpage
 
@@ -167,7 +216,8 @@ un `Profil` que vous associez à votre compte. Cela devrait résoudre le problè
 #### Il est impossible de s'inscrire sur le site en local
 
 L'inscription utilise reCAPTCHA v2. Les paramètres de développement et de CI emploient les clés
-de test officielles de Google ; les validations y sont automatiquement acceptées.
+de test officielles de Google ; les validations y sont automatiquement acceptées. `settings_dev`
+utilise les clés de test de Google, aucun contournement manuel n'est donc nécessaire en développement.
 
 #### Je n'arrive pas à modifier le style CSS
 

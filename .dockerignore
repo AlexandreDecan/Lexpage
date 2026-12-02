@@ -1,0 +1,12 @@
+.git
+node_modules
+.venv
+app/static_pub
+app/media_pub
+app/db
+**/__pycache__
+app/commons/static/css/*.css
+app/commons/static/js/nunjucks.templates.js
+app/commons/static/libs/
+artifacts/
+vendor/

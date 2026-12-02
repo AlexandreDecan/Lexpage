@@ -1,0 +1,69 @@
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    command: uv run python app/manage.py runserver 0.0.0.0:8000 --settings=settings_docker
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/.venv
+      - /app/node_modules
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      REDIS_LOCATION: redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      assets:
+        condition: service_healthy
+
+  assets:
+    image: node:24-slim
+    working_dir: /app
+    command: sh -c "npm ci && npm run watch"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "test -s /app/app/commons/static/css/style.css && test -s /app/app/commons/static/js/nunjucks.templates.js",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
