@@ -74,8 +74,10 @@ def create_markdown_filter(*extra_extensions):
     def _wrapped(value):
         extensions = ['markdown.extensions.{}'.format(e) for e in ('nl2br', 'sane_lists')]
         extensions += extra_extensions
-        source = html.escape(str(value), quote=False)
-        rendered = markdown.markdown(source, output_format='html', lazy_ol=False, extensions=extensions)
+        parser = markdown.Markdown(output_format='html', lazy_ol=False, extensions=extensions)
+        parser.preprocessors.deregister('html_block')
+        parser.inlinePatterns.deregister('html')
+        rendered = parser.convert(str(value))
         return mark_safe(_MarkdownLinkSanitizer().sanitize(rendered))
     return _wrapped
 
