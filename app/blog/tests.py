@@ -1,10 +1,11 @@
-from django.contrib.auth.models import Group
-from django.urls import reverse
-from django.test import TestCase
-from blog.models import BlogPost
-from blog.forms import UserCreatePostForm
-from notifications.models import Notification
 from profile.models import ActiveUser
+
+from blog.forms import UserCreatePostForm
+from blog.models import BlogPost
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+from notifications.models import Notification
 
 
 class PostsTests(TestCase):

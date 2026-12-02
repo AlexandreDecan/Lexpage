@@ -1,12 +1,11 @@
-from django import template
-from django.utils.safestring import mark_safe
+import re
 from html.entities import codepoint2name
 
+from django import template
+from django.utils.safestring import mark_safe
 from helpers.regex import RE_URL
+
 from ..markdown_extensions import shorten_link
-
-import re
-
 
 register = template.Library()
 

@@ -1,4 +1,5 @@
 import datetime
+
 from django import template
 from django.template.defaultfilters import date as _date
 
@@ -21,11 +22,11 @@ def shorttimesince(date, other_date=None):
     if delta < 60:
         return "<1m"
     elif delta < 60 * 60:
-        return "{:d}m".format(int(delta // 60))
+        return f"{int(delta // 60):d}m"
     elif delta < 60 * 60 * 24:
-        return "{:d}h".format(int(delta // 60 // 60))
+        return f"{int(delta // 60 // 60):d}h"
     elif delta < 60 * 60 * 24 * 30:
-        return "{:d}j".format(int(delta // 60 // 60 // 24))
+        return f"{int(delta // 60 // 60 // 24):d}j"
     elif delta < 60 * 60 * 24 * 365:
         return _date(date, "j b")
     else:

@@ -1,10 +1,10 @@
-from rest_framework.serializers import ModelSerializer
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.serializers import ModelSerializer
+from rest_framework.views import APIView
 
-from .models import User, Profile, ActiveUser
+from .models import ActiveUser, Profile, User
 
 
 class BadQueryPrefixException(APIException):

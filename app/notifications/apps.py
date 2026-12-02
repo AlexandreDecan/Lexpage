@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Notifications"
 
     def ready(self):
-        import notifications.signals
+        pass

@@ -1,21 +1,19 @@
 import os
-from django.urls import reverse
 
-from django.shortcuts import render, get_object_or_404, redirect
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView as DefaultLoginView
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
-from django.contrib import messages
-from django.conf import settings
-
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
-from django.contrib.auth.views import LoginView as DefaultLoginView
-
 from notifications.models import Notification
 
-from .forms import RegistrationForm, LoginForm, ChangeProfileForm, user_fields, profile_fields, ActivationForm
-from .models import ActivationKey, Profile, ActiveUser
+from .forms import ActivationForm, ChangeProfileForm, LoginForm, RegistrationForm, profile_fields, user_fields
+from .models import ActivationKey, ActiveUser, Profile
 
 
 class ProfileChangeView(FormView):
@@ -55,11 +53,7 @@ class ProfileChangeView(FormView):
             for chunk in image_file.chunks():
                 new_file.write(chunk)
             new_file.close()
-            profile.avatar = "{scheme}://{domain}{filepath}".format(
-                scheme=settings.SITE_SCHEME,
-                domain=settings.SITE_DOMAIN,
-                filepath=os.path.join(settings.STATIC_URL, file_relative_path),
-            )
+            profile.avatar = f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}{os.path.join(settings.STATIC_URL, file_relative_path)}"
 
         user.save()
         profile.save()

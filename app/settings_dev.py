@@ -1,5 +1,6 @@
-from settings_common import *
 import os
+
+from settings_common import *
 
 # General
 DEBUG = True

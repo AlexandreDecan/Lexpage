@@ -1,7 +1,7 @@
-from django.urls import reverse
-from django.test import TestCase
-
 from profile.models import ActivationKey, Profile, User
+
+from django.test import TestCase
+from django.urls import reverse
 
 
 def user1_login():

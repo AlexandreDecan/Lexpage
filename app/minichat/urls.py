@@ -1,9 +1,10 @@
-from django.urls import path, reverse_lazy
-from django.views.generic import RedirectView
-from .views import MessageListView
-from .api import MinichatLatestMessagesView, MinichatMessagePostView
 from datetime import date
 
+from django.urls import path, reverse_lazy
+from django.views.generic import RedirectView
+
+from .api import MinichatLatestMessagesView, MinichatMessagePostView
+from .views import MessageListView
 
 urlpatterns = [
     path(

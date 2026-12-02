@@ -3,7 +3,6 @@ import time
 
 from django.contrib.auth.models import User
 from django.contrib.humanize.templatetags.humanize import naturalday
-from django.core.cache import cache
 from django.urls import reverse
 from helpers.selenium import *
 from minichat.models import Message
@@ -326,7 +325,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         for message, nb in MessagesHighlightingTests.test_cases:
             self.post_message(message)
             highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), 0, "Failed with {}".format(message))
+            self.assertEqual(len(highlights), 0, f"Failed with {message}")
 
     def test_no_highlight_for_user3(self):
         """
@@ -336,7 +335,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         for message, nb in MessagesHighlightingTests.test_cases:
             self.post_message(message)
             highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), 0, "Failed with {}".format(message))
+            self.assertEqual(len(highlights), 0, f"Failed with {message}")
 
     def test_highlight_for_user1(self):
         """
@@ -347,7 +346,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
             self.post_message(message)
 
             highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), nb, "Failed with {}".format(message))
+            self.assertEqual(len(highlights), nb, f"Failed with {message}")
 
     def test_feature_parity(self):
         for message, nb in MessagesHighlightingTests.test_cases:

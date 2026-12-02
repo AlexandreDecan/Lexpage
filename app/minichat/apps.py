@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Minichat"
 
     def ready(self):
-        import minichat.signals
+        pass

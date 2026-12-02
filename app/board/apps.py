@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Discussions"
 
     def ready(self):
-        import board.signals
+        pass

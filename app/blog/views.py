@@ -1,35 +1,28 @@
 import datetime
 
-from django.contrib.auth.models import User
-from django.http import Http404
-
-from django.urls import reverse_lazy, reverse
-from django.template.defaultfilters import force_escape, truncatewords
-
-from django.views.generic import ListView, TemplateView, RedirectView
-from django.views.generic.edit import FormView
-from django.views.generic.dates import MonthArchiveView
-
-from django.shortcuts import get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
-
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.template.defaultfilters import force_escape
+from django.urls import reverse, reverse_lazy
+from django.utils.decorators import method_decorator
+from django.views.generic import ListView, RedirectView, TemplateView
+from django.views.generic.dates import MonthArchiveView
+from django.views.generic.edit import FormView
 from notifications.models import Notification
 
 from .forms import (
-    UserCreatePostForm,
-    StaffCreatePostForm,
-    UserEditPostForm,
-    StaffEditPostForm,
-    SearchByTagsForm,
     QuickShareForm,
+    SearchByTagsForm,
+    StaffCreatePostForm,
+    StaffEditPostForm,
+    UserCreatePostForm,
+    UserEditPostForm,
 )
-
 from .models import BlogPost
-
 
 # ##################### NOTIFICATIONS
 

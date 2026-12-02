@@ -1,7 +1,7 @@
 from datetime import datetime
+from profile.models import Profile
 
 from helpers.request import is_incognito
-from profile.models import Profile
 
 
 class SetLastVisitMiddleware:

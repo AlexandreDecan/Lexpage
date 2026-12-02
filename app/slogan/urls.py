@@ -1,5 +1,6 @@
 from django.urls import path
-from .views import SloganListView, SloganAddView
+
+from .views import SloganAddView, SloganListView
 
 urlpatterns = [
     path("add/", SloganAddView.as_view(), name="slogan_add"),

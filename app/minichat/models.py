@@ -1,10 +1,9 @@
-from django.urls import reverse
-from django.db import models
-from django.contrib.auth.models import User
-
 import re
-
 from profile.models import ActiveUser
+
+from django.contrib.auth.models import User
+from django.db import models
+from django.urls import reverse
 from helpers.regex import RE_ATUSER
 
 
@@ -53,9 +52,7 @@ class Message(models.Model):
         return None
 
     def get_absolute_url(self):
-        return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + "#m{}".format(
-            self.pk
-        )
+        return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + f"#m{self.pk}"
 
     class Meta:
         get_latest_by = "date"

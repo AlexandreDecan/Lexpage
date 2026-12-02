@@ -1,14 +1,13 @@
-from django.contrib.auth.models import User
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
+import datetime
 
 from commons.widgets import DateTimePicker
 from django import forms
-from .models import Profile
-
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
+from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
 
-import datetime
+from .models import Profile
 
 user_fields = ["first_name", "last_name", "email"]
 profile_fields = ["gender", "birthdate", "country", "city", "website_name", "website_url", "theme", "avatar"]
@@ -67,7 +66,7 @@ class ChangeProfileForm(forms.ModelForm):
         except IndexError:
             extension = None
 
-        if not (extension in ["jpg", "jpeg", "gif", "png"]):
+        if extension not in ["jpg", "jpeg", "gif", "png"]:
             raise forms.ValidationError("Les seules extensions autorisées sont .jpg, .jpeg, .png et .gif.")
         else:
             self.cleaned_data["avatar_file_ext"] = extension

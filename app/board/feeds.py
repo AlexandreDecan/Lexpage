@@ -19,7 +19,7 @@ class LatestsFeed(Feed):
         return item.date
 
     def item_description(self, item):
-        return "Message par {}:\n\n{}".format(item.author.username, item.text)
+        return f"Message par {item.author.username}:\n\n{item.text}"
 
     def item_link(self, item):
         return item.get_absolute_url()

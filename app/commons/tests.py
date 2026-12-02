@@ -1,17 +1,18 @@
-import os
 import datetime
+import os
 from tempfile import TemporaryDirectory
-from django.core.management import call_command
+
+import markdown
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
-from django.test import TestCase
-from django.test import override_settings
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
+
 from . import markdown_extensions
-from .templatetags.markup_markdown import blogpost_markdown
-import markdown
 from .search import SEARCH
 from .templatetags import misc
+from .templatetags.markup_markdown import blogpost_markdown
 
 
 class MarkupViewsTests(TestCase):
@@ -197,7 +198,7 @@ class MinifyStaticTests(TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(static_root, style_path)))
                 with open(os.path.join(static_root, style_path), "rb") as stylesheet:
                     digest = storage.file_hash("css/style.css", ContentFile(stylesheet.read()))
-                self.assertTrue(storage.url("css/style.css").endswith(".{}.css".format(digest)))
+                self.assertTrue(storage.url("css/style.css").endswith(f".{digest}.css"))
 
             collected_files = [
                 os.path.join(directory, filename)
@@ -243,4 +244,4 @@ class ShortTimeSinceTests(TestCase):
         for value, expected in delta:
             with self.subTest():
                 result = misc.shorttimesince(self.date - datetime.timedelta(seconds=value), self.date)
-                self.assertEqual(result, expected, msg="Testing {} seconds".format(value))
+                self.assertEqual(result, expected, msg=f"Testing {value} seconds")

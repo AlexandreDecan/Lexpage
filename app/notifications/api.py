@@ -1,14 +1,12 @@
 import time
 
-
 from django.core.cache import cache
-
-from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.serializers import ModelSerializer
-from rest_framework.generics import ListAPIView, DestroyAPIView
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.fields import CharField
+from rest_framework.generics import DestroyAPIView, ListAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.serializers import ModelSerializer
 
 from .models import Notification
 
@@ -51,7 +49,7 @@ class NotificationsListApiView(ListAPIView):
 
     def list(self, request, *args, **kwargs):
         cached_hash = cache.get_or_set(
-            "cache-notifications-{}".format(request.user.username), lambda: str(hash(time.time())), 60
+            f"cache-notifications-{request.user.username}", lambda: str(hash(time.time())), 60
         )
         if request.query_params.get("hash", None) == cached_hash:
             # Manually set the response with content to prevent a bug in Firefox

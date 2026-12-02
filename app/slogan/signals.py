@@ -1,11 +1,9 @@
-from django.db.models.signals import post_save, post_delete
-from django.dispatch import receiver
 from django.contrib.auth.models import User
-from django.urls import reverse
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
 from django.template.defaultfilters import force_escape
-
+from django.urls import reverse
 from helpers.decorators import signal_ignore_fixture
-
 from notifications.models import Notification
 
 from .models import Slogan

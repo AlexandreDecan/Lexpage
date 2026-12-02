@@ -1,14 +1,24 @@
-from django.urls import include, path, re_path, reverse_lazy
+from datetime import date
 
-from django.views.generic import RedirectView
 from django.contrib.flatpages.views import flatpage
-from .views import PostListView, PostShowView, PendingPostListView, QuickShareCreateView
-from .views import DraftPostListView, PostCreateView, PostEditView, DraftPostEditView, PendingPostEditView
-from .views import TagListView, PostCommentsView
+from django.urls import include, path, re_path, reverse_lazy
+from django.views.generic import RedirectView
+
 from .api import TagsListView
 from .feeds import LatestEntriesFeed
-
-from datetime import date
+from .views import (
+    DraftPostEditView,
+    DraftPostListView,
+    PendingPostEditView,
+    PendingPostListView,
+    PostCommentsView,
+    PostCreateView,
+    PostEditView,
+    PostListView,
+    PostShowView,
+    QuickShareCreateView,
+    TagListView,
+)
 
 post_patterns = [
     path("", PostShowView.as_view(), name="blog_post_show"),

@@ -1,9 +1,7 @@
 from commons import search
+from commons.forms_search import SearchForm
 from django.shortcuts import render
 from django.views.generic import View
-from commons.forms_search import SearchForm
-
-import commons.search as search
 
 
 class SearchView(View):
@@ -38,11 +36,11 @@ class SearchView(View):
             results = self.search["manager"].all().filter(self.query).order_by("-" + self.search["date_field"])
             result_list = []
             for result in results:
-                setattr(result, "search_title", self.search["display_title"](result))
-                setattr(result, "search_summary", self.search["display_summary"](result))
+                result.search_title = self.search["display_title"](result)
+                result.search_summary = self.search["display_summary"](result)
 
-                setattr(result, "search_author", self.search["display_author"](result))
-                setattr(result, "search_date", self.search["display_date"](result))
+                result.search_author = self.search["display_author"](result)
+                result.search_date = self.search["display_date"](result)
                 result_list.append(result)
             context["result_title"] = self.search["title"]
             context["result_list"] = result_list

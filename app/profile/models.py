@@ -1,14 +1,14 @@
-from commons.context_processors import global_settings
-from django.db import models
-from django.conf import settings
-from django.contrib.auth.models import User, UserManager
-from django.template.loader import render_to_string
-from django.urls import reverse
-from django.core.validators import URLValidator
-
 import datetime
 import hashlib
 import random
+
+from commons.context_processors import global_settings
+from django.conf import settings
+from django.contrib.auth.models import User, UserManager
+from django.core.validators import URLValidator
+from django.db import models
+from django.template.loader import render_to_string
+from django.urls import reverse
 
 try:
     from django.utils.timezone import now as datetime_now

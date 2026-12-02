@@ -1,9 +1,8 @@
-from django.views.generic import ListView
+from datetime import date
+
 from django.views.generic.dates import MonthArchiveView
 
 from .models import Message
-
-from datetime import date
 
 
 class MessageListView(MonthArchiveView):

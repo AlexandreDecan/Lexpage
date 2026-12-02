@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Message, Thread, Flag, MessageHistory
+
+from .models import Flag, Message, MessageHistory, Thread
 
 
 class MessageAdmin(admin.ModelAdmin):  # pragma: no cover

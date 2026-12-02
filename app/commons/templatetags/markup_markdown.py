@@ -1,13 +1,13 @@
+import html
+import re
+from html.parser import HTMLParser
+
+import markdown
 from django import template
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 
-import html
-from html.parser import HTMLParser
-import re
 from .. import markdown_extensions
-import markdown
-
 
 register = template.Library()
 
@@ -37,22 +37,22 @@ class _MarkdownLinkSanitizer(HTMLParser):
             if name in ("href", "src") and value is not None and not self._is_safe_url(value):
                 value = ""
             if value is None:
-                rendered_attrs.append(" {}".format(name))
+                rendered_attrs.append(f" {name}")
             else:
-                rendered_attrs.append(' {}="{}"'.format(name, html.escape(value, quote=True)))
+                rendered_attrs.append(f' {name}="{html.escape(value, quote=True)}"')
         self.parts.append("<{}{}>".format(tag, "".join(rendered_attrs)))
 
     def handle_endtag(self, tag):
-        self.parts.append("</{}>".format(tag))
+        self.parts.append(f"</{tag}>")
 
     def handle_data(self, data):
         self.parts.append(data)
 
     def handle_entityref(self, name):
-        self.parts.append("&{};".format(name))
+        self.parts.append(f"&{name};")
 
     def handle_charref(self, name):
-        self.parts.append("&#{};".format(name))
+        self.parts.append(f"&#{name};")
 
     @classmethod
     def _is_safe_url(cls, value):
@@ -68,7 +68,7 @@ class _MarkdownLinkSanitizer(HTMLParser):
 
 def create_markdown_filter(*extra_extensions):
     def _wrapped(value):
-        extensions = ["markdown.extensions.{}".format(e) for e in ("nl2br", "sane_lists")]
+        extensions = [f"markdown.extensions.{e}" for e in ("nl2br", "sane_lists")]
         extensions += extra_extensions
         parser = markdown.Markdown(output_format="html", lazy_ol=False, extensions=extensions)
         parser.preprocessors.deregister("html_block")

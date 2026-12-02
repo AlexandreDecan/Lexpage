@@ -1,21 +1,19 @@
-import time
 import datetime
-
-from rest_framework.response import Response
-from rest_framework import status
-from rest_framework.serializers import ModelSerializer, ValidationError
-from rest_framework.generics import CreateAPIView, ListAPIView
-from rest_framework.fields import CharField
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import APIException
-
-from django.core.cache import cache
-from .models import Message
-
+import time
 from profile.api import UserSerializer
 
-from minichat.templatetags.minichat import urlize3
 from commons.templatetags.smiley import smiley
+from django.core.cache import cache
+from minichat.templatetags.minichat import urlize3
+from rest_framework import status
+from rest_framework.exceptions import APIException
+from rest_framework.fields import CharField
+from rest_framework.generics import CreateAPIView, ListAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.serializers import ModelSerializer, ValidationError
+
+from .models import Message
 
 
 class BadSubstituteException(APIException):

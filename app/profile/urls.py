@@ -1,7 +1,7 @@
 from django.urls import path
 
-from .views import ProfileChangeView, ProfileShowView, ProfileListView
 from .api import UsernamesListView
+from .views import ProfileChangeView, ProfileListView, ProfileShowView
 
 urlpatterns = [
     path("edit/", ProfileChangeView.as_view(), name="profile_edit"),

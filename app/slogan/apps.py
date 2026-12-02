@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Slogans"
 
     def ready(self):
-        import slogan.signals
+        pass

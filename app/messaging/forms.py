@@ -1,6 +1,8 @@
-from django import forms
-from .models import Message
 from profile.models import ActiveUser
+
+from django import forms
+
+from .models import Message
 
 
 class ReplyForm(forms.ModelForm):

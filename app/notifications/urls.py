@@ -1,7 +1,7 @@
 from django.urls import path
-from .views import ShowView
-from .api import NotificationApiView, NotificationsListApiView
 
+from .api import NotificationApiView, NotificationsListApiView
+from .views import ShowView
 
 urlpatterns = [
     path("api/notification/<int:pk>", NotificationApiView.as_view(), name="notification_api_dismiss"),

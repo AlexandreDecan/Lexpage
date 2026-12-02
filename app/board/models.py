@@ -1,15 +1,11 @@
 import datetime
-
-from django.db import models
-from django.contrib.auth.models import User
-from django.urls import reverse
-
-from django.utils.text import slugify
-
-from blog.models import BlogPost
-
 import difflib
 
+from blog.models import BlogPost
+from django.contrib.auth.models import User
+from django.db import models
+from django.urls import reverse
+from django.utils.text import slugify
 
 USE_DIFF_FOR_HISTORY = True
 
