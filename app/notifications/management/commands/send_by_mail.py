@@ -39,7 +39,7 @@ class Command(BaseCommand):
         # print 'user: %s\nsubject: %s\ntext: %s' % (user.username, subject, text)
         if user.email:
             user.email_user(subject, text, settings.DEFAULT_FROM_EMAIL)
-            print("Mail sent to %s (%s)" % (user.username, user.email))
+            print(f"Mail sent to {user.username} ({user.email})")
 
     def handle(self, *args, **options):
         # Check if current hour is in task_hours. If not, stop.

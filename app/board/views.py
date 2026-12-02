@@ -1,4 +1,3 @@
-
 from blog.models import BlogPost
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -202,8 +201,6 @@ class ThreadCreateForPostView(FormView):
     form_class = ThreadForm
     success_url = None
 
-    dispatch = method_decorator(login_required)(FormView.dispatch)
-
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
         self.blogpost = get_object_or_404(BlogPost.published, pk=self.kwargs["post"])
@@ -312,11 +309,11 @@ class MessageEditView(FormView):
                 Notification.objects.get_or_create(
                     recipient=self.message.author,
                     title="Message modéré",
-                    description="L'un de vos messages a été modéré par %s dans la discussion <em>%s</em>."
-                    % (self.request.user.get_username(), force_escape(self.message.thread.title)),
+                    description=f"L'un de vos messages a été modéré par {self.request.user.get_username()} dans "
+                    f"la discussion <em>{force_escape(self.message.thread.title)}</em>.",
                     action=reverse("board_message_show", kwargs={"message": self.message.pk}),
                     app="board",
-                    key="thread-%d" % self.message.thread.pk,
+                    key=f"thread-{self.message.thread.pk}",
                 )
 
                 messages.warning(self.request, "Le message a été modéré.")

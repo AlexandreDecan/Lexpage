@@ -36,11 +36,12 @@ def notify_pending_new(user, post):
         Notification.objects.get_or_create(
             recipient=recipient,
             title="Un billet est en attente de validation",
-            description="Le billet <em>%s</em> proposé par %s est en attente de validation."
-            % (force_escape(post.title), post.author),
+            description=(
+                f"Le billet <em>{force_escape(post.title)}</em> proposé par {post.author} est en attente de validation."
+            ),
             action=reverse("blog_pending_edit", kwargs={"pk": post.pk}),
             app="blog",
-            key="pending-%d" % post.pk,
+            key=f"pending-{post.pk}",
         )
 
 
@@ -48,7 +49,7 @@ def notify_pending_clean(user, post):
     """
     Remove the notifications related to the post that had been handled.
     """
-    Notification.objects.filter(app="blog", key="pending-%d" % post.pk).delete()
+    Notification.objects.filter(app="blog", key=f"pending-{post.pk}").delete()
 
 
 def notify_pending_approve(user, post):
@@ -60,10 +61,10 @@ def notify_pending_approve(user, post):
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été accepté",
-            description="Le billet <em>%s</em> que vous avez proposé a été accepté par %s et sera prochainement publié."
-            % (force_escape(post.title), user.get_username()),
+            description=f"Le billet <em>{force_escape(post.title)}</em> que vous avez proposé a été accepté par "
+            f"{user.get_username()} et sera prochainement publié.",
             app="blog",
-            key="validate-%d" % post.pk,
+            key=f"validate-{post.pk}",
         )
 
 
@@ -76,10 +77,10 @@ def notify_pending_delete(user, post):
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été refusé",
-            description="Le billet <em>%s</em> que vous avez proposé a été refusé par %s."
-            % (force_escape(post.title), user.get_username()),
+            description=f"Le billet <em>{force_escape(post.title)}</em> que vous avez proposé a été refusé par "
+            f"{user.get_username()}.",
             app="blog",
-            key="validate-%d" % post.pk,
+            key=f"validate-{post.pk}",
         )
 
 
@@ -259,7 +260,7 @@ class PostCreateView(FormView):
         # Check for title/url in GET, and populate the form accordingly
         if "title" in self.request.GET and "url" in self.request.GET:
             initial["title"] = self.request.GET["title"]
-            link = "[%s](%s)" % (self.request.GET["title"], self.request.GET["url"])
+            link = f"[{self.request.GET['title']}]({self.request.GET['url']})"
             initial["abstract"] = link
         return initial
 
@@ -408,7 +409,7 @@ class TagListView(ListView):
         queryset = BlogPost.published.all()
         for tag in self.searched_tags:
             # Will fail with SQLite!!
-            queryset = queryset.filter(tags__iregex="[[:<:]]%s[[:>:]]" % tag.lower())
+            queryset = queryset.filter(tags__iregex=f"[[:<:]]{tag.lower()}[[:>:]]")
 
         return queryset
 

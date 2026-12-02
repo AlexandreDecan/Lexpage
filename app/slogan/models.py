@@ -9,7 +9,7 @@ class SloganManager(models.Manager):
             return {"slogan": "aucun", "author": "aucun"}
 
     def get_queryset(self):
-        return super(SloganManager, self).get_queryset().filter(is_visible=True)
+        return super().get_queryset().filter(is_visible=True)
 
 
 class Slogan(models.Model):
@@ -21,9 +21,9 @@ class Slogan(models.Model):
     objects = models.Manager()
     visible = SloganManager()
 
-    def __str__(self):
-        return self.slogan
-
     class Meta:
         permissions = (("can_set_visible", "Peut rendre visible"),)
         ordering = ["date"]
+
+    def __str__(self):
+        return self.slogan

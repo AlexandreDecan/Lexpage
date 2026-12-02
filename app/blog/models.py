@@ -76,12 +76,12 @@ POST_ICONS = {
 
 class PostManager(models.Manager):
     def __init__(self, status, ordering):
-        super(PostManager, self).__init__()
+        super().__init__()
         self._status = status
         self._ordering = ordering
 
     def get_queryset(self):
-        return super(PostManager, self).get_queryset().filter(status=self._status).order_by(*self._ordering)
+        return super().get_queryset().filter(status=self._status).order_by(*self._ordering)
 
     def get_tags_list(self, by_number=False, relative=True):
         """
@@ -95,9 +95,13 @@ class PostManager(models.Manager):
         """
 
         if by_number:
-            sort_func = lambda x: -x[1]
+
+            def sort_func(item):
+                return -item[1]
         else:
-            sort_func = lambda x: x[0]
+
+            def sort_func(item):
+                return item[0]
 
         posts = self.all()
         count = {}
@@ -173,6 +177,23 @@ class BlogPost(models.Model):
         ),
     )
     published = PostManager(STATUS_PUBLISHED, ("date_published",))
+
+    class Meta:
+        get_latest_by = "date_published"
+        ordering = ["-date_published"]
+        verbose_name = "Billet"
+        permissions = (("can_approve", "Peut valider"),)
+
+    def __str__(self):
+        return str(self.title)
+
+    def save(self, *args, **kwargs):
+        """
+        Override save behavior by computing the value of the slug field.
+        """
+
+        self.slug = slugify(self.title)
+        return super().save(*args, **kwargs)
 
     def get_absolute_url(self):
         return reverse("blog_post_show", kwargs={"pk": self.pk})
@@ -254,14 +275,6 @@ class BlogPost(models.Model):
         self.status = new_status
         return self.save()
 
-    def save(self, *args, **kwargs):
-        """
-        Override save behavior by computing the value of the slug field.
-        """
-
-        self.slug = slugify(self.title)
-        return super(BlogPost, self).save(*args, **kwargs)
-
     def tags_list(self):
         """
         Return a list of tags for this post.
@@ -272,12 +285,3 @@ class BlogPost(models.Model):
 
     def is_quickshare(self):
         return "quickshare" in self.tags_list()
-
-    def __str__(self):
-        return str(self.title)
-
-    class Meta:
-        get_latest_by = "date_published"
-        ordering = ["-date_published"]
-        verbose_name = "Billet"
-        permissions = (("can_approve", "Peut valider"),)

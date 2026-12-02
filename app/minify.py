@@ -13,7 +13,7 @@ class MinifyStatic(StaticFilesStorage):
         self._ignored_prefixes = getattr(settings, "MINIFY_IGNORED_PATHS", [])
 
     def minify_enabled(self, kind):
-        return getattr(settings, "MINIFY_%s" % kind.upper(), False)
+        return getattr(settings, f"MINIFY_{kind.upper()}", False)
 
     def minify(self, name, content):
         if not name or any(name.startswith(prefix) for prefix in self._ignored_prefixes):

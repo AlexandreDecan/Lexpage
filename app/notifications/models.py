@@ -49,14 +49,19 @@ class Notification(models.Model):
 
     objects = UniqueNotificationManager()
 
+    class Meta:
+        get_latest_by = "date"
+        ordering = ["date"]
+        unique_together = ("app", "key", "recipient")
+
+    def __str__(self):
+        return f"[{self.recipient.get_username()}] {self.title}"
+
     def dismiss(self):
         self.delete()
 
     def icon(self):
         return Notification.ICON.get(self.app, "fa-warning")
-
-    def __str__(self):
-        return "[%s] %s" % (self.recipient.get_username(), self.title)
 
     def show_url(self):
         if self.action:
@@ -64,8 +69,3 @@ class Notification(models.Model):
 
     def dismiss_url(self):
         return reverse("notification_api_dismiss", kwargs={"pk": self.id})
-
-    class Meta:
-        get_latest_by = "date"
-        ordering = ["date"]
-        unique_together = ("app", "key", "recipient")

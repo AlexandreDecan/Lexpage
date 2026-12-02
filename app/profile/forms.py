@@ -49,7 +49,10 @@ class ChangeProfileForm(forms.ModelForm):
     avatar_file = forms.FileField(
         required=False,
         label="Envoyer un avatar depuis votre disque",
-        help_text="Vous pouvez envoyer un avatar depuis votre disque. Il doit s'agir d'un fichier image, en .gif, .jpg ou .png. Votre ancien avatar sera automatiquement effacé et remplacé par le nouvel avatar.",
+        help_text=(
+            "Vous pouvez envoyer un avatar depuis votre disque. Il doit s'agir d'un fichier image, en .gif, .jpg "
+            "ou .png. Votre ancien avatar sera automatiquement effacé et remplacé par le nouvel avatar."
+        ),
     )
 
     class Meta:
@@ -112,7 +115,7 @@ class RegistrationForm(forms.Form):
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox(api_params={"hl": "fr"}))
 
     def __init__(self, *args, **kwargs):
-        super(RegistrationForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def clean_username(self):
         existing = User.objects.filter(username__iexact=self.cleaned_data["username"])

@@ -19,9 +19,9 @@ def clean_tags(tagstr):
     new_tags = []
     for tag in tags:
         if len(tag) < 2:
-            raise forms.ValidationError('Le tag "%s" est trop court, il doit au moins faire 2 caractères.' % tag)
+            raise forms.ValidationError(f'Le tag "{tag}" est trop court, il doit au moins faire 2 caractères.')
         if re_tag.match(tag) is None:
-            raise forms.ValidationError('Le tag "%s" contient des caractères non-autorisés.' % tag)
+            raise forms.ValidationError(f'Le tag "{tag}" contient des caractères non-autorisés.')
         if tag not in new_tags:
             new_tags.append(tag)
     return new_tags

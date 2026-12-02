@@ -18,7 +18,7 @@ except ImportError:
 
 class ActiveUserManager(UserManager):
     def get_queryset(self):
-        return super(ActiveUserManager, self).get_queryset().filter(is_active=True)
+        return super().get_queryset().filter(is_active=True)
 
 
 class ActiveUser(User):
@@ -84,7 +84,7 @@ class ActivationKeyManager(models.Manager):
                 activation_key.delete()
 
 
-class ActivationKey(models.Model):
+class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     key = models.CharField("activation_key", max_length=40)
 
@@ -117,7 +117,7 @@ class ActivationKey(models.Model):
         return context
 
 
-class Profile(models.Model):
+class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     THEME_CHOICES = settings.THEMES["ALL"]
 
     GENDER_CHOICES = (
@@ -420,7 +420,7 @@ class Profile(models.Model):
         validators=[URLValidator(schemes=[settings.SITE_SCHEME, "https"])],
     )
     last_visit = models.DateTimeField(blank=True, null=True, verbose_name="Dernière visite")
-    theme = models.CharField(
+    theme = models.CharField(  # noqa: DJ001 -- Preserve null as a distinct value in the existing model field.
         max_length=16,
         choices=THEME_CHOICES,
         blank=True,

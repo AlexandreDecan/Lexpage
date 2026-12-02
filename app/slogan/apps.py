@@ -6,4 +6,4 @@ class Config(AppConfig):
     verbose_name = "Slogans"
 
     def ready(self):
-        pass
+        from . import signals  # noqa: F401 -- Import connects Django signal receivers.

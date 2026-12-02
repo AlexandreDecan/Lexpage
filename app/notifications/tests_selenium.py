@@ -1,5 +1,5 @@
 from django.contrib.auth.models import User
-from helpers.selenium import *
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from notifications.models import Notification
 from selenium.webdriver.common.action_chains import ActionChains
 
@@ -25,7 +25,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         super().setUp()
 
         self.users = [
-            User.objects.create_user(username=username, email="%s@example.com" % username, password=username)
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
             for username in ("user1", "user2", "user3")
         ]
 

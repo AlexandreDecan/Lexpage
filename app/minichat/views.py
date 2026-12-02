@@ -19,7 +19,7 @@ class MessageListView(MonthArchiveView):
     context_object_name = "message_list"
 
     def get_context_data(self, **kwargs):
-        context = super(MessageListView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         context["date_list"] = Message.objects.dates("date", "month")
         context["date_current"] = date(int(self.get_year()), int(self.get_month()), 1)
         return context

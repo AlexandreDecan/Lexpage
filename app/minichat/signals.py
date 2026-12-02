@@ -28,7 +28,7 @@ def create_minichat_notification(user, message):
     Notification.objects.get_or_create(
         recipient=user,
         title="Minichat",
-        description="%s vous a adressé un message : <br/><em>%s</em>" % (message.user, force_escape(text)),
+        description=f"{message.user} vous a adressé un message : <br/><em>{force_escape(text)}</em>",
         action=message.get_absolute_url(),
         app="minichat",
         key=message.pk,

@@ -51,7 +51,7 @@ SEARCH = [
         "search_fields": ["text"],
         "author_field": "user__username",
         "date_field": "date",
-        "display_title": lambda x: "Posté par %s" % x.user.username,
+        "display_title": lambda x: f"Posté par {x.user.username}",
         "display_author": lambda x: None,
         "display_date": lambda x: x.date,
         "display_summary": lambda x: x.text,
@@ -109,7 +109,7 @@ def get_query(query_string, search_fields):
     for term in terms:
         or_query = None  # Query to search for a given term in each field
         for field_name in search_fields:
-            q = Q(**{"%s__icontains" % field_name: term})
+            q = Q(**{f"{field_name}__icontains": term})
             if or_query is None:
                 or_query = q
             else:
@@ -130,9 +130,9 @@ def get_query_for_author(search_cfg, query_text):
     field = search_cfg["author_field"]
     if not field or query_text == "":
         return Q()
-    return Q(**{"%s__icontains" % field: query_text})
+    return Q(**{f"{field}__icontains": query_text})
 
 
 def get_query_for_date(search_cfg, date_start, date_end):
     field = search_cfg["date_field"]
-    return Q(**{"%s__gte" % field: date_start, "%s__lte" % field: date_end})
+    return Q(**{f"{field}__gte": date_start, f"{field}__lte": date_end})

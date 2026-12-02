@@ -5,7 +5,7 @@ from .models import Message
 
 class MessageForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
-        super(MessageForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
 
     class Meta:
@@ -18,7 +18,7 @@ class MessageModerateForm(forms.ModelForm):
     moderated = forms.ChoiceField(required=True, label="Action", choices=MODERATE_CHOICES)
 
     def __init__(self, *args, **kwargs):
-        super(MessageModerateForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
         # self.fields['moderated'].widget = forms.HiddenInput()
 
@@ -37,7 +37,7 @@ class ThreadForm(forms.ModelForm):
     title = forms.CharField(max_length=80, required=True, label="Sujet de la discussion")
 
     def __init__(self, *args, **kwargs):
-        super(ThreadForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
 
     class Meta:

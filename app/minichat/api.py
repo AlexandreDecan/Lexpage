@@ -42,7 +42,7 @@ class MessageSerializer(ModelSerializer):
         )
 
     def build_standard_field(self, field_name, model_field):
-        field_class, field_kwargs = super(MessageSerializer, self).build_standard_field(field_name, model_field)
+        field_class, field_kwargs = super().build_standard_field(field_name, model_field)
         if field_name == "text":
             return MinichatTextField, field_kwargs
         else:

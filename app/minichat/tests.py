@@ -40,7 +40,7 @@ class AnchorTests(TestCase):
         ]
         for frmt in formats:
             message = Message(user=self.users[0], text=frmt.format(anchored.get_username()))
-            self.assertListEqual(message.parse_anchors(), [anchored], msg="format: %s" % frmt)
+            self.assertListEqual(message.parse_anchors(), [anchored], msg=f"format: {frmt}")
 
     def test_multiple(self):
         formats = [
@@ -52,7 +52,7 @@ class AnchorTests(TestCase):
             message = Message(
                 user=self.users[0], text=frmt.format(self.users[0].get_username(), self.users[1].get_username())
             )
-            self.assertListEqual(message.parse_anchors(), [self.users[0], self.users[1]], msg="format: %s" % frmt)
+            self.assertListEqual(message.parse_anchors(), [self.users[0], self.users[1]], msg=f"format: {frmt}")
 
     def test_invalid(self):
         anchored = self.users[:2]
@@ -64,7 +64,7 @@ class AnchorTests(TestCase):
             message = Message(
                 user=self.users[0], text=frmt.format(anchored[0].get_username(), anchored[1].get_username())
             )
-            self.assertListEqual(message.parse_anchors(), [], msg="format: %s" % frmt)
+            self.assertListEqual(message.parse_anchors(), [], msg=f"format: {frmt}")
 
 
 class SubstituteTests(TestCase):
@@ -166,7 +166,7 @@ class ApiTests(APITestCase):
 
     def test_notifications_after_message_update(self):
         users = [
-            User.objects.create_user(username=username, email="%s@example.com" % username, password=username)
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
             for username in ("fake1", "fake2", "fake3")
         ]
         for user in users:
@@ -201,7 +201,7 @@ class ApiTests(APITestCase):
 
     def test_multiple_notifications(self):
         for username in ("user2", "user3"):
-            User.objects.create_user(username=username, email="%s@example.com" % username, password="top_secret")
+            User.objects.create_user(username=username, email=f"{username}@example.com", password="top_secret")
         Notification.objects.all().delete()
         self.assertEqual(len(Notification.objects.all()), 0)
         self.client.login(username="user1", password="user1")
@@ -222,7 +222,7 @@ class ApiTests(APITestCase):
 
     def test_latest_minichat(self):
         Message.objects.all().delete()
-        for i in range(0, 57):
+        for _ in range(0, 57):
             Message(user=self.author, text=words(5, False)).save()
         Message(user=self.author, text="Last message").save()
 

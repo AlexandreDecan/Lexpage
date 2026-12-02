@@ -12,7 +12,7 @@ simple_url_re = None
 
 def lazy_simple_url_re():
     global simple_url_re
-    if simple_url_re == None:
+    if simple_url_re is None:
         simple_url_re = re.compile(
             r"((https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])", re.IGNORECASE
         )
@@ -38,9 +38,12 @@ def urlize2(value, arg, autoescape=True):
     if autoescape:
         esc = conditional_escape
     else:
-        esc = lambda x: x
+
+        def esc(value):
+            return value
+
     value = esc(value)
-    substitute = r'<a href="\1" rel="nofollow">%s</a>' % arg
+    substitute = rf'<a href="\1" rel="nofollow">{arg}</a>'
     return mark_safe(lazy_simple_url_re().sub(substitute, value))
 
 
@@ -52,9 +55,15 @@ def urlize3(value, autoescape=True):
     if autoescape:
         esc = conditional_escape
     else:
-        esc = lambda x: x
+
+        def esc(value):
+            return value
+
     value = esc(value)
-    substitute = r'<a href="\1" title="\1" data-toggle="tooltip" data-placement="top" data-container="body" class="fa fa-external-link" rel="nofollow"></a>'
+    substitute = (
+        r'<a href="\1" title="\1" data-toggle="tooltip" data-placement="top" data-container="body" '
+        r'class="fa fa-external-link" rel="nofollow"></a>'
+    )
     return mark_safe(lazy_simple_url_re().sub(substitute, value))
 
 

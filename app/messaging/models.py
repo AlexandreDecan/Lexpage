@@ -21,7 +21,7 @@ class ThreadManager(models.Manager):
         if len(title) == 0:
             usernames = [user.get_username()] + [x.get_username() for x in targets]
             usernames.sort()
-            title = "Conversation entre %s et %s" % (", ".join(usernames[:-1]), usernames[-1])
+            title = f"Conversation entre {', '.join(usernames[:-1])} et {usernames[-1]}"
 
         # Create thread
         thread = Thread(title=title)
@@ -83,7 +83,7 @@ class Thread(models.Model):
         :return: user's MessageBox instance
         """
         """ Post a message in the current thread and update
-        the MessageBoxes according to their status. 
+        the MessageBoxes according to their status.
         Return user's MessageBox. """
         # Create message
         message = Message(author=user, thread=self, text=text)
@@ -115,22 +115,22 @@ class Message(models.Model):
     text = models.TextField(verbose_name="Message")
     date = models.DateTimeField(verbose_name="Date", auto_now_add=True)
 
-    def __str__(self):
-        return self.text
-
     class Meta:
         get_latest_by = "date"
         ordering = ["date"]
         verbose_name = "Message"
 
+    def __str__(self):
+        return self.text
+
 
 class MessageBoxManager(models.Manager):
     def __init__(self, status):
-        super(MessageBoxManager, self).__init__()
+        super().__init__()
         self._status = status
 
     def get_queryset(self):
-        return super(MessageBoxManager, self).get_queryset().filter(status=self._status)
+        return super().get_queryset().filter(status=self._status)
 
 
 class MessageBox(models.Model):
@@ -162,7 +162,7 @@ class MessageBox(models.Model):
         verbose_name_plural = "Boîtes de réceptions"
 
     def __str__(self):
-        return "%s: %s" % (self.user, self.thread)
+        return f"{self.user}: {self.thread}"
 
     @property
     def is_read(self):

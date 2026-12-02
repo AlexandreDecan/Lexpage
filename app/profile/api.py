@@ -66,6 +66,6 @@ class UsernamesListView(APIView):
         prefix, _, query = self.get_request_parameters(request)
 
         qs = self.get_queryset()
-        usernames = ["%s%s" % (prefix, user.username) for user in qs]
+        usernames = [f"{prefix}{user.username}" for user in qs]
 
         return Response({"query": query, "suggestions": usernames})

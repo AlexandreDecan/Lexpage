@@ -36,6 +36,14 @@ class Thread(models.Model):
         ordering = ["date_created"]
         verbose_name = "Discussion"
 
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        # Slug handler
+        self.slug = slugify(self.title)
+        return super().save(*args, **kwargs)
+
     def get_absolute_url(self):
         return reverse("board_thread_show", kwargs={"thread": self.pk})
 
@@ -64,14 +72,6 @@ class Thread(models.Model):
                 self.status = Thread.STATUS_UPDATED
         except Flag.DoesNotExist:
             self.status = Thread.STATUS_UNREAD
-
-    def save(self, *args, **kwargs):
-        # Slug handler
-        self.slug = slugify(self.title)
-        return super(Thread, self).save(*args, **kwargs)
-
-    def __str__(self):
-        return self.title
 
     def most_active_authors(self, n=None):
         """
@@ -106,11 +106,11 @@ class Message(models.Model):
         verbose_name = "Message"
         permissions = (("can_moderate", "Peut modérer"), ("can_destroy", "Peut détruire"))
 
-    def get_absolute_url(self):
-        return reverse("board_message_show", kwargs={"message": self.pk})
-
     def __str__(self):
         return self.text[:50] + "..."
+
+    def get_absolute_url(self):
+        return reverse("board_message_show", kwargs={"message": self.pk})
 
     def position(self):
         """
@@ -174,7 +174,7 @@ class Message(models.Model):
         return MessageHistory.objects.filter(message=self).count()
 
 
-class MessageHistory(models.Model):
+class MessageHistory(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     message = models.ForeignKey(Message, verbose_name="Message", related_name="history", on_delete=models.CASCADE)
     edited_by = models.ForeignKey(
         User, verbose_name="Auteur de la modification", related_name="+", on_delete=models.CASCADE
@@ -226,7 +226,7 @@ class FlagManager(models.Manager):
             flag.delete()
 
 
-class Flag(models.Model):
+class Flag(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     user = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
     thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
     message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.CASCADE)
@@ -238,7 +238,7 @@ class Flag(models.Model):
         unique_together = (("user", "thread"),)
 
 
-class BlogBoardLink(models.Model):
+class BlogBoardLink(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     """
     Pseudo OneToOne through model between BlogPost and Thread.
     This class is used to make a direct link when a Thread is created

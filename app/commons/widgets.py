@@ -70,13 +70,13 @@ class DateTimePicker(DateTimeInput):
             div_attrs = {"class": "input-group date", "data-date": ""}
         if format is None and options and options.get("format"):
             format = self.conv_datetime_format_js2py(options.get("format"))
-        super(DateTimePicker, self).__init__(attrs, format)
+        super().__init__(attrs, format)
         if "class" not in self.attrs:
             self.attrs["class"] = "form-control"
         self.div_attrs = div_attrs and div_attrs.copy() or {}
         self.icon_attrs = icon_attrs and icon_attrs.copy() or {}
         self.picker_id = self.div_attrs.get("id") or None
-        if options == False:  # datetimepicker will not be initalized only when options is False
+        if options is False:  # datetimepicker will not be initalized only when options is False
             self.options = False
         else:
             self.options = options and options.copy() or {}
