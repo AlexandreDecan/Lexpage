@@ -16,6 +16,7 @@ dependencies = [
 dev = [
     "coverage>=7.18,<8",
     "Pillow>=11,<13",
+    "ruff>=0.14,<0.15",
     "selenium>=4.54,<5",
 ]
 prod = [
@@ -26,6 +27,17 @@ prod = [
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["app/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/settings_*.py" = ["F403", "F405"]
 
 [tool.coverage.run]
 source = ["app/"]
