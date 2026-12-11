@@ -1,7 +1,7 @@
 [project]
 name = "lexpage"
 version = "0.0.0"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "Django>=5.2,<5.3",
     "django-recaptcha>=4,<5",
@@ -29,7 +29,7 @@ prod = [
 package = false
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 120
 extend-exclude = ["app/*/migrations/*"]
 

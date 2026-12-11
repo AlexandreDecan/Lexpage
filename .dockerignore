@@ -10,3 +10,8 @@ app/commons/static/js/nunjucks.templates.js
 app/commons/static/libs/
 artifacts/
 vendor/
+.github
+.ruff_cache
+**/*.pyc
+.coverage
+htmlcov/

@@ -1,46 +1,94 @@
-FROM node:24-slim AS frontend
+# syntax=docker/dockerfile:1
+
+ARG DEBIAN_RELEASE=trixie
+ARG NODE_MAJOR=26
+ARG PYTHON_VERSION=3.14
+ARG UV_VERSION=0.13.14
+
+FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
+
+
+# -------------------------------------------------------------------------------
+# Frontend assets (CSS, precompiled Nunjucks templates, vendored libs). Official
+# Node image, itself built on debian:${DEBIAN_RELEASE}-slim.
+# -------------------------------------------------------------------------------
+FROM node:${NODE_MAJOR}-${DEBIAN_RELEASE}-slim AS frontend
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
-COPY app ./app
 COPY scripts ./scripts
+COPY app ./app
 RUN npm run build
 
 
-FROM python:3.13-slim AS base
+# -------------------------------------------------------------------------------
+# Common runtime: official Python image, itself built on
+# debian:${DEBIAN_RELEASE}-slim (ships ca-certificates and tzdata).
+# -------------------------------------------------------------------------------
+FROM python:${PYTHON_VERSION}-slim-${DEBIAN_RELEASE} AS python-base
 
-COPY --from=ghcr.io/astral-sh/uv:0.9.9 /uv /uvx /bin/
-
-ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
-    UV_LINK_MODE=copy
+ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/app/.venv
 
 WORKDIR /app
 
+
+# ------------------------------------------------------------------------------
+# Python dependencies
+# ------------------------------------------------------------------------------
+FROM python-base AS builder
+
+COPY --from=uv /uv /uvx /usr/local/bin/
+
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+    UV_PYTHON=/usr/local/bin/python3 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --group prod
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --group prod
+
+
+# ------------------------------------------------------------------------------
+# Development image (used by compose.yaml, source is bind-mounted).
+# ------------------------------------------------------------------------------
+FROM builder AS dev
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --all-groups
 
 COPY --from=frontend /app/app ./app
 
 
-FROM base AS dev
+# ------------------------------------------------------------------------------
+# Production image: no build tooling, unprivileged user, gunicorn.
+# ------------------------------------------------------------------------------
+FROM python-base AS prod
 
-RUN uv sync --locked --all-groups
+RUN useradd --system --create-home --uid 10001 appuser
 
-
-FROM base AS prod
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=frontend /app/app /app/app
 
 WORKDIR /app/app
-RUN DJANGO_SETTINGS_MODULE=settings_build /app/.venv/bin/python manage.py collectstatic --noinput
 
-RUN useradd --system --create-home --uid 10001 appuser \
-    && chown -R appuser:appuser /app/app/static_pub
+RUN install -d -o appuser -g appuser static_pub \
+    && DJANGO_SETTINGS_MODULE=settings_build python manage.py collectstatic --noinput \
+    && chown -R appuser:appuser static_pub
 
 USER appuser
 
 ENV PORT=8000 \
     GUNICORN_WORKERS=3
 
-CMD ["sh", "-c", "exec /app/.venv/bin/gunicorn --workers \"${GUNICORN_WORKERS:-3}\" --bind \"0.0.0.0:${PORT:-8000}\" wsgi:application"]
+EXPOSE 8000
+
+CMD ["sh", "-c", "exec gunicorn --workers \"${GUNICORN_WORKERS}\" --bind \"0.0.0.0:${PORT}\" wsgi:application"]
