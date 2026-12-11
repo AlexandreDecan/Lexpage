@@ -28,7 +28,7 @@ jobs:
     name: Tests unitaires
     needs: frontend
     runs-on: ubuntu-latest
-    container: python:3.13-bookworm
+    container: python:3.14-trixie
     services:
       postgres:
         image: postgres:17
@@ -52,7 +52,7 @@ jobs:
           path: app/commons/static
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.13'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --locked --all-groups
@@ -75,7 +75,7 @@ jobs:
     name: Tests Selenium
     needs: frontend
     runs-on: ubuntu-latest
-    container: python:3.13-bookworm
+    container: python:3.14-trixie
     env:
       HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
@@ -108,7 +108,7 @@ jobs:
           firefox --version
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.13'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --locked --all-groups
@@ -129,7 +129,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
       - run: npm ci
       - run: npm run build

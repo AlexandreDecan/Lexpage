@@ -44,7 +44,7 @@ La racine du dépôt contient notamment :
 
 ## Build frontend et intégration continue
 
-Node.js 24 et npm construisent les feuilles de style avec Dart Sass et Autoprefixer,
+Node.js 26 et npm construisent les feuilles de style avec Dart Sass et Autoprefixer,
 précompilent les templates Nunjucks et copient les bibliothèques depuis `node_modules`.
 Les fichiers produits (CSS, `nunjucks.templates.js` et `libs/`) ne sont pas suivis par Git :
 ils doivent être générés avant `collectstatic`.
@@ -101,9 +101,9 @@ reconstruites et servies directement par le serveur de développement.
 
 ### Installer les dépendances
 
-Lexpage nécessite Python 3.13. Depuis la racine du dépôt, `uv` crée l'environnement
+Lexpage nécessite Python 3.14. Depuis la racine du dépôt, `uv` crée l'environnement
 virtuel et installe les dépendances verrouillées. Les ressources frontend doivent aussi
-être construites avec Node.js 24 avant la collecte des fichiers statiques :
+être construites avec Node.js 26 avant la collecte des fichiers statiques :
 
 ```sh
 uv sync

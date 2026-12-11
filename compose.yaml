@@ -27,7 +27,7 @@ services:
         condition: service_healthy
 
   assets:
-    image: node:24-slim
+    image: node:26-trixie-slim
     working_dir: /app
     command: sh -c "npm ci && npm run watch"
     volumes:
