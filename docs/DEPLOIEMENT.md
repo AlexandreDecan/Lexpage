@@ -21,7 +21,8 @@ serveur
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
-s'arrête), `web` (gunicorn, port local 8000) et `redis:7`. **PostgreSQL n'est pas dans Docker** : il tourne sur l'hôte.
+s'arrête), `web` (gunicorn, port local 8000), `redis:7` et `pgtools` (outils `pg_dump`/`pg_restore`/`psql`, profil `tools`,
+lancé à la demande par `backup.sh` et `check.sh`, jamais par `up`). **PostgreSQL n'est pas dans Docker** : il tourne sur l'hôte.
 
 ## Prérequis serveur
 

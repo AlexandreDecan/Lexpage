@@ -33,7 +33,12 @@ L'étape 6 apporte notamment :
   `--rollback`) et `deploy/backup.sh` ; **suppression de `deploy.yml`** (plus de job SSH, de publication GHCR,
   d'*environment* `production` ni de secrets `DEPLOY_*`) ;
 - accès à PostgreSQL sur l'hôte depuis Docker (`host.docker.internal`, **sous-réseau Docker fixe** `172.30.249.0/24`),
-  avatars persistants (`static_pub/images/avatars`), montages de l'hôte avec `:z` (SELinux) ;
+  avatars persistants (`static_pub/images/avatars`), montages de l'hôte avec `:z` (SELinux) ; **sauvegarde par le réseau du
+  compose** (service `pgtools`), la répétition appliquant un `pg_hba.conf` aussi restrictif qu'en production ;
+- `deploy/check.sh` (diagnostic réseau PostgreSQL), `deploy/prune-static.sh` (nettoyage des anciens statiques hachés),
+  modèles `deploy/lexpage.env.example` et `deploy/env.example`, commande `manage.py https_avatars` ;
+- `settings_production` : erreurs 500 envoyées aux `ADMINS`, clés reCAPTCHA **obligatoires**, `EMAIL_USE_SSL`,
+  `DJANGO_SECURE_PROXY_SSL_HEADER` vrai par défaut (derrière nginx) ; gunicorn : journal d'accès et `GUNICORN_TIMEOUT` ;
 - runbook adapté à une **réinstallation sous CentOS Stream ou Fedora Server** (PostgreSQL 19 via PGDG, Docker CE,
   `firewalld`, SELinux, certbot, timers systemd) et à l'absence de snapshot : sauvegardes hors serveur vérifiées et
   répétition complète sur VM temporaire ;
@@ -93,14 +98,16 @@ L'étape 6 apporte notamment :
 2. **Vérifier sur l'ancien serveur** `SHOW standard_conforming_strings;` (doit valoir `on`, sinon refaire le dump avec les
    outils 19) et l'encodage UTF8 (runbook 1.2).
 3. **Répéter la migration sur un dump réel** : `scripts/rehearse_migration.sh --dump prod.dump` (runbook 1.1).
-4. **Préparer `lexpage.env`** : relire l'ancien `settings_prod.py` (table et méthode du runbook 1.3), générer une
-   **nouvelle `DJANGO_SECRET_KEY`**, créer de **nouvelles clés reCAPTCHA v2 « case à cocher »** pour le domaine de
-   production, reprendre le SMTP, définir `DJANGO_CSRF_TRUSTED_ORIGINS`.
+4. **Préparer `lexpage.env`** (`cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 ...`) : relire l'ancien
+   `settings_prod.py` (table et méthode du runbook 1.3), générer une **nouvelle `DJANGO_SECRET_KEY`**, créer de
+   **nouvelles clés reCAPTCHA v2 « case à cocher »** pour le domaine de production (**les deux clés sont obligatoires**),
+   reprendre le SMTP (`EMAIL_USE_TLS` ou `EMAIL_USE_SSL`), définir `DJANGO_CSRF_TRUSTED_ORIGINS` et `DJANGO_ADMINS`
+   (destinataires des erreurs 500), `ANALYTICS=false`.
 5. **Installer la pile sur le serveur** (CentOS Stream ou Fedora Server probable, runbook section 3) : Docker CE (pas
    Podman), PostgreSQL 19 depuis PGDG, `firewalld` (sous-réseau Docker vers le port 5432), **SELinux** (lecture des
    statiques par nginx : à valider sur le serveur réel), nginx et certbot.
 6. **Restaurer** : `pg_restore` du dump, avatars dans `static_pub/images/avatars/`, puis premier déploiement
-   (`deploy/update.sh`), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
+   (`deploy/check.sh` puis `deploy/update.sh`), `manage.py https_avatars` (une fois), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
    (timers systemd, runbook 4.4).
 7. **Passer cette PR (étape 6) en « prêt pour relecture »** (le mainteneur ; impossible depuis l'API REST utilisée ici).
 8. **Après la fusion** : créer le tag **`v4.4.0`**, restreindre la création des tags `v*`, lancer `audit.yml` et
