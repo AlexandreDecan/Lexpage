@@ -1,0 +1,55 @@
+# Déploiement de Lexpage depuis l'image publiée sur GHCR. Aucun secret dans ce fichier :
+# les variables d'environnement de settings_production sont lues dans un fichier HORS du dépôt
+# (par défaut ./lexpage.env à côté de ce fichier, voir docs/DEPLOIEMENT.md).
+#
+# Variables d'interpolation (toutes optionnelles sauf LEXPAGE_IMAGE, positionné par deploy.sh) :
+#   LEXPAGE_IMAGE     image complète, par exemple ghcr.io/alexandredecan/lexpage:v1.2.3
+#   LEXPAGE_ENV_FILE  chemin du fichier d'environnement (défaut : ./lexpage.env)
+#   LEXPAGE_STATIC_DIR répertoire hôte qui reçoit les statiques collectés (défaut : ./static_pub)
+#   LEXPAGE_MEDIA_DIR  répertoire hôte des avatars envoyés par les utilisateurs (défaut : ./media_pub)
+#   LEXPAGE_PORT      port local d'écoute du reverse proxy (défaut : 8000)
+#
+# PostgreSQL n'est PAS défini ici : la base est supposée hébergée hors Docker
+# (POSTGRES_HOST, etc. dans le fichier d'environnement).
+
+services:
+  # Copie les statiques déjà collectés (et hachés) de l'image vers un répertoire de l'hôte, servi
+  # par le reverse proxy. Copie additive : les anciens fichiers hachés restent disponibles
+  # pour les pages encore en cache ou pour un retour arrière.
+  static-sync:
+    image: ${LEXPAGE_IMAGE:?LEXPAGE_IMAGE doit être défini}
+    command: ["sh", "-c", "cp -a /app/app/static_pub/. /static-out/"]
+    env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
+    volumes:
+      - ${LEXPAGE_STATIC_DIR:-./static_pub}:/static-out
+    restart: "no"
+
+  web:
+    image: ${LEXPAGE_IMAGE:?LEXPAGE_IMAGE doit être défini}
+    env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
+    ports:
+      - "127.0.0.1:${LEXPAGE_PORT:-8000}:8000"
+    volumes:
+      - ${LEXPAGE_MEDIA_DIR:-./media_pub}:/app/app/media_pub
+    depends_on:
+      static-sync:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      # Simple test TCP : l'hôte attendu par ALLOWED_HOSTS n'est pas connu du conteneur.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
