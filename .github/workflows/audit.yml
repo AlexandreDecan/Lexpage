@@ -1,0 +1,93 @@
+name: Audit de sécurité
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: pip-audit (Python)
+        id: pip_audit
+        continue-on-error: true
+        run: |
+          uv export --locked --all-groups --no-hashes --no-emit-project > "$RUNNER_TEMP/requirements-audit.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements-audit.txt" --no-deps --disable-pip
+
+      - name: npm audit (frontend)
+        id: npm_audit
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit --audit-level=high
+
+      - name: Ouvrir, mettre à jour ou fermer l'issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PIP_AUDIT_OUTCOME: ${{ steps.pip_audit.outcome }}
+          NPM_AUDIT_OUTCOME: ${{ steps.npm_audit.outcome }}
+        with:
+          script: |
+            const title = 'Audit de sécurité des dépendances';
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const failed = [];
+            if (process.env.PIP_AUDIT_OUTCOME === 'failure') failed.push('pip-audit (Python)');
+            if (process.env.NPM_AUDIT_OUTCOME === 'failure') failed.push('npm audit (frontend)');
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find((i) => !i.pull_request && i.title === title);
+
+            if (failed.length === 0) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: existing.number,
+                  body: `Audit réussi : plus aucune vulnérabilité signalée. Voir ${runUrl}.`,
+                });
+                await github.rest.issues.update({ ...context.repo, issue_number: existing.number, state: 'closed' });
+              }
+              return;
+            }
+
+            const body = [
+              `L'audit hebdomadaire a signalé des vulnérabilités : ${failed.join(', ')}.`,
+              '',
+              `Détails dans le journal de l'exécution : ${runUrl}`,
+            ].join('\n');
+            if (existing) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body });
+            }
+
+      - name: Échouer si un audit a échoué
+        if: steps.pip_audit.outcome == 'failure' || steps.npm_audit.outcome == 'failure'
+        run: |
+          echo "Au moins un audit a signalé des vulnérabilités." >&2
+          exit 1

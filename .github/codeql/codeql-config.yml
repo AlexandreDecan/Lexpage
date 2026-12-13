@@ -1,0 +1,9 @@
+name: Configuration CodeQL de Lexpage
+
+paths-ignore:
+  - app/*/migrations/**
+  # Fichiers tiers encore versionnés ou générés par `npm run build`
+  - app/commons/static/js/jquery.tagcloud.js
+  - app/commons/static/js/nunjucks.templates.js
+  - app/commons/static/libs/**
+  - scripts/modernizr.json
