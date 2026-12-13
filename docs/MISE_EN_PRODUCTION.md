@@ -111,7 +111,7 @@ Sur l'**ancien** serveur :
 | `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | idem | **Nouvelles clés** reCAPTCHA v2 « case à cocher » (ci-dessous). **Les deux sont obligatoires** : l'application refuse de démarrer si l'une manque (plus de repli sur l'ancienne clé publique de `settings_common.py`). |
 | `ANALYTICS`, `SITE_DOMAIN` | idem | Facultatifs. |
 | `DEBUG`, `STATIC_ROOT`, `MEDIA_ROOT`, `LOGGING` | *(supprimés)* | Fixés par `settings_production` (logs sur la sortie standard des conteneurs). |
-| *(nouveau)* | `DJANGO_SECURE_PROXY_SSL_HEADER=true`, `DJANGO_SECURE_HSTS_SECONDS=0` | `true` si nginx envoie `X-Forwarded-Proto`. HSTS à 0 au départ, voir la section 8. |
+| *(nouveau)* | `DJANGO_SECURE_PROXY_SSL_HEADER` (vrai par défaut, rien à écrire), `DJANGO_SECURE_HSTS_SECONDS=0` | Django se fie à `X-Forwarded-Proto` envoyé par nginx (qui l'écrase : voir l'exemple de [DEPLOIEMENT.md](DEPLOIEMENT.md#reverse-proxy)). Mettre `DJANGO_SECURE_PROXY_SSL_HEADER=false` seulement sans proxy HTTPS (VM de répétition en HTTP direct). HSTS à 0 au départ, voir la section 8. |
 
 La liste complète des variables est dans [DEPLOIEMENT.md](DEPLOIEMENT.md). Préparer `lexpage.env` hors du serveur
 (gestionnaire de secrets) et le copier en `chmod 600` après la réinstallation.
@@ -207,7 +207,7 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
   louée, la détruire (disque compris) à la fin et supprimer toute copie du dump. Ne jamais l'exposer publiquement.
 - **Configuration** : un `lexpage.env` de répétition (`DJANGO_ALLOWED_HOSTS` = nom ou IP de la VM, **SMTP désactivé ou
   pointé vers un puits** pour ne **jamais envoyer de vrais e-mails** aux utilisateurs, clés reCAPTCHA de test ou
-  inscription non testée, `DJANGO_SECURE_PROXY_SSL_HEADER=false` si l'on reste en HTTP). **Ne pas** créer les tâches
+  inscription non testée, `DJANGO_SECURE_PROXY_SSL_HEADER=false` si l'on reste en HTTP direct, sans nginx). **Ne pas** créer les tâches
   planifiées avec la vraie configuration SMTP (`send_by_mail`).
 - **Déroulé** : sections 3 (installation de la pile), puis 4 (restauration du dump, avatars, premier déploiement), puis
   la liste de la section 5 (par `curl` ou par un navigateur sur la VM / via un tunnel SSH). Vérifier en plus :
@@ -435,7 +435,9 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
       En cas de blocage, ne pas passer SELinux en *permissive* pour toute la machine : `semanage permissive -a httpd_t`
       limite le mode permissif à nginx, le temps de relever les refus (`ausearch -m avc -ts recent`).
 7. **Reverse proxy et TLS** : nginx et Let's Encrypt, avec l'exemple de [DEPLOIEMENT.md](DEPLOIEMENT.md#reverse-proxy)
-   (statiques, **avatars**, médias, proxy vers `127.0.0.1:8000`, `X-Forwarded-Proto`) :
+   (redirection HTTP vers HTTPS en 301, statiques, **avatars**, médias, proxy vers `127.0.0.1:8000`, et
+   `proxy_set_header X-Forwarded-Proto $scheme;` : sans lui, les liens générés par l'application seraient en
+   `http://`) :
    ```sh
    dnf install -y nginx && systemctl enable --now nginx
    # CentOS Stream / RHEL : certbot est dans EPEL ; Fedora : directement dans les dépôts.
