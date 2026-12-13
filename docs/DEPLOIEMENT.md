@@ -330,7 +330,16 @@ server {
     }
     location /static/images/avatars/ {
         alias /srv/lexpage/repo/deploy/static_pub/images/avatars/;
+        # Les avatars envoyés s'appellent <nom>.upload, extension inconnue de nginx qui enverrait alors
+        # application/octet-stream (image non affichée ou téléchargée). Tout est donc servi comme une image : le type
+        # réel (jpg, gif ou png) est reconnu par le navigateur d'après le contenu de l'image. `types { }` efface la
+        # table des extensions pour qu'aucun nom de fichier ne puisse faire servir autre chose qu'une image.
+        types { }
+        default_type image/png;
         add_header Cache-Control "public, max-age=3600";
+        # À répéter ici : un add_header d'un bloc location remplace ceux des niveaux supérieurs. Empêche un navigateur
+        # de « deviner » autre chose qu'une image pour un fichier envoyé par un utilisateur.
+        add_header X-Content-Type-Options "nosniff" always;
     }
     location /media/ {
         alias /srv/lexpage/repo/deploy/media_pub/;
