@@ -1,8 +1,9 @@
 """
 Production settings, entirely driven by the environment. This module contains no secret.
 
-Required variables: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS (comma-separated) and
-DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, with scheme, e.g. https://example.org).
+Required variables: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS (comma-separated),
+DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, with scheme, e.g. https://example.org),
+RECAPTCHA_PUBLIC_KEY and RECAPTCHA_PRIVATE_KEY.
 See docs/DEPLOIEMENT.md for the complete list.
 
 Note: settings_prod.py (ignored by Git) may still be used locally on the current server.
@@ -85,9 +86,10 @@ if os.environ.get("EMAIL_HOST"):
     EMAIL_USE_TLS = _bool("EMAIL_USE_TLS")
 
 
-# Recaptcha
-RECAPTCHA_PUBLIC_KEY = os.environ.get("RECAPTCHA_PUBLIC_KEY", RECAPTCHA_PUBLIC_KEY)
-RECAPTCHA_PRIVATE_KEY = os.environ.get("RECAPTCHA_PRIVATE_KEY", "")
+# Recaptcha: both keys are required, without fallback to the (old) public key of settings_common, so that a
+# forgotten variable can never silently produce a public/private key mismatch.
+RECAPTCHA_PUBLIC_KEY = _required("RECAPTCHA_PUBLIC_KEY")
+RECAPTCHA_PRIVATE_KEY = _required("RECAPTCHA_PRIVATE_KEY")
 
 
 # Security

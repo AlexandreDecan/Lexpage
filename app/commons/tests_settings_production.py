@@ -69,11 +69,25 @@ class SettingsProductionTests(SimpleTestCase):
         self.assertEqual(module.SECURE_PROXY_SSL_HEADER, ("HTTP_X_FORWARDED_PROTO", "https"))
 
     def test_missing_required_variable(self):
-        for name in ("DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS"):
+        for name in (
+            "DJANGO_SECRET_KEY",
+            "DJANGO_ALLOWED_HOSTS",
+            "DJANGO_CSRF_TRUSTED_ORIGINS",
+            "RECAPTCHA_PUBLIC_KEY",
+            "RECAPTCHA_PRIVATE_KEY",
+        ):
             with self.subTest(name=name):
                 env = {key: value for key, value in FAKE_ENV.items() if key != name}
                 with self.assertRaisesMessage(ImproperlyConfigured, name):
                     load_settings_production(env)
+
+    def test_recaptcha_keys_come_from_the_environment_only(self):
+        module = load_settings_production(FAKE_ENV)
+        self.assertEqual(module.RECAPTCHA_PUBLIC_KEY, "fake-public")
+        self.assertEqual(module.RECAPTCHA_PRIVATE_KEY, "fake-private")
+        # Pas de repli sur la clé publique de settings_common : une clé vide est refusée.
+        with self.assertRaisesMessage(ImproperlyConfigured, "RECAPTCHA_PUBLIC_KEY"):
+            load_settings_production({**FAKE_ENV, "RECAPTCHA_PUBLIC_KEY": "  "})
 
     def test_empty_required_variable(self):
         with self.assertRaises(ImproperlyConfigured):
