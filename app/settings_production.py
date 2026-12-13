@@ -83,7 +83,11 @@ if os.environ.get("EMAIL_HOST"):
     EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
     EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    # STARTTLS (usually port 587) and implicit TLS (usually port 465) are mutually exclusive.
     EMAIL_USE_TLS = _bool("EMAIL_USE_TLS")
+    EMAIL_USE_SSL = _bool("EMAIL_USE_SSL")
+    if EMAIL_USE_TLS and EMAIL_USE_SSL:
+        raise ImproperlyConfigured("EMAIL_USE_TLS and EMAIL_USE_SSL are mutually exclusive: enable only one of them.")
 
 
 # Recaptcha: both keys are required, without fallback to the (old) public key of settings_common, so that a
