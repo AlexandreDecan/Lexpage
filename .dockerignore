@@ -15,3 +15,9 @@ vendor/
 **/*.pyc
 .coverage
 htmlcov/
+deploy/
+docs/
+scripts/rehearse_*
+*.dump
+*.sql
+*.sql.gz
