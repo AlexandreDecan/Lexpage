@@ -78,6 +78,8 @@ log "Sauvegarde PostgreSQL (pg_dump dans ${PG_IMAGE}, par le réseau du compose)
 # défaut comme celles de l'application (settings_env) : base appdb, rôle postgres, port 5432.
 (
   export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
+  # Un pare-feu qui ignore (DROP) le trafic ferait attendre indéfiniment : échec franc après 15 s.
+  export PGCONNECT_TIMEOUT=15
   PGHOST="$(read_var POSTGRES_HOST)"
   PGHOST="${PGHOST:-localhost}"
   PGPORT="$(read_var POSTGRES_PORT)"

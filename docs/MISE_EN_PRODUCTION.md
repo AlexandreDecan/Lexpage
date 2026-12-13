@@ -213,8 +213,9 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
   la liste de la section 5 (par `curl` ou par un navigateur sur la VM / via un tunnel SSH). Vérifier en plus :
   - [ ] `getenforce` renvoie `Enforcing`, et `ausearch -m avc -ts recent` ne montre **aucun refus inattendu** après le
         premier déploiement, l'envoi d'un avatar et une lecture de statiques par nginx (voir la section 3.6) ;
-  - [ ] le conteneur `web` joint PostgreSQL (`pg_hba.conf` limité à `172.30.249.0/24`, pare-feu, `listen_addresses`),
-        y compris **après un redémarrage de la VM** (PostgreSQL démarre après Docker) ;
+  - [ ] le conteneur `web` **et la sauvegarde** (service `pgtools`) joignent PostgreSQL (`pg_hba.conf` limité à
+        `172.30.249.0/24`, pare-feu, `listen_addresses`) : `deploy/check.sh` sans `[ÉCHEC]`, y compris **après un
+        redémarrage de la VM** (PostgreSQL démarre après Docker) ;
   - [ ] les statiques et les avatars sont servis par nginx, l'envoi d'un avatar fonctionne ;
   - [ ] `deploy/update.sh` une **seconde fois** (idempotence), `deploy/backup.sh`, une **restauration** de cette
         sauvegarde, `deploy/update.sh --rollback` ;
@@ -495,9 +496,15 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
 3. **Premier déploiement**, depuis le clone :
    ```sh
    cd /srv/lexpage/repo
+   deploy/check.sh                # accès réseau à PostgreSQL : sauvegarde, sous-réseau, listen_addresses, ordre de démarrage
    deploy/update.sh --dry-run     # vérifications sans rien modifier
    deploy/update.sh               # sauvegarde, build, migrate, démarrage, smoke test
    ```
+   **`deploy/check.sh` d'abord** : il teste en une fois la connexion de la sauvegarde (service `pgtools`, par le réseau du
+   compose), le sous-réseau du compose, `listen_addresses`, et l'ordre de démarrage PostgreSQL après Docker (le test de
+   l'application, lui, est ignoré tant qu'aucune image n'est construite : le relancer après le premier `update.sh`).
+   À relancer à chaque fois que la sauvegarde ou `update.sh` échoue, et après tout redémarrage du serveur. Chaque ligne
+   `[ÉCHEC]` indique la cause probable (`pg_hba.conf`, pare-feu, `listen_addresses`, mot de passe).
    Pas besoin de vider Redis : il est neuf. Le script affiche la durée de chaque migration. Vérifier ensuite
    `docker network inspect lexpage_default` : le sous-réseau doit être `172.30.249.0/24`.
    - **Avatars enregistrés en `http://`** : avant le passage à HTTPS, un avatar envoyé depuis le disque était enregistré
@@ -581,6 +588,8 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
 - [ ] **Console JS sans erreur** sur les pages principales (outils de développement) ;
 - [ ] En-têtes : `X-Content-Type-Options: nosniff`, cookies `Secure`, `curl -sI https://<site>/static/css/style.<hash>.css`
       (cache longue durée) ; les statiques ont un nom haché ;
+- [ ] `deploy/check.sh` sans `[ÉCHEC]` (connexion de la sauvegarde et de l'application, `listen_addresses`, ordre de
+      démarrage), **après un redémarrage complet du serveur** aussi ;
 - [ ] `docker compose -f deploy/compose.prod.yaml ps` (tout `healthy`), journaux sans erreur 500 ;
 - [ ] **SELinux** : `ausearch -m avc -ts today` sans refus inattendu ; **firewalld** : `firewall-cmd --list-all` ne
       montre ni 5432 ni 8000 ouverts publiquement.

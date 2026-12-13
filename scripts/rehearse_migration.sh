@@ -415,6 +415,11 @@ ENV
   wrong_password_refused="$(grep -o 'password authentication failed[^"]*' "$LOGS/auth-negative-pg$v.log" | head -n 1)"
   [ -n "$wrong_password_refused" ] || die "le refus d'un mauvais mot de passe n'a pas la forme attendue : $(cat "$LOGS/auth-negative-pg$v.log")"
   r "- Connexion à PostgreSQL via \`host.docker.internal\` : depuis le réseau compose avec le bon mot de passe **acceptée** ; depuis le pont Docker par défaut (hors sous-réseau autorisé) **refusée** (\`$bridge_refused\`) ; depuis le réseau compose avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
+
+  # Diagnostic réseau (deploy/check.sh) : connexion de la sauvegarde et de l'application, sous-réseau, listen_addresses.
+  "$REPO/deploy/check.sh" > "$LOGS/check-pg$v.log" 2>&1 || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh a signalé un échec."; }
+  grep -q "listen_addresses = localhost,$bridge_gw" "$LOGS/check-pg$v.log" || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh : listen_addresses inattendu."; }
+  r "- \`deploy/check.sh\` (connexion de la sauvegarde par pgtools, sous-réseau du compose, \`listen_addresses\`, connexion de l'application) : aucun échec"
   r ""
   r "### Durée de chaque migration appliquée"
   r ""
