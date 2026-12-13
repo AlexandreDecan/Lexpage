@@ -127,6 +127,92 @@ class CleanCommandTests(TestCase):
         self.assertTrue(User.objects.filter(pk=valid_user.pk).exists())
 
 
+class HttpsAvatarsCommandTests(TestCase):
+    def make_profile(self, username, avatar):
+        user = User.objects.create_user(username, f"{username}@example.com", "password")
+        Profile.objects.filter(user=user).update(avatar=avatar)
+        return user
+
+    def avatar(self, user):
+        return Profile.objects.get(user=user).avatar
+
+    def run_command(self, *args):
+        out = StringIO()
+        call_command("https_avatars", *args, stdout=out)
+        return out.getvalue()
+
+    @override_settings(SITE_DOMAIN="www.example.org", ALLOWED_HOSTS=["www.example.org", "example.org", "*"])
+    def test_rewrites_only_avatars_of_the_site(self):
+        own = self.make_profile("own", "http://www.example.org/static/images/avatars/own.upload")
+        bare = self.make_profile("bare", "HTTP://Example.ORG/static/images/avatars/bare.upload?x=1#top")
+        explicit_port = self.make_profile("port", "http://example.org:80/a.png")
+        other_port = self.make_profile("otherport", "http://example.org:8080/a.png")
+        external = self.make_profile("external", "http://www.avatarsdb.com/a.png")
+        lookalike = self.make_profile("lookalike", "http://example.org.evil.test/a.png")
+        credentials = self.make_profile("credentials", "http://www.example.org@evil.test/a.png")
+        https = self.make_profile("https", "https://www.example.org/static/images/avatars/https.upload")
+        empty = self.make_profile("empty", "")
+
+        output = self.run_command()
+
+        self.assertIn("3 avatar(s) en http:// réécrits en https://.", output)
+        self.assertEqual(self.avatar(own), "https://www.example.org/static/images/avatars/own.upload")
+        self.assertEqual(self.avatar(bare), "https://example.org/static/images/avatars/bare.upload?x=1#top")
+        self.assertEqual(self.avatar(explicit_port), "https://example.org/a.png")
+        self.assertEqual(self.avatar(other_port), "http://example.org:8080/a.png")
+        self.assertEqual(self.avatar(external), "http://www.avatarsdb.com/a.png")
+        self.assertEqual(self.avatar(lookalike), "http://example.org.evil.test/a.png")
+        self.assertEqual(self.avatar(credentials), "http://www.example.org@evil.test/a.png")
+        self.assertEqual(self.avatar(https), "https://www.example.org/static/images/avatars/https.upload")
+        self.assertEqual(self.avatar(empty), "")
+
+    @override_settings(SITE_DOMAIN="www.example.org", ALLOWED_HOSTS=["www.example.org"])
+    def test_dry_run_changes_nothing_and_shows_examples(self):
+        users = [self.make_profile(f"user{i}", f"http://www.example.org/a/{i}.upload") for i in range(7)]
+
+        output = self.run_command("--dry-run")
+
+        self.assertIn("7 avatar(s) en http:// à réécrire en https://.", output)
+        self.assertIn("http://www.example.org/a/0.upload -> https://www.example.org/a/0.upload", output)
+        self.assertIn("et 2 autre(s)", output)
+        self.assertIn("rien n'a été modifié", output)
+        for i, user in enumerate(users):
+            self.assertEqual(self.avatar(user), f"http://www.example.org/a/{i}.upload")
+
+    @override_settings(SITE_DOMAIN="www.example.org", ALLOWED_HOSTS=["www.example.org"])
+    def test_is_idempotent(self):
+        user = self.make_profile("user", "http://www.example.org/a.upload")
+        self.run_command()
+        self.assertEqual(self.avatar(user), "https://www.example.org/a.upload")
+        self.assertIn("0 avatar(s) en http:// réécrits", self.run_command())
+        self.assertEqual(self.avatar(user), "https://www.example.org/a.upload")
+
+    @override_settings(SITE_DOMAIN="www.example.org", ALLOWED_HOSTS=["www.example.org", ".lexpage.test"])
+    def test_domain_option_and_leading_dot_hosts(self):
+        old_site = self.make_profile("oldsite", "http://old.example.net/a.png")
+        dotted = self.make_profile("dotted", "http://lexpage.test/a.png")
+        external = self.make_profile("external", "http://elsewhere.test/a.png")
+
+        self.run_command("--domain", "old.example.net", "--domain", "OTHER.example.net")
+
+        self.assertEqual(self.avatar(old_site), "https://old.example.net/a.png")
+        self.assertEqual(self.avatar(dotted), "https://lexpage.test/a.png")
+        self.assertEqual(self.avatar(external), "http://elsewhere.test/a.png")
+
+    @override_settings(SITE_DOMAIN="example.org", ALLOWED_HOSTS=["example.org"])
+    def test_url_that_would_become_too_long_is_skipped(self):
+        max_length = Profile._meta.get_field("avatar").max_length
+        prefix = "http://example.org/"
+        url = prefix + "a" * (max_length - len(prefix))
+        self.assertEqual(len(url), max_length)
+        user = self.make_profile("long", url)
+
+        output = self.run_command()
+
+        self.assertIn("1 avatar(s) ignoré(s)", output)
+        self.assertEqual(self.avatar(user), url)
+
+
 class ProfileViewsTests(TestCase):
     fixtures = ["devel"]
 

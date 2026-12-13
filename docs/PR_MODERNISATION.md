@@ -79,8 +79,10 @@ L'étape 6 apporte notamment :
 - **CSS et JS** rechargés par les navigateurs (noms de fichiers hachés) ; jQuery, Bootstrap et Moment mis à jour.
 - Thèmes, minichat, board, blog, messagerie : mêmes fonctionnalités, sur la nouvelle pile.
 - Les avatars déjà envoyés sont conservés si `static_pub/images/avatars` est restauré (voir le runbook).
-- **Avatars en production : adresse en `https://` uniquement.** Les avatars existants en `http://` restent stockés ;
-  l'utilisateur qui réédite son profil devra passer l'adresse en `https://` (ou envoyer un fichier).
+- **Avatars en production : adresse en `https://` uniquement.** Les avatars du site enregistrés en `http://` sont réécrits
+  en `https://` par `manage.py https_avatars` (une fois, après le premier déploiement) ; les avatars hébergés ailleurs en
+  `http://` restent stockés, et l'utilisateur qui réédite son profil devra passer l'adresse en `https://` (ou envoyer un
+  fichier).
 
 ## Actions manuelles obligatoires
 
