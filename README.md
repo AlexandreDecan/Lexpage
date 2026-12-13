@@ -58,7 +58,8 @@ npm run build
 
 Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `test` et
 `selenium` le récupèrent avant `collectstatic` (voir `CONTRIBUTING.md` pour le détail de la CI
-et `docs/DEPLOIEMENT.md` pour le déploiement).
+et `docs/DEPLOIEMENT.md` pour le déploiement ; la mise en production de la v4.4.0 est décrite dans
+`docs/MISE_EN_PRODUCTION.md`).
 
 Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
 `scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés

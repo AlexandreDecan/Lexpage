@@ -19,13 +19,15 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 | `lint` | ruff, pre-commit, migrations à jour, `check`, actionlint |
 | `frontend` | `npm ci`, `npm run build`, `npm audit --audit-level=high`, artefact des assets |
 | `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`) |
-| `test (3.14, 6.x)`, `test (3.15, 5.2)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
+| `test (3.14, 6.x)`, `test (3.15, 5.2)`, `test (3.14, 5.2, postgres 19)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
 | `selenium` | tests Selenium avec Firefox ESR |
 | `docker` | construit l'image `prod` et lance un smoke test (migrations, HTTP 200, statique haché) |
 
 `codeql.yml` (analyse de code), `audit.yml` (audit hebdomadaire des dépendances, ouvre une issue en cas d'échec) et
-Dependabot (`.github/dependabot.yml`) complètent le dispositif. Le déploiement est décrit dans
-[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+Dependabot (`.github/dependabot.yml`) complètent le dispositif. `rehearse-migration.yml` répète la migration de la
+production (voir [docs/MISE_EN_PRODUCTION.md](docs/MISE_EN_PRODUCTION.md)) ; il se lance sur les PR qui touchent
+`deploy/`, les migrations ou ses propres fichiers. Il n'y a **aucun déploiement automatique** : le mainteneur met à jour
+le serveur à la main avec `deploy/update.sh`, décrit dans [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
 ## Protections de branche recommandées
 
@@ -35,7 +37,7 @@ Dependabot (`.github/dependabot.yml`) complètent le dispositif. Le déploiement
 - checks requis : `lint`, `frontend`, `test (3.14, 5.2)`, `selenium`, `docker` ;
 - branche à jour avant fusion (*Require branches to be up to date*) ;
 - pas de push forcé, pas de suppression de la branche ;
-- pour les tags de déploiement `v*` : restreindre leur création aux mainteneurs.
+- pour les tags `v*` (les versions déployées sur le serveur) : restreindre leur création aux mainteneurs.
 
 ## Monter la version de Python ou de Node
 
