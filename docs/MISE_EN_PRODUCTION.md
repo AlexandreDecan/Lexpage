@@ -683,13 +683,21 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 `rehearse-migration.yml` (ou `scripts/rehearse_migration.sh`) : ancien schéma de `master` (Python 3.6, Django 2.0) sur
 PostgreSQL 9.6 avec plusieurs milliers d'utilisateurs, billets, sujets et messages de board, conversations, messages de
 minichat, notifications et slogans (`generate_fake_data`) ; `pg_dump -Fc` 9.6 ; `pg_restore` dans PostgreSQL 19 et 17 ;
-`deploy/update.sh` (sauvegarde par conteneur `postgres` éphémère, build, `migrate` via `host.docker.internal`, démarrage,
-smoke test) ; sous-réseau fixe du réseau compose ; comptages avant et après ; encodage UTF8 ; SCRAM ; `migrate --check`,
+`deploy/update.sh` (sauvegarde par le service `pgtools` du compose, build, `migrate` via `host.docker.internal`,
+démarrage, smoke test) ; **PostgreSQL configuré comme en production** (dans le réseau de l'hôte, `listen_addresses`
+sur localhost et l'adresse du pont Docker, `pg_hba.conf` n'acceptant le rôle applicatif que depuis le sous-réseau fixe du
+compose : une connexion depuis le pont par défaut est refusée, ce qui détecte toute sauvegarde ou commande lancée hors
+du réseau du compose) ; `deploy/backup.sh` lancé seul (sans `LEXPAGE_IMAGE`, comme le timer) ; `deploy/check.sh` ;
+`manage.py https_avatars` (dry-run, réécriture, idempotence, avatars externes intacts) ; `deploy/prune-static.sh`
+(dry-run, suppression, `images/avatars/` intact) ; sous-réseau fixe du réseau compose ; comptages avant et après ;
+encodage UTF8 ; SCRAM ; `migrate --check`,
 `makemigrations --check` (réglages de build **et** `settings_production`, zéro différence), `check --deploy` ; second
 passage idempotent ; smoke test HTTP complet (pages, RSS, API, statique haché, avatar, connexion, déconnexion POST).
 Rapports : artefacts `rapport-repetition-pg19` et `rapport-repetition-pg17` du workflow.
 
-**Non vérifié par la CI** : vos vraies données (d'où les répétitions de 1.1 et 1.5), la distribution cible (`dnf`, PGDG,
+**Non vérifié par la CI** : l'ordre de démarrage PostgreSQL après Docker (systemd) et les règles de pare-feu (la
+répétition ne les simule que par `pg_hba.conf`), l'affichage réel des avatars `.upload` par nginx (type MIME), les
+e-mails d'erreur 500 envoyés par SMTP (testés seulement avec le backend de test), vos vraies données (d'où les répétitions de 1.1 et 1.5), la distribution cible (`dnf`, PGDG,
 Docker CE), **`firewalld` et SELinux** (le runner de CI n'est ni sous SELinux ni sous firewalld : l'option `:z` y est
 sans effet), le reverse proxy et TLS, les e-mails sortants, reCAPTCHA, `noembed.com`, les vues qui exigent des données
 réelles spécifiques, les 4 thèmes visuellement, et les durées sur le matériel réel.
