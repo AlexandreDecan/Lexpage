@@ -36,6 +36,7 @@ ENV_ARGS=(
   -e POSTGRES_PASSWORD=smoke-password
   -e "POSTGRES_HOST=${DB}"
   -e "REDIS_LOCATION=${REDIS}:6379"
+  # Les deux clés reCAPTCHA sont obligatoires en production (valeurs factices : aucun appel à Google dans ce test).
   -e RECAPTCHA_PUBLIC_KEY=smoke-public
   -e RECAPTCHA_PRIVATE_KEY=smoke-private
 )

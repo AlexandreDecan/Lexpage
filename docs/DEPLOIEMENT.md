@@ -222,7 +222,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `DJANGO_ADMINS` | non | `Nom <adresse>` séparés par des virgules (destinataires des erreurs 500). |
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | non | SMTP. |
-| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | oui en pratique | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). Les deux sont à définir : sans `RECAPTCHA_PUBLIC_KEY`, une ancienne clé publique codée dans `settings_common.py` serait utilisée. |
+| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | **oui** | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). **Les deux sont obligatoires** : `settings_production` refuse de démarrer si l'une manque (plus aucun repli sur l'ancienne clé publique de `settings_common.py`, qui aurait pu rester sans correspondance avec la clé secrète). |
 | `DJANGO_SECURE_PROXY_SSL_HEADER` | non | `true` si le proxy envoie `X-Forwarded-Proto` (et l'écrase toujours). |
 | `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
 | `DJANGO_LOG_LEVEL` | non | Niveau de journalisation (défaut `INFO` pour `django`, `WARNING` ailleurs). |

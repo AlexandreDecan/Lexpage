@@ -108,7 +108,7 @@ Sur l'**ancien** serveur :
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | idem | Reprendre la configuration SMTP à l'identique (et la tester, section 5). |
 | `ADMINS` / `MANAGERS` | `DJANGO_ADMINS` | Format `Nom <adresse>,...` : destinataires des erreurs 500. |
 | `SERVER_EMAIL`, `DEFAULT_FROM_EMAIL` | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | |
-| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | idem | **Nouvelles clés** reCAPTCHA v2 « case à cocher » (ci-dessous). Les deux doivent être définies : sans `RECAPTCHA_PUBLIC_KEY`, la clé publique codée dans `settings_common.py` (ancienne) serait utilisée. |
+| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | idem | **Nouvelles clés** reCAPTCHA v2 « case à cocher » (ci-dessous). **Les deux sont obligatoires** : l'application refuse de démarrer si l'une manque (plus de repli sur l'ancienne clé publique de `settings_common.py`). |
 | `ANALYTICS`, `SITE_DOMAIN` | idem | Facultatifs. |
 | `DEBUG`, `STATIC_ROOT`, `MEDIA_ROOT`, `LOGGING` | *(supprimés)* | Fixés par `settings_production` (logs sur la sortie standard des conteneurs). |
 | *(nouveau)* | `DJANGO_SECURE_PROXY_SSL_HEADER=true`, `DJANGO_SECURE_HSTS_SECONDS=0` | `true` si nginx envoie `X-Forwarded-Proto`. HSTS à 0 au départ, voir la section 8. |
