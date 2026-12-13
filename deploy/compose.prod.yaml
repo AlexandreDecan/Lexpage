@@ -26,7 +26,9 @@ services:
   static-sync:
     image: ${LEXPAGE_IMAGE:?LEXPAGE_IMAGE doit être défini}
     pull_policy: never
-    command: ["sh", "-c", "cp -a /app/app/static_pub/. /static-out/"]
+    # --no-preserve=all : pas de chown ni de mise à jour des dates sur les répertoires existants de l'hôte, que
+    # `cp -a` ferait échouer s'ils n'appartiennent pas à l'UID 10001 (les noms hachés rendent les dates inutiles).
+    command: ["sh", "-c", "cp -R --no-preserve=all /app/app/static_pub/. /static-out/"]
     env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
     volumes:
       - ${LEXPAGE_STATIC_DIR:-./static_pub}:/static-out
