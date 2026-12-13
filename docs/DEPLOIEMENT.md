@@ -96,6 +96,31 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
   un essai, ou statiques servis par un conteneur nginx/Caddy qui partage les volumes. Voir
   [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.6).
 
+### Diagnostic : `deploy/check.sh`
+
+Quand une sauvegarde ou une mise à jour échoue, ou après tout changement de pare-feu, de `pg_hba.conf` ou de
+`postgresql.conf` (et après un redémarrage de la machine), **`deploy/check.sh`** vérifie en une fois, sans rien modifier,
+tout ce dont dépend l'accès à PostgreSQL, avec des messages `[ OK ]`, `[AVERT.]`, `[ÉCHEC]` et une indication de la
+cause probable :
+
+1. **la connexion de la sauvegarde** : le service `pgtools` (réseau du compose) exécute `SELECT 1` avec les `POSTGRES_*`
+   de `lexpage.env` ; les refus de `pg_hba.conf`, de mot de passe, de nom d'hôte et les délais dépassés (pare-feu) sont
+   reconnus ;
+2. **le sous-réseau du réseau compose** : doit être `LEXPAGE_DOCKER_SUBNET` (celui de `pg_hba.conf` et du pare-feu) ;
+3. **`listen_addresses`** (lu par `SHOW listen_addresses`) : doit inclure l'adresse du pont Docker (`172.17.0.1` en
+   général), `*` ou `0.0.0.0` ;
+4. **la connexion de l'application** : `manage.py check --database default` puis une connexion Django, dans l'image
+   courante (`--image <image>` pour en tester une autre, ou avant le premier déploiement) ;
+5. **l'ordre de démarrage** : l'unité systemd `postgresql*` doit déclarer `After=docker.service`, et avoir démarré après
+   Docker (sinon, après un redémarrage de la machine, l'adresse du pont n'existe pas encore et PostgreSQL n'y écoute pas).
+
+```sh
+deploy/check.sh                  # code de sortie 1 s'il y a au moins un [ÉCHEC]
+```
+
+Le contrôle 5 ne fonctionne que si PostgreSQL tourne sur la machine sous systemd ; sinon il demande une vérification à la
+main (avertissement). Le script n'envoie rien au réseau en dehors de l'hôte et n'affiche jamais le mot de passe.
+
 ## Premier déploiement
 
 1. Cloner le dépôt et se placer sur la version à déployer :
@@ -115,7 +140,8 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
 3. Créer `deploy/lexpage.env` (droits `600`, voir le tableau ci-dessous), puis `chmod 600 deploy/lexpage.env`.
 4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas).
 5. Configurer le reverse proxy et le certificat.
-6. Vérifier sans rien modifier, puis lancer : `deploy/update.sh --dry-run`, puis `deploy/update.sh`.
+6. Vérifier sans rien modifier, puis lancer : `deploy/check.sh` (accès à PostgreSQL ; le contrôle 4 est ignoré tant
+   qu'aucune image n'est construite), `deploy/update.sh --dry-run`, puis `deploy/update.sh`.
    Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, il n'y a pas de retour automatique ;
    corriger la cause et relancer le script.
 7. Augmenter `DJANGO_SECURE_HSTS_SECONDS` progressivement une fois HTTPS validé.

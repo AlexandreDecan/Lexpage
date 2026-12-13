@@ -80,7 +80,7 @@ services:
   # demande (`docker compose run --rm -T --no-deps pgtools pg_dump ...`, profil « tools » : jamais démarré par `up`).
   # IL DOIT SE CONNECTER PAR LE RÉSEAU DU COMPOSE (sous-réseau fixe LEXPAGE_DOCKER_SUBNET), comme `web` : c'est le seul
   # sous-réseau que pg_hba.conf et le pare-feu autorisent à joindre PostgreSQL. Un `docker run` hors compose utiliserait
-  # le pont par défaut (172.17.0.0/16), refusé. Les variables PG* (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE) sont
+  # le pont par défaut (172.17.0.0/16), refusé. Les variables PG* (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE, PGCONNECT_TIMEOUT) sont
   # transmises depuis l'environnement du script appelant, sans valeur ici : le mot de passe n'apparaît ni dans ce
   # fichier, ni dans une ligne de commande, ni dans les journaux. `compose run` crée le réseau s'il n'existe pas encore
   # (premier déploiement).
@@ -93,6 +93,7 @@ services:
       - PGUSER
       - PGPASSWORD
       - PGDATABASE
+      - PGCONNECT_TIMEOUT
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: "no"
