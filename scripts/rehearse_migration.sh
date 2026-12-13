@@ -478,6 +478,24 @@ ENV
     [ "$hash_before" != "$hash_after" ] || die "le hachage du mot de passe n'a pas été mis à jour à la connexion ($hash_after)."
   fi
 
+  # --- Avatars enregistrés en http:// avant le passage à HTTPS : commande https_avatars (runbook, section 4)
+  log "https_avatars : réécriture des avatars http:// du site"
+  sql "$name" "$APP_DB" -c "UPDATE profile_profile SET avatar = 'http://localhost/static/images/avatars/rehearsal-' || id || '.upload' WHERE id IN (SELECT id FROM profile_profile ORDER BY id LIMIT 3); UPDATE profile_profile SET avatar = 'http://avatars.invalid/rehearsal.png' WHERE id = (SELECT id FROM profile_profile ORDER BY id OFFSET 3 LIMIT 1)" > /dev/null
+  local http_before
+  http_before="$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM profile_profile WHERE avatar LIKE 'http://localhost/%'")"
+  [ "$http_before" = "3" ] || die "préparation des avatars http:// : $http_before au lieu de 3."
+  compose_run python manage.py https_avatars --dry-run > "$LOGS/https-avatars-dry-pg$v.log" 2>&1 || { cat "$LOGS/https-avatars-dry-pg$v.log"; die "https_avatars --dry-run a échoué."; }
+  grep -q '^3 avatar(s) en http:// à réécrire' "$LOGS/https-avatars-dry-pg$v.log" || { cat "$LOGS/https-avatars-dry-pg$v.log"; die "https_avatars --dry-run : décompte inattendu."; }
+  [ "$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM profile_profile WHERE avatar LIKE 'http://localhost/%'")" = "3" ] || die "https_avatars --dry-run a modifié des avatars."
+  compose_run python manage.py https_avatars > "$LOGS/https-avatars-pg$v.log" 2>&1 || { cat "$LOGS/https-avatars-pg$v.log"; die "https_avatars a échoué."; }
+  [ "$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM profile_profile WHERE avatar LIKE 'http://localhost/%'")" = "0" ] || die "https_avatars : des avatars du site restent en http://."
+  [ "$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM profile_profile WHERE avatar LIKE 'https://localhost/static/images/avatars/rehearsal-%'")" = "3" ] || die "https_avatars : les 3 avatars n'ont pas été réécrits en https://."
+  [ "$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM profile_profile WHERE avatar = 'http://avatars.invalid/rehearsal.png'")" = "1" ] || die "https_avatars a modifié un avatar externe."
+  compose_run python manage.py https_avatars > "$LOGS/https-avatars-again-pg$v.log" 2>&1 || die "second https_avatars en échec."
+  grep -q '^0 avatar(s) en http:// réécrits' "$LOGS/https-avatars-again-pg$v.log" || { cat "$LOGS/https-avatars-again-pg$v.log"; die "https_avatars n'est pas idempotent."; }
+  r ""
+  r "- \`manage.py https_avatars\` : 3 avatars \`http://localhost/...\` générés avant l'exécution, \`--dry-run\` sans effet, puis réécrits en \`https://\` ; l'avatar externe \`http://avatars.invalid/...\` n'est pas modifié ; seconde exécution : 0 avatar (idempotent)"
+
   # --- update.sh une seconde fois (idempotence) et --rollback sans image précédente
   log "Second passage de update.sh (idempotence) et --rollback sans image précédente"
   "$REPO/deploy/update.sh" "${update_args[@]}" > "$LOGS/update-second-pg$v.log" 2>&1 || { cat "$LOGS/update-second-pg$v.log"; die "le second update.sh a échoué."; }

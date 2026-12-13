@@ -491,7 +491,7 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    Supprimer `/var/tmp/restore` ensuite.
 2. **Restaurer les fichiers** : avatars dans `static_pub/images/avatars/` (`tar xzf static_avatars.tgz --strip-components=3`
    adapté au chemin de l'archive, puis `chown -R 10001:10001 static_pub/images/avatars`), et `media_pub` si besoin.
-   Les avatars déjà enregistrés par adresse `http://` restent stockés tels quels (voir la section 6).
+   Les avatars déjà enregistrés par adresse `http://` seront réécrits en `https://` après le premier déploiement (étape 3 ci-dessous, commande `https_avatars`).
 3. **Premier déploiement**, depuis le clone :
    ```sh
    cd /srv/lexpage/repo
@@ -500,6 +500,18 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    ```
    Pas besoin de vider Redis : il est neuf. Le script affiche la durée de chaque migration. Vérifier ensuite
    `docker network inspect lexpage_default` : le sous-réseau doit être `172.30.249.0/24`.
+   - **Avatars enregistrés en `http://`** : avant le passage à HTTPS, un avatar envoyé depuis le disque était enregistré
+     avec une adresse `http://<domaine du site>/static/images/avatars/...`, ce que les navigateurs bloquent désormais
+     (contenu mixte). **Une fois, après le premier déploiement**, les réécrire en `https://` (la commande est idempotente
+     et ne touche pas aux avatars hébergés ailleurs ; les domaines sont `SITE_DOMAIN` et `DJANGO_ALLOWED_HOSTS`, plus
+     d'éventuels `--domain ancien.example.org`) :
+     ```sh
+     cd /srv/lexpage/repo/deploy
+     export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+     docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py https_avatars --dry-run   # nombre et exemples
+     docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py https_avatars             # réécriture
+     ```
+     La répétition (`rehearse_migration.sh`) l'exécute sur des avatars `http://` générés.
    - ⚠️ Lors de ce **premier** déploiement, il n'y a **pas d'image précédente** : le retour automatique est sans effet.
      En cas d'échec, corriger la cause (`docker compose -f deploy/compose.prod.yaml logs web`) et relancer le script, ou
      restaurer le dump (section 7).
@@ -582,10 +594,11 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
   100 000 itérations, valeur par défaut de Django 2.0, à 1 000 000, valeur de Django 5.2 : la répétition le vérifie sur un
   compte de test).
 - **Avatars** : en production, l'adresse d'un avatar doit commencer par `https://` (un avatar envoyé depuis le disque
-  reçoit une adresse `https://`). Les avatars existants enregistrés en `http://` **restent stockés** et continuent de
-  s'afficher (ou non, selon le navigateur : contenu mixte), mais l'utilisateur qui **réédite son profil** devra passer
-  l'adresse en `https://` (ou envoyer un fichier) pour pouvoir enregistrer le formulaire : le message d'erreur
-  l'indique.
+  reçoit une adresse `https://`). Les avatars envoyés depuis le disque et enregistrés en `http://<domaine du site>` sont
+  **réécrits en `https://`** par `manage.py https_avatars` (section 4.3, une fois après le premier déploiement). Les
+  avatars **hébergés ailleurs** en `http://` ne sont pas touchés : ils restent stockés (le navigateur peut les bloquer,
+  contenu mixte) et l'utilisateur qui **réédite son profil** devra passer l'adresse en `https://` (ou envoyer un fichier)
+  pour pouvoir enregistrer le formulaire : le message d'erreur l'indique.
 - Les **CSS et JS** sont rechargés par les navigateurs (noms de fichiers hachés).
 - Les nouvelles pages d'erreur, de connexion et la déconnexion par formulaire POST (un lien GET vers la déconnexion ne
   fonctionne plus) sont visibles.
