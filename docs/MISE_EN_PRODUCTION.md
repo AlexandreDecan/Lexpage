@@ -230,7 +230,9 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
   - [ ] le conteneur `web` **et la sauvegarde** (service `pgtools`) joignent PostgreSQL (`pg_hba.conf` limité à
         `172.30.249.0/24`, pare-feu, `listen_addresses`) : `deploy/check.sh` sans `[ÉCHEC]`, y compris **après un
         redémarrage de la VM** (PostgreSQL démarre après Docker) ;
-  - [ ] les statiques et les avatars sont servis par nginx, l'envoi d'un avatar fonctionne ;
+  - [ ] les statiques et les avatars sont servis par nginx, l'envoi d'un avatar fonctionne, **et des avatars `.jpg`, `.gif`
+        et `.png` (envoyés sous le nom `<utilisateur>.upload`) s'affichent** : le bloc nginx des avatars sert tout en
+        `image/png` (`default_type`), les navigateurs reconnaissant le vrai format d'après le contenu ;
   - [ ] `deploy/update.sh` une **seconde fois** (idempotence), `deploy/backup.sh`, une **restauration** de cette
         sauvegarde, `deploy/update.sh --rollback` ;
   - [ ] les trois tâches planifiées (section 4.4) s'exécutent à la main (`systemctl start lexpage-send_by_mail.service`,
@@ -595,6 +597,11 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
       billet, liste des billets, board (discussion longue), profil, messagerie, formulaire d'inscription, page 404 ;
 - [ ] **Avatars** : affichage des anciens (profil d'un ancien membre) et envoi d'un nouveau (le fichier apparaît dans
       `static_pub/images/avatars/` et s'affiche) ; l'adresse d'un avatar saisie en `http://` est refusée en production ;
+- [ ] **Type MIME des avatars (`.upload`)** : envoyer successivement un avatar **jpg**, un **gif** et un **png** (chacun
+      remplace le précédent, sous le même nom `<utilisateur>.upload`) : chacun s'affiche dans le profil, le board et le
+      minichat. `curl -sI https://<site>/static/images/avatars/<utilisateur>.upload` renvoie `Content-Type: image/png`
+      (ou le type choisi dans `default_type`, jamais `application/octet-stream`) et `X-Content-Type-Options: nosniff` ;
+- [ ] **Avatars réécrits** : `manage.py https_avatars` lancé (section 4.3), puis seconde exécution à `0 avatar(s)` ;
 - [ ] Flux RSS (`/posts/rss/`, `/board/rss/`), API REST (`/board/api/message/<id>/`, suggestions d'utilisateurs),
       embeds de liens via `noembed.com` (le navigateur contacte `https://noembed.com`), envoi d'e-mails ;
 - [ ] Tâches planifiées : `systemctl list-timers 'lexpage-*'`, puis exécution manuelle de `send_by_mail`,
