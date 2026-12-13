@@ -376,6 +376,11 @@ ENV
   r "- Durée totale de \`update.sh\` (sauvegarde, build Docker sans cache local, migrate, démarrage, smoke test) : **${update_seconds} s**"
   r "- Sauvegarde \`pg_dump\` faite par update.sh dans un conteneur \`postgres:$v\` éphémère : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
   r "- Versions de l'image prod : $(compose_run python -c 'import sys, django, psycopg, gunicorn; print("Python", sys.version.split()[0], "; Django", django.get_version(), "; psycopg", psycopg.__version__, "; gunicorn", gunicorn.__version__)')"
+  # Sous-réseau FIXE du réseau compose (pour pg_hba.conf et le pare-feu) : il doit être celui demandé.
+  local want_subnet="${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}" got_subnet
+  got_subnet="$(docker network inspect "${COMPOSE_PROJECT_NAME}_default" --format '{{(index .IPAM.Config 0).Subnet}}')"
+  [ "$got_subnet" = "$want_subnet" ] || die "sous-réseau du réseau compose : $got_subnet au lieu de $want_subnet."
+  r "- Réseau compose \`${COMPOSE_PROJECT_NAME}_default\` : sous-réseau fixe **$got_subnet** (celui à autoriser dans \`pg_hba.conf\`) ; volumes de l'hôte montés avec \`:z\` (sans effet hors SELinux)"
   r ""
   r "### Durée de chaque migration appliquée"
   r ""

@@ -10,12 +10,18 @@
 #   LEXPAGE_STATIC_DIR répertoire hôte qui reçoit les statiques collectés (défaut : ./static_pub)
 #   LEXPAGE_MEDIA_DIR  répertoire hôte des avatars envoyés par les utilisateurs (défaut : ./media_pub)
 #   LEXPAGE_PORT       port local d'écoute du reverse proxy (défaut : 8000)
+#   LEXPAGE_DOCKER_SUBNET sous-réseau FIXE du réseau compose (défaut : 172.30.249.0/24), pour que pg_hba.conf et le
+#                      pare-feu puissent le cibler précisément. À changer s'il chevauche un réseau existant.
 #
 # PostgreSQL n'est PAS défini ici : la base est supposée hébergée hors Docker, sur l'hôte
 # (POSTGRES_HOST, etc. dans le fichier d'environnement). Pour qu'un conteneur la joigne, mettre
 # POSTGRES_HOST=host.docker.internal : le nom est résolu par `extra_hosts` ci-dessous (passerelle
 # du pont Docker). PostgreSQL doit alors écouter sur cette interface et l'accepter dans
 # pg_hba.conf (voir docs/DEPLOIEMENT.md).
+#
+# Volumes de l'hôte : l'option `:z` (étiquette SELinux partagée) est sans effet sur un système sans SELinux ; sur
+# CentOS/Fedora/RHEL avec SELinux actif, elle permet aux conteneurs d'écrire dans les répertoires de l'hôte
+# (voir docs/MISE_EN_PRODUCTION.md, section SELinux).
 
 name: lexpage
 
@@ -31,7 +37,7 @@ services:
     command: ["sh", "-c", "cp -R --no-preserve=all /app/app/static_pub/. /static-out/"]
     env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
     volumes:
-      - ${LEXPAGE_STATIC_DIR:-./static_pub}:/static-out
+      - ${LEXPAGE_STATIC_DIR:-./static_pub}:/static-out:z
     restart: "no"
 
   web:
@@ -47,12 +53,12 @@ services:
     ports:
       - "127.0.0.1:${LEXPAGE_PORT:-8000}:8000"
     volumes:
-      - ${LEXPAGE_MEDIA_DIR:-./media_pub}:/app/app/media_pub
+      - ${LEXPAGE_MEDIA_DIR:-./media_pub}:/app/app/media_pub:z
       # Les avatars envoyés par les utilisateurs sont écrits par l'application dans STATIC_ROOT/images/avatars
       # (et non dans MEDIA_ROOT), puis servis sous /static/images/avatars/. On monte donc ce sous-répertoire
       # depuis le répertoire des statiques de l'hôte, que le reverse proxy sert déjà : les avatars survivent aux
       # mises à jour et les anciens avatars du serveur d'origine y sont simplement restaurés.
-      - ${LEXPAGE_STATIC_DIR:-./static_pub}/images/avatars:/app/app/static_pub/images/avatars
+      - ${LEXPAGE_STATIC_DIR:-./static_pub}/images/avatars:/app/app/static_pub/images/avatars:z
     depends_on:
       static-sync:
         condition: service_completed_successfully
@@ -75,3 +81,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+
+# Réseau par défaut du projet avec un sous-réseau FIXE : sans cela Docker en choisit un au hasard dans 172.16.0.0/12
+# (ou 192.168.0.0/16) au premier démarrage, et pg_hba.conf / le pare-feu ne pourraient viser qu'une plage large.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}
