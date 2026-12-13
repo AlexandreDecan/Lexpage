@@ -1,0 +1,203 @@
+name: CI
+
+on:
+  push:
+    branches: [master, 'update/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DJANGO_SETTINGS_MODULE: settings_ci
+  POSTGRES_DB: appdb
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ci-password
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+  REDIS_LOCATION: redis:6379
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-python-env
+        with:
+          frontend-assets: 'false'
+          collectstatic: 'false'
+      - name: Ruff (lint)
+        run: uv run --no-sync ruff check
+      - name: Ruff (format)
+        run: uv run --no-sync ruff format --check
+      - name: pre-commit
+        run: uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
+      - name: Migrations à jour
+        run: uv run --no-sync python app/manage.py makemigrations --check --dry-run --settings=settings_dev
+      - name: Vérifications Django
+        run: uv run --no-sync python app/manage.py check --settings=settings_dev
+      - name: actionlint
+        run: uvx --from actionlint-py==1.7.12.25 actionlint -color
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Tout le frontend est déclaré en devDependencies : on audite donc aussi les
+      # dépendances de développement (pas de --omit=dev), mais seules les failles
+      # de gravité high ou critical bloquent la CI.
+      - run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-assets
+          path: |
+            app/commons/static/css/*.css
+            app/commons/static/js/nunjucks.templates.js
+            app/commons/static/libs/
+          if-no-files-found: error
+
+  test:
+    name: test (${{ matrix.python }}, ${{ matrix.django }})
+    needs: frontend
+    runs-on: ubuntu-latest
+    container: python:${{ matrix.python }}-trixie
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Entrée de référence : versions verrouillées par uv.lock.
+          - python: '3.14'
+            django: '5.2'
+            django-spec: ''
+            experimental: false
+          # Entrées expérimentales : n'empêchent jamais la fusion.
+          - python: '3.14'
+            django: '6.x'
+            django-spec: 'django>=6,<7'
+            experimental: true
+          - python: '3.15'
+            django: '5.2'
+            django-spec: ''
+            experimental: true
+    services: &services
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests unitaires avec couverture
+        env:
+          DJANGO_SPEC: ${{ matrix.django-spec }}
+        run: |
+          with_args=()
+          if [ -n "$DJANGO_SPEC" ]; then
+            # Surcharge de Django sans toucher à uv.lock.
+            with_args=(--with "$DJANGO_SPEC")
+          fi
+          uv run --no-sync "${with_args[@]}" python -c "import django, sys; print(sys.version); print('Django', django.get_version())"
+          uv run --no-sync "${with_args[@]}" coverage run app/manage.py test --parallel -v 2
+          uv run --no-sync coverage combine
+          uv run --no-sync coverage xml
+      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: coverage.xml
+          format: cobertura
+          flag-name: py${{ matrix.python }}-django${{ matrix.django }}
+          parallel: true
+          fail-on-error: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-py${{ matrix.python }}-django${{ matrix.django }}
+          path: coverage.xml
+          if-no-files-found: error
+
+  coverage-finish:
+    name: coverage-finish
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          parallel-finished: true
+          fail-on-error: false
+
+  selenium:
+    name: selenium
+    needs: frontend
+    runs-on: ubuntu-latest
+    container: python:3.14-trixie
+    env:
+      HOME: /root
+      SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
+      MOZ_HEADLESS: '1'
+    services: *services
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installer Firefox ESR
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends firefox-esr
+          firefox --version
+      - uses: ./.github/actions/setup-python-env
+      - run: uv run --no-sync python app/manage.py test -v 2 -p 'tests_selenium*.py'
+      - name: Sauvegarder le journal geckodriver
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: geckodriver-log
+          path: geckodriver.log
+          if-no-files-found: warn
+
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Construire l'image de production
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: prod
+          push: false
+          load: true
+          tags: lexpage:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test de l'image
+        run: .github/scripts/smoke-test-docker.sh lexpage:ci

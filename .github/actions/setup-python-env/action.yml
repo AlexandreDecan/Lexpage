@@ -1,0 +1,41 @@
+name: Environnement Python Lexpage
+description: >-
+  Installe uv et les dépendances verrouillées, récupère les assets frontend construits par le job
+  `frontend`, puis collecte les fichiers statiques. À utiliser après `actions/checkout`.
+
+inputs:
+  python-version:
+    description: Version de Python utilisée par uv (celle de l'image du conteneur dans les jobs en conteneur).
+    default: '3.14'
+  frontend-assets:
+    description: Télécharger l'artefact `frontend-assets` (nécessite le job `frontend` dans `needs`).
+    default: 'true'
+  collectstatic:
+    description: Lancer `collectstatic` avec les paramètres du job (variable DJANGO_SETTINGS_MODULE).
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Télécharger les assets frontend
+      if: inputs.frontend-assets == 'true'
+      uses: actions/download-artifact@v8
+      with:
+        name: frontend-assets
+        path: app/commons/static
+
+    - name: Installer uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        python-version: ${{ inputs.python-version }}
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+
+    - name: Installer les dépendances verrouillées
+      shell: bash
+      run: uv sync --locked --all-groups
+
+    - name: Collecter les fichiers statiques
+      if: inputs.collectstatic == 'true'
+      shell: bash
+      run: uv run --no-sync python app/manage.py collectstatic --noinput
