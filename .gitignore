@@ -41,3 +41,17 @@ app/commons/static/js/nunjucks.templates.js
 app/commons/static/libs/
 vendor/
 artifacts/
+
+# Serveur de production : configuration et état locaux de deploy/ (voir docs/DEPLOIEMENT.md)
+deploy/lexpage.env
+deploy/.env
+deploy/.current-image
+deploy/.previous-image
+deploy/static_pub/
+deploy/media_pub/
+deploy/backups/
+
+# Sauvegardes et dumps de base de données : ne jamais les versionner
+*.dump
+*.sql
+*.sql.gz

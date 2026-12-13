@@ -18,4 +18,4 @@
 
 - [ ] Aucun impact sur `settings_production` ni sur les variables d'environnement
 - [ ] Nouvelle variable d'environnement ou nouveau réglage (documenté dans `docs/DEPLOIEMENT.md`) :
-- [ ] Changement du `Dockerfile`, de `compose.prod.yaml` ou des workflows de déploiement
+- [ ] Changement du `Dockerfile`, de `deploy/compose.prod.yaml` ou des scripts `deploy/*.sh`
