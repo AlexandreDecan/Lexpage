@@ -25,11 +25,16 @@ s'arrête), `web` (gunicorn, port local 8000) et `redis:7`. **PostgreSQL n'est p
 
 ## Prérequis serveur
 
-- Docker Engine avec le plugin `docker compose` (BuildKit est inclus), `curl` et `git`.
+- **Docker CE** (dépôt officiel Docker, pas Podman) avec le plugin `docker compose` (BuildKit est inclus), `curl` et
+  `git`. Sur CentOS Stream / Fedora Server (famille RHEL, `dnf`), Podman est souvent installé : ne pas installer
+  `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
+  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile). Debian et Ubuntu restent
+  possibles (dépôt apt de Docker, dépôt apt de PGDG).
 - Un utilisateur de déploiement membre du groupe `docker`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
   l'image (npm, PyPI) lors du build.
-- Une base PostgreSQL sur l'hôte (**19** visée, 17 testée aussi), voir plus bas.
+- Une base PostgreSQL sur l'hôte (**19** visée, depuis le dépôt PGDG ; 17 testée aussi), voir plus bas.
+- Sous SELinux (CentOS, Fedora, RHEL) et `firewalld` : voir plus bas (« SELinux et firewalld »).
 - Un reverse proxy qui termine HTTPS (voir plus bas).
 - Aucun client PostgreSQL requis sur l'hôte : `pg_dump` s'exécute dans un conteneur `postgres` éphémère.
 
@@ -39,28 +44,53 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
 (dans `compose.prod.yaml`) fait pointer vers la passerelle du pont Docker (en général `172.17.0.1`). Dans
 `lexpage.env` : `POSTGRES_HOST=host.docker.internal`. Pour que cela fonctionne :
 
-1. **`listen_addresses`** doit inclure l'adresse du pont Docker (`postgresql.conf`) :
+1. **`listen_addresses`** doit inclure l'adresse du pont Docker (`postgresql.conf`, sur CentOS/Fedora avec PGDG :
+   `/var/lib/pgsql/19/data/postgresql.conf`) :
    ```
    listen_addresses = 'localhost,172.17.0.1'
    ```
    Vérifier l'adresse avec `docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'`. Cette adresse
-   n'existe qu'une fois Docker démarré : faire démarrer PostgreSQL après `docker.service` (par exemple
-   `systemctl edit postgresql@19-main` avec `[Unit] After=docker.service`, le nom de l'unité dépend de la distribution),
-   ou utiliser `listen_addresses = '*'` **à condition** que le pare-feu bloque le port 5432 depuis l'extérieur.
-2. **`pg_hba.conf`** : une entrée `scram-sha-256`, limitée aux sous-réseaux Docker (le réseau du compose est en
-   général dans `172.16.0.0/12`, vérifier avec `docker network inspect lexpage_default`), avant toute règle plus large :
+   n'existe qu'une fois Docker démarré : faire démarrer PostgreSQL après `docker.service` (`systemctl edit
+   postgresql-19` avec `[Unit] After=docker.service` ; le nom de l'unité dépend de la distribution : `postgresql-19`
+   avec PGDG sur la famille RHEL, `postgresql@19-main` sur Debian/Ubuntu), ou utiliser `listen_addresses = '*'` **à
+   condition** que le pare-feu bloque le port 5432 depuis l'extérieur.
+2. **`pg_hba.conf`** : une entrée `scram-sha-256` limitée au **sous-réseau fixe** du réseau compose, avant toute règle
+   plus large. Le sous-réseau est **fixé** par `compose.prod.yaml` (`networks.default.ipam`, variable
+   `LEXPAGE_DOCKER_SUBNET`, `172.30.249.0/24` par défaut) : pas besoin de deviner la plage choisie par Docker.
    ```
-   host  lexpage  lexpage  172.16.0.0/12  scram-sha-256
+   host  lexpage  lexpage  172.30.249.0/24  scram-sha-256
    ```
-   Recharger avec `systemctl reload postgresql`. Les mots de passe doivent être stockés en SCRAM
-   (`password_encryption = 'scram-sha-256'`, valeur par défaut des versions récentes) : l'authentification `md5` est
-   dépréciée et ne doit plus être utilisée.
+   Si `LEXPAGE_DOCKER_SUBNET` est modifié (par exemple parce que `172.30.249.0/24` chevauche un réseau existant), adapter
+   cette règle et celle du pare-feu. Recharger avec `systemctl reload postgresql-19` (ou `postgresql`). Les mots de
+   passe doivent être stockés en SCRAM (`password_encryption = 'scram-sha-256'`, valeur par défaut des versions
+   récentes) : l'authentification `md5` est dépréciée (PostgreSQL 19 l'accepte encore mais émet un avertissement) et ne
+   doit plus être utilisée.
 3. **Rôle et base** (en UTF8) :
    ```sql
    CREATE ROLE lexpage LOGIN PASSWORD '<mot de passe>';
    CREATE DATABASE lexpage OWNER lexpage ENCODING 'UTF8' TEMPLATE template0;
    ```
-4. Le pare-feu de l'hôte ne doit pas exposer le port 5432 publiquement.
+4. Le pare-feu de l'hôte ne doit pas exposer le port 5432 publiquement, **mais doit l'ouvrir au sous-réseau Docker**
+   (section suivante).
+
+### SELinux et firewalld (CentOS Stream, Fedora Server)
+
+À valider sur le serveur réel (ni la CI ni la répétition ne tournent sous SELinux ni `firewalld`) :
+
+- **`firewalld`** : ouvrir `ssh`, `http`, `https` (`firewall-cmd --permanent --add-service=...`), et autoriser le
+  sous-réseau Docker (`172.30.249.0/24`) à joindre le port **5432** de l'hôte : règle riche limitée à ce sous-réseau
+  dans la zone de l'interface du pont du réseau compose, ou interface du pont dans la zone `trusted`. Le détail
+  est dans [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.5). Docker
+  et firewalld interagissent (règles écrites par Docker, zone `docker`) : après un changement de pare-feu, vérifier que
+  les conteneurs sortent toujours sur le réseau, au besoin `systemctl restart docker`.
+- **Montages `:z`** : les trois montages de répertoires de l'hôte de `compose.prod.yaml` portent l'option `:z`
+  (étiquette SELinux partagée `container_file_t`, pour que les conteneurs puissent y écrire) ; elle est sans effet sans
+  SELinux. Le démon Docker doit avoir le support SELinux actif (`docker info --format '{{.SecurityOptions}}'` contient
+  `name=selinux`, sinon `"selinux-enabled": true` dans `/etc/docker/daemon.json`).
+- **Reverse proxy** : nginx (`httpd_t`) doit pouvoir se connecter à gunicorn (`setsebool -P httpd_can_network_connect 1`)
+  et **lire** les statiques et les avatars étiquetés `container_file_t` : module local généré avec `audit2allow` après
+  un essai, ou statiques servis par un conteneur nginx/Caddy qui partage les volumes. Voir
+  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.6).
 
 ## Premier déploiement
 
@@ -76,7 +106,8 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
    install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
    install -d -m 700 backups
    ```
-   Si l'ancien site avait des avatars, les restaurer dans `static_pub/images/avatars/` (voir le runbook).
+   Si l'ancien site avait des avatars, les restaurer dans `static_pub/images/avatars/` (voir le runbook). Sous SELinux,
+   les étiquettes sont posées par Docker au démarrage (`:z`).
 3. Créer `deploy/lexpage.env` (droits `600`, voir le tableau ci-dessous), puis `chmod 600 deploy/lexpage.env`.
 4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas).
 5. Configurer le reverse proxy et le certificat.
@@ -128,6 +159,9 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
   (depuis un client PostgreSQL ou `docker run --rm -i --add-host host.docker.internal:host-gateway postgres:19 pg_restore ...`),
   puis `deploy/update.sh --rollback`.
 - Ou revenir à un tag précédent : `git checkout vX.Y.Z-précédent && deploy/update.sh` (reconstruit l'image).
+- Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
+  sauvegardes de `backups/` **et** leur copie hors serveur. Depuis la réinstallation du serveur, l'ancien site ne peut
+  plus être relancé (voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#7-retour-arrière--corriger-et-avancer)).
 
 ## Sauvegardes : `deploy/backup.sh`
 
@@ -142,7 +176,7 @@ serveur**, un timer systemd :
 # /etc/systemd/system/lexpage-backup.service
 [Unit]
 Description=Sauvegarde PostgreSQL de Lexpage
-After=docker.service postgresql.service
+After=docker.service postgresql-19.service
 
 [Service]
 Type=oneshot
@@ -163,8 +197,13 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-Activer avec `systemctl enable --now lexpage-backup.timer`. Une sauvegarde qui reste sur le serveur ne protège pas d'une
-perte du serveur : toujours en garder une copie ailleurs.
+Activer avec `systemctl enable --now lexpage-backup.timer` (sur Debian/Ubuntu, `postgresql.service` à la place de
+`postgresql-19.service`). Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en
+garder une copie ailleurs, et **vérifier** cette copie (`sha256sum -c`, `pg_restore --list`, restauration test dans un
+conteneur `postgres:19` jetable : voir la section 2 du runbook).
+
+Les **tâches planifiées** de l'application (`send_by_mail`, `publish_next_post`, `clean`) sont aussi des timers systemd :
+voir la section 4 du runbook.
 
 ## Variables d'environnement (`lexpage.env`)
 
@@ -172,7 +211,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 
 | Variable | Obligatoire | Description |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | oui | Clé secrète Django (longue et aléatoire). La conserver garde les sessions valides. |
+| `DJANGO_SECRET_KEY` | oui | Clé secrète Django (longue et aléatoire), **nouvelle** pour la nouvelle installation : `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. La changer invalide toutes les sessions (tout le monde doit se reconnecter). |
 | `DJANGO_ALLOWED_HOSTS` | oui | Noms d'hôte séparés par des virgules (le premier sert aussi de `SITE_DOMAIN` et au smoke test). |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | oui | Origines avec schéma, par exemple `https://www.example.org`. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | oui en pratique | Connexion PostgreSQL (`POSTGRES_HOST=host.docker.internal`). Lues aussi par `backup.sh`. |
@@ -183,7 +222,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `DJANGO_ADMINS` | non | `Nom <adresse>` séparés par des virgules (destinataires des erreurs 500). |
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | non | SMTP. |
-| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | oui en pratique | Clés reCAPTCHA v2 du site. |
+| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | oui en pratique | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). Les deux sont à définir : sans `RECAPTCHA_PUBLIC_KEY`, une ancienne clé publique codée dans `settings_common.py` serait utilisée. |
 | `DJANGO_SECURE_PROXY_SSL_HEADER` | non | `true` si le proxy envoie `X-Forwarded-Proto` (et l'écrase toujours). |
 | `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
 | `DJANGO_LOG_LEVEL` | non | Niveau de journalisation (défaut `INFO` pour `django`, `WARNING` ailleurs). |
@@ -206,6 +245,7 @@ chemins absolus) :
 | `LEXPAGE_BACKUP_DIR` | `./backups` | Sauvegardes `pg_dump`. |
 | `LEXPAGE_PG_IMAGE` | `postgres:19` | Image fournissant `pg_dump` (version majeure >= celle du serveur). |
 | `LEXPAGE_STATE_DIR` | `.` | Fichiers `.current-image` et `.previous-image`. |
+| `LEXPAGE_DOCKER_SUBNET` | `172.30.249.0/24` | Sous-réseau **fixe** du réseau compose, à autoriser dans `pg_hba.conf` et le pare-feu. À changer s'il chevauche un réseau existant (puis adapter `pg_hba.conf`). |
 
 ## Reverse proxy
 
@@ -249,4 +289,6 @@ pages encore en cache et pour un retour arrière.
 `scripts/rehearse_migration.sh` (et le workflow `rehearse-migration.yml`) rejoue tout ceci, `deploy/update.sh` compris,
 sur un ancien schéma PostgreSQL 9.6 migré vers PostgreSQL 19 et 17. Voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
 
-Le serveur actuel (ancien site) utilise un `settings_prod.py` local non versionné : il disparaît avec la réinstallation.
+Le serveur actuel (ancien site) utilise un `settings_prod.py` local non versionné : il disparaît avec la réinstallation
+(le mainteneur en reporte les réglages dans `lexpage.env`, voir la section 1.3 du runbook). La répétition ne couvre ni
+SELinux ni `firewalld` : la répétition complète sur VM temporaire (section 1.5 du runbook) s'en charge.
