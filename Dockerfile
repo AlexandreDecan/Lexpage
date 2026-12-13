@@ -80,7 +80,7 @@ COPY --from=frontend /app/app /app/app
 
 WORKDIR /app/app
 
-RUN install -d -o appuser -g appuser static_pub \
+RUN install -d -o appuser -g appuser static_pub media_pub \
     && DJANGO_SETTINGS_MODULE=settings_build python manage.py collectstatic --noinput \
     && chown -R appuser:appuser static_pub media_pub
 
