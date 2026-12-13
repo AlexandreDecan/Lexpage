@@ -137,8 +137,13 @@ main (avertissement). Le script n'envoie rien au réseau en dehors de l'hôte et
    ```
    Si l'ancien site avait des avatars, les restaurer dans `static_pub/images/avatars/` (voir le runbook). Sous SELinux,
    les étiquettes sont posées par Docker au démarrage (`:z`).
-3. Créer `deploy/lexpage.env` (droits `600`, voir le tableau ci-dessous), puis `chmod 600 deploy/lexpage.env`.
-4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas).
+3. Créer `deploy/lexpage.env` à partir du modèle versionné (il ne contient que des valeurs factices et chaque variable y
+   est commentée), en droits `600` :
+   ```sh
+   cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 deploy/lexpage.env
+   ```
+   puis remplacer toutes les valeurs `CHANGE_ME...` et adapter le reste (tableau ci-dessous). `ANALYTICS=false` y figure.
+4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas) : `cp deploy/env.example deploy/.env`.
 5. Configurer le reverse proxy et le certificat.
 6. Vérifier sans rien modifier, puis lancer : `deploy/check.sh` (accès à PostgreSQL ; le contrôle 4 est ignoré tant
    qu'aucune image n'est construite), `deploy/update.sh --dry-run`, puis `deploy/update.sh`.
@@ -251,7 +256,8 @@ voir la section 4 du runbook.
 
 ## Variables d'environnement (`lexpage.env`)
 
-Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
+Lues par `app/settings_production.py` et `app/settings_env.py`. **Modèle commenté : `deploy/lexpage.env.example`** (valeurs
+factices, aucun secret ; un test vérifie que chaque variable lue par les réglages y figure) :
 
 | Variable | Obligatoire | Description |
 | --- | --- | --- |
@@ -262,7 +268,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `REDIS_LOCATION` | non | `hôte:port` de Redis (`redis:6379` avec ce compose). |
 | `DJANGO_CONN_MAX_AGE` | non | Durée de vie des connexions en secondes (défaut 60). `CONN_HEALTH_CHECKS` est actif. |
 | `SITE_DOMAIN` | non | Domaine public, si différent du premier hôte autorisé. |
-| `ANALYTICS` | non | `true` pour activer le code de suivi. |
+| `ANALYTICS` | non | Code de suivi, **désactivé** (`false`, valeur du modèle et défaut) : l'analytics sera abandonnée après la migration. Le code du gabarit est conservé, mais le service d'analytics n'est pas migré (runbook, 1.4). |
 | `DJANGO_ADMINS` | non | `Nom <adresse>` séparés par des virgules (destinataires des erreurs 500). |
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | non | SMTP (actif seulement si `EMAIL_HOST` est défini). `EMAIL_USE_TLS=true` : STARTTLS (en général port 587) ; `EMAIL_USE_SSL=true` : TLS implicite (en général port **465**). Les deux sont **exclusifs** : les activer ensemble est une erreur de configuration. |
@@ -277,8 +283,8 @@ redirection HTTP vers HTTPS est laissée au reverse proxy.
 
 ## Réglages du serveur (`deploy/.env`, facultatif)
 
-Lus par `update.sh`, `backup.sh` et `docker compose` (les chemins relatifs sont relatifs à `deploy/` ; préférer des
-chemins absolus) :
+Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh` et `docker compose` (les chemins relatifs sont relatifs à
+`deploy/` ; préférer des chemins absolus). Modèle : `deploy/env.example` (`cp deploy/env.example deploy/.env`) :
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |

@@ -109,12 +109,21 @@ Sur l'**ancien** serveur :
 | `ADMINS` / `MANAGERS` | `DJANGO_ADMINS` | Format `Nom <adresse>,...` : destinataires des erreurs 500. |
 | `SERVER_EMAIL`, `DEFAULT_FROM_EMAIL` | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | |
 | `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | idem | **Nouvelles clés** reCAPTCHA v2 « case à cocher » (ci-dessous). **Les deux sont obligatoires** : l'application refuse de démarrer si l'une manque (plus de repli sur l'ancienne clé publique de `settings_common.py`). |
-| `ANALYTICS`, `SITE_DOMAIN` | idem | Facultatifs. |
+| `ANALYTICS` | `ANALYTICS=false` | **Désactivée** : le mainteneur abandonne l'analytics après la migration (le code du gabarit est conservé). Ne pas migrer le service `analytics.lexpage.net` (section 1.4). |
+| `SITE_DOMAIN` | idem | Facultatif (défaut : le premier hôte de `DJANGO_ALLOWED_HOSTS`). |
 | `DEBUG`, `STATIC_ROOT`, `MEDIA_ROOT`, `LOGGING` | *(supprimés)* | Fixés par `settings_production` (logs sur la sortie standard des conteneurs). |
 | *(nouveau)* | `DJANGO_SECURE_PROXY_SSL_HEADER` (vrai par défaut, rien à écrire), `DJANGO_SECURE_HSTS_SECONDS=0` | Django se fie à `X-Forwarded-Proto` envoyé par nginx (qui l'écrase : voir l'exemple de [DEPLOIEMENT.md](DEPLOIEMENT.md#reverse-proxy)). Mettre `DJANGO_SECURE_PROXY_SSL_HEADER=false` seulement sans proxy HTTPS (VM de répétition en HTTP direct). HSTS à 0 au départ, voir la section 8. |
 
-La liste complète des variables est dans [DEPLOIEMENT.md](DEPLOIEMENT.md). Préparer `lexpage.env` hors du serveur
-(gestionnaire de secrets) et le copier en `chmod 600` après la réinstallation.
+La liste complète des variables est dans [DEPLOIEMENT.md](DEPLOIEMENT.md), et **`deploy/lexpage.env.example`** en est un
+modèle commenté (variables obligatoires, facultatives et leurs défauts, valeurs factices : aucun secret). Préparer
+`lexpage.env` hors du serveur à partir de ce modèle (gestionnaire de secrets) et le copier en `chmod 600` après la
+réinstallation :
+
+```sh
+cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 deploy/lexpage.env   # puis remplacer les « CHANGE_ME »
+```
+
+Les réglages du serveur (chemins, port, sous-réseau Docker) vont dans `deploy/.env`, modèle `deploy/env.example`.
 
 #### Méthode pour relire l'ancien `settings_prod.py`
 
@@ -136,7 +145,7 @@ Le mainteneur fait lui-même la correspondance. Méthode suggérée, sur une **c
      passe, `send_by_mail` et les rapports d'erreur ;
    - **`ADMINS`** (et `MANAGERS`) : qui reçoit les erreurs 500 ;
    - **domaine** : `ALLOWED_HOSTS`, `SITE_DOMAIN`, schéma HTTPS, origines CSRF ;
-   - **analytics** : `ANALYTICS` activé ou non ;
+   - **analytics** : `ANALYTICS=false` dans `lexpage.env` (décision du mainteneur) ;
    - tout **réglage inconnu** de la nouvelle version (`INSTALLED_APPS`, `MIDDLEWARE`, chemins locaux, `TEMPLATES`
      modifiés, services tiers) : à examiner, il signale souvent une personnalisation à reprendre dans le code ou à
      abandonner.
@@ -179,7 +188,12 @@ de production (les anciennes ne sont pas réutilisées) :
 
 ### 1.4 Autres services du serveur
 
-Leur migration est **hors périmètre**. Avant la réinstallation, les inventorier et les sauvegarder :
+Leur migration est **hors périmètre**. Avant la réinstallation, les inventorier et les sauvegarder.
+
+**Analytics** : le mainteneur désactivera l'analytics après la migration. Le service `analytics.lexpage.net` (s'il tourne
+sur ce serveur) **n'est donc pas à migrer** ; si l'on souhaite garder ses statistiques, il suffit d'en **archiver les
+données** (base et fichiers) avec les autres sauvegardes de cette section, sans le réinstaller. Côté Lexpage, `ANALYTICS=false`
+(le code du gabarit reste en place, inactif).
 
 | Service | Données et configuration à sauvegarder | Sauvegarde faite le | Copie hors serveur vérifiée |
 | --- | --- | --- | --- |
