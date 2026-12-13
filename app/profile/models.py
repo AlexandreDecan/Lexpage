@@ -5,7 +5,6 @@ import random
 from commons.context_processors import global_settings
 from django.conf import settings
 from django.contrib.auth.models import User, UserManager
-from django.core.validators import URLValidator
 from django.db import models
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -417,7 +416,6 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         + 'Vous pouvez également utiliser <a href="https://www.gravatar.com">Gravatar</a> pour '
         + "héberger et centraliser votre avatar. Vous pouvez également envoyer un avatar "
         + "depuis votre disque en utilisant le champ ci-dessous.",
-        validators=[URLValidator(schemes=[settings.SITE_SCHEME, "https"])],
     )
     last_visit = models.DateTimeField(blank=True, null=True, verbose_name="Dernière visite")
     theme = models.CharField(  # noqa: DJ001 -- Preserve null as a distinct value in the existing model field.
