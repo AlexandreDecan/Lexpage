@@ -19,9 +19,9 @@ testée en CI, déployable à la main depuis un clone du dépôt avec un seul sc
 | 2 | #203 | Dépendances Python verrouillées et modernisées (`pyproject.toml`, `uv.lock`). |
 | 3 | #204 | Chaîne frontend : Dart Sass, npm, bibliothèques JS à jour (plus de Ruby, Compass ni Grunt). |
 | 4 | #205 | Environnement de développement Docker, Ruff, pre-commit, documentation. |
-| Externe | #206, #207 (commit `f7c8186`) | Dockerfile modernisé et mise à jour des dépendances, par adyxax (Julien Dessaux). |
+| Externe | #206, #207 (commit `f7c8186`) | Dockerfile modernisé et mise à jour des dépendances, contribution de Julien Dessaux (adyxax). |
 | 5 | #208 | CI/CD GitHub Actions, `settings_production` piloté par l'environnement, image Docker de production, Dependabot, CodeQL, audit hebdomadaire. |
-| 6 | cette série de PR (étape 6) | Préparation de la mise en production : répétition de migration, runbook, PostgreSQL 19, déploiement manuel `deploy/update.sh`, retrait du workflow de déploiement. |
+| 6 | #209 | Préparation de la mise en production : répétition de migration, runbook, PostgreSQL 19, déploiement manuel `deploy/update.sh`, retrait du workflow de déploiement. |
 
 L'étape 6 apporte notamment :
 
@@ -116,3 +116,6 @@ Runbook complet : [`docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md). Procéd
 - La commande de gestion `clean` utilise une API de Django supprimée (`NoArgsCommand`) : elle échoue sur Django 5.2.
 - Les avatars sont écrits dans `static_pub/images/avatars` (et non dans `media_pub`) : ce répertoire doit être restauré
   et appartenir à l'UID 10001.
+- `makemigrations --check` avec `settings_production` signale `profile.0003_alter_profile_avatar` : le validateur d'URL
+  de `Profile.avatar` dépend de `SITE_SCHEME` (`https` en production). Sans effet sur la base ; le contrôle de la CI
+  (`settings_dev`) est vert. À corriger un jour dans le modèle.
