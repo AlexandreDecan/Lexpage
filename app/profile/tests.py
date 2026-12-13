@@ -1,10 +1,12 @@
 import datetime
 from io import StringIO
+from profile.forms import ChangeProfileForm
 from profile.models import ActivationKey, Profile, User
 
 from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -163,6 +165,60 @@ class ProfileViewsTests(TestCase):
         # Check only some field.
         self.assertEqual(profile.city, "hello")
         self.assertEqual(profile.website_name, "Lexpage")
+
+
+class AvatarValidationTests(TestCase):
+    def form(self, avatar, files=None):
+        data = {"email": "test@test.test", "avatar": avatar}
+        return ChangeProfileForm(data, files)
+
+    @override_settings(SITE_SCHEME="https")
+    def test_https_only_in_production(self):
+        form = self.form("http://example.org/avatar.png")
+        self.assertFalse(form.is_valid())
+        self.assertIn("avatar", form.errors)
+        self.assertIn("https://", form.errors["avatar"][0])
+
+        form = self.form("https://example.org/avatar.png")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["avatar"], "https://example.org/avatar.png")
+
+    @override_settings(SITE_SCHEME="https")
+    def test_other_schemes_rejected_in_production(self):
+        self.assertFalse(self.form("ftp://example.org/avatar.png").is_valid())
+
+    @override_settings(SITE_SCHEME="https")
+    def test_scheme_is_assumed_https_when_missing(self):
+        form = self.form("example.org/avatar.png")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["avatar"], "https://example.org/avatar.png")
+
+    @override_settings(SITE_SCHEME="https")
+    def test_empty_avatar_accepted(self):
+        self.assertTrue(self.form("").is_valid())
+
+    @override_settings(SITE_SCHEME="https")
+    def test_old_http_avatar_does_not_block_an_upload(self):
+        upload = SimpleUploadedFile("avatar.png", b"x", content_type="image/png")
+        form = self.form("http://example.org/old.png", {"avatar_file": upload})
+        self.assertTrue(form.is_valid(), form.errors)
+
+    @override_settings(SITE_SCHEME="http")
+    def test_http_and_https_accepted_in_development(self):
+        for url in ("http://localhost:8000/static/images/avatars/user1.upload", "https://example.org/avatar.png"):
+            form = self.form(url)
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertEqual(form.cleaned_data["avatar"], url)
+
+    @override_settings(SITE_SCHEME="http")
+    def test_other_schemes_rejected_in_development(self):
+        self.assertFalse(self.form("ftp://example.org/avatar.png").is_valid())
+
+    def test_model_field_is_independent_of_site_scheme(self):
+        self.assertEqual(
+            [type(v).__name__ for v in Profile._meta.get_field("avatar").validators],
+            ["URLValidator", "MaxLengthValidator"],
+        )
 
 
 class AutocompleteTests(TestCase):

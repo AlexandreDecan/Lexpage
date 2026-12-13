@@ -2,6 +2,7 @@ import datetime
 
 from commons.widgets import DateTimePicker
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
@@ -58,6 +59,22 @@ class ChangeProfileForm(forms.ModelForm):
     class Meta:
         model = Profile
         fields = user_fields + profile_fields + ["avatar_file"]
+
+    def clean_avatar(self):
+        # En production (SITE_SCHEME == "https"), seules les adresses https:// sont acceptées (contenu mixte). En
+        # développement, l'URL d'un avatar envoyé est en http://, donc http et https sont acceptés. Cette règle est
+        # dans le formulaire et non dans le modèle : un validateur du champ dépendant de SITE_SCHEME rendrait les
+        # migrations différentes selon les réglages.
+        avatar = self.cleaned_data["avatar"]
+        # Si un fichier est envoyé, l'adresse saisie est remplacée par celle du fichier (voir la vue) : ne pas
+        # bloquer l'utilisateur dont l'ancien avatar est en http://.
+        if avatar and not self.files.get("avatar_file"):
+            allowed = ("https://",) if settings.SITE_SCHEME == "https" else ("http://", "https://")
+            if not avatar.lower().startswith(allowed):
+                if settings.SITE_SCHEME == "https":
+                    raise forms.ValidationError("L'adresse de l'avatar doit débuter par https://.")
+                raise forms.ValidationError("L'adresse de l'avatar doit débuter par http:// ou https://.")
+        return avatar
 
     def clean_avatar_file(self):
         in_file = self.cleaned_data["avatar_file"]

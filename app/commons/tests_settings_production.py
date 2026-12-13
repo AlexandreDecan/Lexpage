@@ -79,3 +79,17 @@ class SettingsProductionTests(SimpleTestCase):
             timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_makemigrations_is_clean_with_production_settings(self):
+        # Les modèles ne doivent pas dépendre de réglages propres à la production (comme SITE_SCHEME).
+        manage_py = os.path.join(settings.BASE_DIR, "manage.py")
+        env = {**FAKE_ENV, "PATH": os.environ.get("PATH", ""), "DJANGO_SETTINGS_MODULE": "settings_production"}
+        result = subprocess.run(
+            [sys.executable, manage_py, "makemigrations", "--check", "--dry-run", "--skip-checks"],
+            cwd=settings.BASE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

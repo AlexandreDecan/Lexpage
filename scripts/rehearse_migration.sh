@@ -388,15 +388,10 @@ ENV
   # (comme le job lint de ci.yml). Sans base de données : settings_build utilise SQLite en mémoire.
   compose_run python manage.py makemigrations --check --dry-run --skip-checks --settings=settings_build > "$LOGS/makemigrations-check-pg$v.log" 2>&1 \
     || { cat "$LOGS/makemigrations-check-pg$v.log"; die "makemigrations --check : le code a des migrations manquantes."; }
-  # Avec settings_production, SITE_SCHEME=https change le validateur d'URL de Profile.avatar, que makemigrations
-  # signale (profile.0003_alter_profile_avatar) : sans effet sur la base, mais on s'assure que c'est la seule différence.
-  local makemigrations_prod="OK"
-  if ! compose_run python manage.py makemigrations --check --dry-run > "$LOGS/makemigrations-check-prod-pg$v.log" 2>&1; then
-    grep -q 'Alter field avatar on profile' "$LOGS/makemigrations-check-prod-pg$v.log" \
-      && [ "$(grep -c -E '^\s+[~+-] ' "$LOGS/makemigrations-check-prod-pg$v.log")" = "1" ] \
-      || { cat "$LOGS/makemigrations-check-prod-pg$v.log"; die "makemigrations --check (settings_production) : différence inattendue."; }
-    makemigrations_prod="seule différence : validateur d'URL de \`Profile.avatar\` lié à \`SITE_SCHEME=https\` (sans effet sur la base)"
-  fi
+  # Avec settings_production (SITE_SCHEME=https), il ne doit pas non plus y avoir de différence : le champ
+  # Profile.avatar est statique (la règle https seulement est dans le formulaire, pas dans le modèle).
+  compose_run python manage.py makemigrations --check --dry-run > "$LOGS/makemigrations-check-prod-pg$v.log" 2>&1 \
+    || { cat "$LOGS/makemigrations-check-prod-pg$v.log"; die "makemigrations --check (settings_production) : le code a des migrations manquantes."; }
   compose_run python manage.py check --deploy --fail-level ERROR > "$LOGS/check-deploy-pg$v.log" 2>&1 || { cat "$LOGS/check-deploy-pg$v.log"; die "check --deploy : erreur."; }
   compose_run python manage.py migrate --noinput > "$LOGS/migrate-again-pg$v.log" 2>&1 || die "second migrate en échec."
   grep -q 'No migrations to apply' "$LOGS/migrate-again-pg$v.log" || { cat "$LOGS/migrate-again-pg$v.log"; die "le second migrate n'est pas sans effet."; }
@@ -407,7 +402,7 @@ ENV
   r "| --- | --- |"
   r "| \`migrate --check\` | OK |"
   r "| \`makemigrations --check --dry-run\` (réglages de build) | OK |"
-  r "| \`makemigrations --check --dry-run\` (settings_production) | $makemigrations_prod |"
+  r "| \`makemigrations --check --dry-run\` (settings_production) | OK |"
   r "| \`check --deploy --fail-level ERROR\` | OK ($(sed -n 's/.*identified \([0-9]*\) issue.*/\1/p' "$LOGS/check-deploy-pg$v.log" | head -n 1 | grep . || echo 0) avertissement(s), HSTS et redirection SSL étant laissés au reverse proxy) |"
   r "| second \`migrate\` | « No migrations to apply » (idempotent) |"
 
