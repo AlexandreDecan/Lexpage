@@ -32,7 +32,13 @@ L'étape 6 apporte notamment :
 - **déploiement manuel** : `deploy/update.sh` (vérifications, sauvegarde, build local, migrations, démarrage, smoke test,
   `--rollback`) et `deploy/backup.sh` ; **suppression de `deploy.yml`** (plus de job SSH, de publication GHCR,
   d'*environment* `production` ni de secrets `DEPLOY_*`) ;
-- accès à PostgreSQL sur l'hôte depuis Docker (`host.docker.internal`), avatars persistants (`static_pub/images/avatars`) ;
+- accès à PostgreSQL sur l'hôte depuis Docker (`host.docker.internal`, **sous-réseau Docker fixe** `172.30.249.0/24`),
+  avatars persistants (`static_pub/images/avatars`), montages de l'hôte avec `:z` (SELinux) ;
+- runbook adapté à une **réinstallation sous CentOS Stream ou Fedora Server** (PostgreSQL 19 via PGDG, Docker CE,
+  `firewalld`, SELinux, certbot, timers systemd) et à l'absence de snapshot : sauvegardes hors serveur vérifiées et
+  répétition complète sur VM temporaire ;
+- correction de `manage.py clean` (`BaseCommand`) et de `Profile.avatar` (champ statique ; règle « https seulement en
+  production » dans le formulaire, migration `profile.0003` sans effet SQL) ;
 - entrée de CI non bloquante PostgreSQL 19 ; retrait de Pillow (vulnérabilités connues, plus utilisé).
 
 ## Versions avant et après
@@ -67,37 +73,47 @@ L'étape 6 apporte notamment :
 ## Changements visibles pour les utilisateurs
 
 - **Déconnexion par formulaire POST** (un lien direct vers la déconnexion ne fonctionne plus, c'est voulu par Django).
-- **Sessions** : conservées seulement si l'ancien `SECRET_KEY` est réutilisé ; sinon tout le monde doit se reconnecter.
+- **Sessions** : nouvelle `DJANGO_SECRET_KEY` pour la nouvelle installation, donc tout le monde doit se reconnecter une fois.
 - **Liens de réinitialisation de mot de passe** émis avant la migration : invalides.
 - **Mots de passe** : hachages mis à jour automatiquement à la connexion suivante (rien à faire).
 - **CSS et JS** rechargés par les navigateurs (noms de fichiers hachés) ; jQuery, Bootstrap et Moment mis à jour.
 - Thèmes, minichat, board, blog, messagerie : mêmes fonctionnalités, sur la nouvelle pile.
 - Les avatars déjà envoyés sont conservés si `static_pub/images/avatars` est restauré (voir le runbook).
+- **Avatars en production : adresse en `https://` uniquement.** Les avatars existants en `http://` restent stockés ;
+  l'utilisateur qui réédite son profil devra passer l'adresse en `https://` (ou envoyer un fichier).
 
 ## Actions manuelles obligatoires
 
-1. **Réinstaller le serveur** : snapshot du disque si possible, sauvegardes **hors serveur**, inventaire et sauvegarde des
-   **autres services** hébergés (leur migration est hors périmètre). Voir `docs/MISE_EN_PRODUCTION.md`.
-2. **Répéter la migration sur un dump réel** : `scripts/rehearse_migration.sh --dump prod.dump`.
-3. **Préparer `lexpage.env`** depuis l'ancien `settings_prod.py` (table de correspondance du runbook) : conserver ou non
-   `SECRET_KEY`, **vérifier les clés reCAPTCHA v2**, reprendre le SMTP, définir `DJANGO_CSRF_TRUSTED_ORIGINS`.
-4. **Installer PostgreSQL 19** sur l'hôte : `listen_addresses` avec le pont Docker, `pg_hba.conf` en `scram-sha-256`
-   limité au sous-réseau Docker, base en UTF8.
-5. **Restaurer** : `pg_restore` du dump, avatars dans `static_pub/images/avatars/`, puis premier déploiement.
-6. **Recréer les tâches planifiées** (`send_by_mail`, `publish_next_post`, etc.) ; la commande `clean` est cassée sur
-   Django 5.2 (`NoArgsCommand`) et doit être corrigée avant d'être planifiée.
-7. **Après la fusion** : créer le tag **`v4.4.0`**, restreindre la création des tags `v*`, lancer `audit.yml` et
+1. **Sauvegardes et répétition** (pas de snapshot possible : stratégie « corriger et avancer ») : sauvegardes complètes
+   **hors serveur** et vérifiées (sommes de contrôle, `pg_restore --list`, restauration test dans un conteneur
+   `postgres:19`), inventaire et sauvegarde des **autres services** hébergés ; **répétition complète de l'installation sur
+   une VM temporaire** (même distribution) avec le dump réel, avant de toucher au serveur. Runbook, sections 1.4, 1.5 et 2.
+2. **Vérifier sur l'ancien serveur** `SHOW standard_conforming_strings;` (doit valoir `on`, sinon refaire le dump avec les
+   outils 19) et l'encodage UTF8 (runbook 1.2).
+3. **Répéter la migration sur un dump réel** : `scripts/rehearse_migration.sh --dump prod.dump` (runbook 1.1).
+4. **Préparer `lexpage.env`** : relire l'ancien `settings_prod.py` (table et méthode du runbook 1.3), générer une
+   **nouvelle `DJANGO_SECRET_KEY`**, créer de **nouvelles clés reCAPTCHA v2 « case à cocher »** pour le domaine de
+   production, reprendre le SMTP, définir `DJANGO_CSRF_TRUSTED_ORIGINS`.
+5. **Installer la pile sur le serveur** (CentOS Stream ou Fedora Server probable, runbook section 3) : Docker CE (pas
+   Podman), PostgreSQL 19 depuis PGDG, `firewalld` (sous-réseau Docker vers le port 5432), **SELinux** (lecture des
+   statiques par nginx : à valider sur le serveur réel), nginx et certbot.
+6. **Restaurer** : `pg_restore` du dump, avatars dans `static_pub/images/avatars/`, puis premier déploiement
+   (`deploy/update.sh`), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
+   (timers systemd, runbook 4.4).
+7. **Passer cette PR (étape 6) en « prêt pour relecture »** (le mainteneur ; impossible depuis l'API REST utilisée ici).
+8. **Après la fusion** : créer le tag **`v4.4.0`**, restreindre la création des tags `v*`, lancer `audit.yml` et
    `rehearse-migration.yml` à la main (possible seulement une fois sur `master`), mettre à jour les protections de branche.
-8. Mettre en place la **sauvegarde quotidienne hors serveur** (timer systemd, voir `docs/DEPLOIEMENT.md`) et augmenter
+   **Supprimer l'*environment* `production` et les secrets `DEPLOY_*` s'ils existent** (probablement jamais créés).
+9. Mettre en place la **sauvegarde quotidienne hors serveur** (timer systemd, voir `docs/DEPLOIEMENT.md`) et augmenter
    `DJANGO_SECURE_HSTS_SECONDS` progressivement.
 
-Plus aucun secret ni *environment* GitHub n'est nécessaire (le déploiement n'est plus automatisé).
+Aucun secret ni *environment* GitHub n'est nécessaire (le déploiement n'est plus automatisé).
 
 ## Ordre recommandé
 
 1. Fusionner la PR de l'étape 6 dans `update/modernisation`, puis relire une dernière fois la CI et le rapport de
    répétition (artefacts `rapport-repetition-pg19` et `rapport-repetition-pg17`).
-2. Répétition sur dump réel (runbook, section 1.1) ; préparation, snapshot et sauvegardes (sections 1 et 2).
+2. Répétition sur dump réel (runbook, section 1.1) et sur VM temporaire (1.5) ; préparation et sauvegardes vérifiées hors serveur (sections 1 et 2).
 3. **Fusionner cette PR** (`update/modernisation` vers `master`) ; vérifier que `ci.yml` est vert sur `master`.
 4. **Créer le tag `v4.4.0`** sur le commit de fusion (aucun workflow ne s'y déclenche).
 5. Pendant la fenêtre de maintenance, sur le serveur : `git clone`, `git checkout v4.4.0`, restauration, puis
@@ -109,13 +125,19 @@ Runbook complet : [`docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md). Procéd
 
 ## Points de vigilance
 
-- Le **retour arrière** vers l'ancienne application n'existe pas une fois le serveur réinstallé : snapshot et sauvegardes
-  hors serveur sont indispensables.
+- **Pas de retour arrière** vers l'ancienne application une fois le serveur réinstallé et **pas de snapshot** : tout
+  repose sur les sauvegardes hors serveur vérifiées et sur la répétition sur VM temporaire ; ensuite on corrige et on
+  avance (runbook, section 7).
 - PostgreSQL 19 est très récent : la répétition et l'entrée de CI non bloquante sont les seules validations à ce jour.
+  Notes de version [lues](https://www.postgresql.org/docs/19/release-19.html) : `md5` déprécié (SCRAM déjà utilisé),
+  **`standard_conforming_strings` toujours `on`** (à vérifier sur l'ancien serveur avant le dump), `MULE_INTERNAL` supprimé
+  (UTF8 exigé), recherche plein texte sans objet (aucun `tsvector`), RADIUS et JIT sans impact.
 - `deploy/update.sh --rollback` ne défait pas les migrations ; au premier déploiement il n'y a pas d'image précédente.
-- La commande de gestion `clean` utilise une API de Django supprimée (`NoArgsCommand`) : elle échoue sur Django 5.2.
 - Les avatars sont écrits dans `static_pub/images/avatars` (et non dans `media_pub`) : ce répertoire doit être restauré
-  et appartenir à l'UID 10001.
-- `makemigrations --check` avec `settings_production` signale `profile.0003_alter_profile_avatar` : le validateur d'URL
-  de `Profile.avatar` dépend de `SITE_SCHEME` (`https` en production). Sans effet sur la base ; le contrôle de la CI
-  (`settings_dev`) est vert. À corriger un jour dans le modèle.
+  et appartenir à l'UID 10001 ; sous SELinux, les montages portent `:z`.
+- **SELinux et `firewalld` ne sont testés ni par la CI ni par la répétition** (runner Ubuntu) : nginx doit lire des
+  fichiers `container_file_t` (module `audit2allow` ou statiques servis par un conteneur), et le sous-réseau Docker doit
+  atteindre le port 5432. À valider sur la VM de répétition puis sur le serveur réel.
+- `makemigrations --check` est propre avec `settings_dev`, `settings_build` **et** `settings_production` (le validateur
+  d'URL dépendant de `SITE_SCHEME` a été retiré du modèle ; la règle « https seulement en production » est dans
+  `ChangeProfileForm.clean_avatar`).
