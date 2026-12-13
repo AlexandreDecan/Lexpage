@@ -41,4 +41,7 @@ select = ["E", "F", "W", "I", "UP", "B", "DJ"]
 
 [tool.coverage.run]
 source = ["app/"]
+# Required to measure the test processes started by `manage.py test --parallel`.
+parallel = true
+concurrency = ["multiprocessing"]
 omit = ["*/migrations/*", "*/management/*"]
