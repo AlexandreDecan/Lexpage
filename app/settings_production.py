@@ -1,0 +1,121 @@
+"""
+Production settings, entirely driven by the environment. This module contains no secret.
+
+Required variables: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS (comma-separated) and
+DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, with scheme, e.g. https://example.org).
+See docs/DEPLOIEMENT.md for the complete list.
+
+Note: settings_prod.py (ignored by Git) may still be used locally on the current server.
+"""
+
+import os
+
+from django.core.exceptions import ImproperlyConfigured
+from settings_common import *
+from settings_env import cache_from_env, database_from_env
+
+
+def _required(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ImproperlyConfigured(f"The environment variable {name} is required by settings_production.")
+    return value
+
+
+def _required_list(name):
+    values = [item.strip() for item in _required(name).split(",") if item.strip()]
+    if not values:
+        raise ImproperlyConfigured(f"The environment variable {name} must contain at least one value.")
+    return values
+
+
+def _bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _admins(value):
+    # Format: "Name <address>,Other Name <address>" (a bare address is accepted too).
+    admins = []
+    for item in value.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if "<" in item and item.endswith(">"):
+            name, _, address = item[:-1].partition("<")
+            admins.append((name.strip() or address.strip(), address.strip()))
+        else:
+            admins.append((item, item))
+    return admins
+
+
+# General
+DEBUG = False
+SECRET_KEY = _required("DJANGO_SECRET_KEY")
+ALLOWED_HOSTS = _required_list("DJANGO_ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = _required_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+
+SITE_SCHEME = "https"
+SITE_DOMAIN = os.environ.get("SITE_DOMAIN") or ALLOWED_HOSTS[0]
+ANALYTICS = _bool("ANALYTICS")
+
+
+# Database & cache
+DATABASES = database_from_env(
+    conn_max_age=int(os.environ.get("DJANGO_CONN_MAX_AGE", "60")),
+    conn_health_checks=True,
+)
+CACHES = cache_from_env()
+
+
+# Email & admin
+ADMINS = _admins(os.environ.get("DJANGO_ADMINS", ""))
+MANAGERS = ADMINS
+if os.environ.get("DJANGO_SERVER_EMAIL"):
+    SERVER_EMAIL = os.environ["DJANGO_SERVER_EMAIL"]
+if os.environ.get("DJANGO_DEFAULT_FROM_EMAIL"):
+    DEFAULT_FROM_EMAIL = os.environ["DJANGO_DEFAULT_FROM_EMAIL"]
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = _bool("EMAIL_USE_TLS")
+
+
+# Recaptcha
+RECAPTCHA_PUBLIC_KEY = os.environ.get("RECAPTCHA_PUBLIC_KEY", RECAPTCHA_PUBLIC_KEY)
+RECAPTCHA_PRIVATE_KEY = os.environ.get("RECAPTCHA_PRIVATE_KEY", "")
+
+
+# Security
+# settings_common does not enable SecurityMiddleware, without which the SECURE_* settings below
+# (nosniff, HSTS) have no effect.
+MIDDLEWARE = ("django.middleware.security.SecurityMiddleware", *MIDDLEWARE)
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+if _bool("DJANGO_SECURE_PROXY_SSL_HEADER"):
+    # Only enable behind a reverse proxy that always overwrites X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Increase progressively (e.g. 300, 86400, then 31536000) once HTTPS is known to work everywhere.
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
+
+
+# Logging: console only, one line per record, suited to containers (stdout/stderr).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "container": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "container"},
+    },
+    "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "WARNING")},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO"), "propagate": False},
+    },
+}

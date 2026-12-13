@@ -82,11 +82,12 @@ WORKDIR /app/app
 
 RUN install -d -o appuser -g appuser static_pub \
     && DJANGO_SETTINGS_MODULE=settings_build python manage.py collectstatic --noinput \
-    && chown -R appuser:appuser static_pub
+    && chown -R appuser:appuser static_pub media_pub
 
 USER appuser
 
-ENV PORT=8000 \
+ENV DJANGO_SETTINGS_MODULE=settings_production \
+    PORT=8000 \
     GUNICORN_WORKERS=3
 
 EXPOSE 8000
