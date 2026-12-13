@@ -639,6 +639,9 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
       serveur ; **test de restauration trimestriel** (conteneur `postgres:19` jetable, voir la section 2) ; conserver les
       sauvegardes d'avant mise à jour tant que la version n'est pas stabilisée. **Conserver aussi les sauvegardes
       finales de l'ancien site** (dump, avatars, configuration) plusieurs mois ;
+- [ ] **Occasionnellement** (tous les quelques mois) : `deploy/prune-static.sh --dry-run` puis `deploy/prune-static.sh`
+      pour supprimer les anciens statiques hachés (copie additive de `static-sync`) ; `images/avatars/` n'est jamais
+      touché ([DEPLOIEMENT.md](DEPLOIEMENT.md#nettoyer-les-anciens-statiques--deployprune-staticsh)) ;
 - [ ] Supprimer les branches `update/etape-*` et `upgrade/*` (une fois la fusion faite) ;
 - [ ] Lancer manuellement `audit.yml` et `rehearse-migration.yml` depuis *Actions > Run workflow* (possible seulement
       une fois ces workflows sur `master`) ;
