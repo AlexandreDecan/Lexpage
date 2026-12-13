@@ -1,7 +1,12 @@
+import datetime
+from io import StringIO
 from profile.models import ActivationKey, Profile, User
 
+from django.conf import settings
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 
 def user1_login():
@@ -103,6 +108,21 @@ class RegisterViewsTests(TestCase):
         new_user, new_key = ActivationKey.objects.create_inactive_user("new_user", "new_email", "new_password")
         response = self.client.post(reverse("registration_activate"), {"key": new_key.key})
         self.assertRedirects(response, reverse("registration_activation_complete"), target_status_code=200)
+
+
+class CleanCommandTests(TestCase):
+    def test_clean_deletes_expired_keys_and_keeps_valid_ones(self):
+        expired_user, expired_key = ActivationKey.objects.create_inactive_user("expired", "e@example.com", "password")
+        valid_user, valid_key = ActivationKey.objects.create_inactive_user("valid", "v@example.com", "password")
+        too_old = timezone.now() - datetime.timedelta(days=settings.ACCOUNT_ACTIVATION_DAYS + 1)
+        User.objects.filter(pk=expired_user.pk).update(date_joined=too_old)
+
+        call_command("clean", stdout=StringIO())
+
+        self.assertFalse(ActivationKey.objects.filter(pk=expired_key.pk).exists())
+        self.assertFalse(User.objects.filter(pk=expired_user.pk).exists())
+        self.assertTrue(ActivationKey.objects.filter(pk=valid_key.pk).exists())
+        self.assertTrue(User.objects.filter(pk=valid_user.pk).exists())
 
 
 class ProfileViewsTests(TestCase):

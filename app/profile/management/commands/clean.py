@@ -1,10 +1,10 @@
 from profile.models import ActivationKey
 
-from django.core.management.base import NoArgsCommand
+from django.core.management.base import BaseCommand
 
 
-class Command(NoArgsCommand):
+class Command(BaseCommand):
     help = "Delete expired user registrations from the database"
 
-    def handle_noargs(self, **options):
+    def handle(self, *args, **options):
         ActivationKey.objects.delete_expired()
