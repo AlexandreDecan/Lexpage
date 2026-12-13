@@ -88,8 +88,11 @@ USER appuser
 
 ENV DJANGO_SETTINGS_MODULE=settings_production \
     PORT=8000 \
-    GUNICORN_WORKERS=3
+    GUNICORN_WORKERS=3 \
+    GUNICORN_TIMEOUT=30
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "exec gunicorn --workers \"${GUNICORN_WORKERS}\" --bind \"0.0.0.0:${PORT}\" wsgi:application"]
+# Access log on stdout ("docker compose logs web"): client address (X-Forwarded-For, set by the reverse proxy), request,
+# status, response size and duration. GUNICORN_WORKERS and GUNICORN_TIMEOUT (seconds) can be set in the environment file.
+CMD ["sh", "-c", "exec gunicorn --workers \"${GUNICORN_WORKERS}\" --timeout \"${GUNICORN_TIMEOUT}\" --access-logfile - --access-logformat '%({x-forwarded-for}i)s \"%(r)s\" %(s)s %(b)s %(L)ss' --bind \"0.0.0.0:${PORT}\" wsgi:application"]
