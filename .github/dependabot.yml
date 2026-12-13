@@ -1,0 +1,60 @@
+version: 2
+
+# Les montées de version majeures de Django, Python et Node sont volontaires (voir CONTRIBUTING.md) :
+# Dependabot ne les propose donc pas. Sans `target-branch`, les PR visent la branche par défaut.
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      uv-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: django
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup-python-env
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # Pour Python, passer de 3.14 à 3.15 est une version « mineure » : on l'ignore aussi.
+      - dependency-name: python
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      compose-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
