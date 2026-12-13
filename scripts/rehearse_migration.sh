@@ -384,7 +384,19 @@ ENV
   # --- Vérifications Django
   log "Vérifications Django avec l'image prod"
   compose_run python manage.py migrate --check > "$LOGS/migrate-check-pg$v.log" 2>&1 || { cat "$LOGS/migrate-check-pg$v.log"; die "migrate --check : des migrations restent à appliquer."; }
-  compose_run python manage.py makemigrations --check --dry-run > "$LOGS/makemigrations-check-pg$v.log" 2>&1 || { cat "$LOGS/makemigrations-check-pg$v.log"; die "makemigrations --check : le code a des migrations manquantes."; }
+  # Avec les réglages de développement/build (SITE_SCHEME=http), le code ne doit avoir aucune migration manquante
+  # (comme le job lint de ci.yml). Sans base de données : settings_build utilise SQLite en mémoire.
+  compose_run python manage.py makemigrations --check --dry-run --skip-checks --settings=settings_build > "$LOGS/makemigrations-check-pg$v.log" 2>&1 \
+    || { cat "$LOGS/makemigrations-check-pg$v.log"; die "makemigrations --check : le code a des migrations manquantes."; }
+  # Avec settings_production, SITE_SCHEME=https change le validateur d'URL de Profile.avatar, que makemigrations
+  # signale (profile.0003_alter_profile_avatar) : sans effet sur la base, mais on s'assure que c'est la seule différence.
+  local makemigrations_prod="OK"
+  if ! compose_run python manage.py makemigrations --check --dry-run > "$LOGS/makemigrations-check-prod-pg$v.log" 2>&1; then
+    grep -q 'Alter field avatar on profile' "$LOGS/makemigrations-check-prod-pg$v.log" \
+      && [ "$(grep -c -E '^\s+[~+-] ' "$LOGS/makemigrations-check-prod-pg$v.log")" = "1" ] \
+      || { cat "$LOGS/makemigrations-check-prod-pg$v.log"; die "makemigrations --check (settings_production) : différence inattendue."; }
+    makemigrations_prod="seule différence : validateur d'URL de \`Profile.avatar\` lié à \`SITE_SCHEME=https\` (sans effet sur la base)"
+  fi
   compose_run python manage.py check --deploy --fail-level ERROR > "$LOGS/check-deploy-pg$v.log" 2>&1 || { cat "$LOGS/check-deploy-pg$v.log"; die "check --deploy : erreur."; }
   compose_run python manage.py migrate --noinput > "$LOGS/migrate-again-pg$v.log" 2>&1 || die "second migrate en échec."
   grep -q 'No migrations to apply' "$LOGS/migrate-again-pg$v.log" || { cat "$LOGS/migrate-again-pg$v.log"; die "le second migrate n'est pas sans effet."; }
@@ -394,7 +406,8 @@ ENV
   r "| Commande | Résultat |"
   r "| --- | --- |"
   r "| \`migrate --check\` | OK |"
-  r "| \`makemigrations --check --dry-run\` | OK |"
+  r "| \`makemigrations --check --dry-run\` (réglages de build) | OK |"
+  r "| \`makemigrations --check --dry-run\` (settings_production) | $makemigrations_prod |"
   r "| \`check --deploy --fail-level ERROR\` | OK ($(sed -n 's/.*identified \([0-9]*\) issue.*/\1/p' "$LOGS/check-deploy-pg$v.log" | head -n 1 | grep . || echo 0) avertissement(s), HSTS et redirection SSL étant laissés au reverse proxy) |"
   r "| second \`migrate\` | « No migrations to apply » (idempotent) |"
 
@@ -402,9 +415,9 @@ ENV
   r ""
   r "### Comptage des lignes : avant migration (restauré) vers après migration"
   r ""
-  r "\`django_migrations\` et \`auth_permission\` augmentent normalement (nouvelles migrations de Django, permissions « view »)."
+  r "\`django_migrations\` augmente (migrations de Django appliquées) ; \`auth_permission\` et \`django_content_type\` sont régénérés par Django (permissions « view », types de contenu)."
   r ""
-  checks compare-counts "$dir/restored.counts.tsv" "$dir/after.counts.tsv" --allow-growth django_migrations auth_permission \
+  checks compare-counts "$dir/restored.counts.tsv" "$dir/after.counts.tsv" --allow-growth django_migrations --allow-change auth_permission django_content_type \
     --before-label "avant migrate" --after-label "après migrate" > "$dir/compare-migrate.md" \
     || { cat "$dir/compare-migrate.md" >> "$REPORT"; die "la migration a perdu ou modifié des lignes."; }
   cat "$dir/compare-migrate.md" >> "$REPORT"

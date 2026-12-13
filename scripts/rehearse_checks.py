@@ -3,7 +3,7 @@
 Outils de vérification de scripts/rehearse_migration.sh. Chaque sous-commande écrit un tableau Markdown sur la
 sortie standard et se termine avec un code non nul si une vérification échoue.
 
-    rehearse_checks.py compare-counts AVANT.tsv APRES.tsv [--allow-growth TABLE ...]
+    rehearse_checks.py compare-counts AVANT.tsv APRES.tsv [--allow-growth TABLE ...] [--allow-change TABLE ...]
     rehearse_checks.py migration-times JOURNAL_MIGRATE
     rehearse_checks.py smoke --base-url URL --host NOM --username U --password P \
         --static-dir DIR --message-id N --post-id N --profile-user U
@@ -37,6 +37,7 @@ def read_counts(path):
 def compare_counts(args):
     before, after = read_counts(args.before), read_counts(args.after)
     growth = set(args.allow_growth)
+    changing = set(args.allow_change)
     failures = []
     print(f"| Table | {args.before_label} | {args.after_label} | Écart | Verdict |")
     print("| --- | ---: | ---: | ---: | --- |")
@@ -51,6 +52,8 @@ def compare_counts(args):
             verdict = "identique"
         elif table in growth and a > b:
             verdict = "augmentation attendue"
+        elif table in changing:
+            verdict = "modification attendue (migrations de Django)"
         else:
             verdict = "ÉCART INATTENDU"
             failures.append(table)
@@ -311,7 +314,8 @@ def main():
     p = sub.add_parser("compare-counts")
     p.add_argument("before")
     p.add_argument("after")
-    p.add_argument("--allow-growth", nargs="*", default=[])
+    p.add_argument("--allow-growth", nargs="*", default=[], help="Tables qui peuvent seulement augmenter.")
+    p.add_argument("--allow-change", nargs="*", default=[], help="Tables régénérées par les migrations de Django.")
     p.add_argument("--before-label", default="Avant")
     p.add_argument("--after-label", default="Après")
     p.set_defaults(func=compare_counts)
