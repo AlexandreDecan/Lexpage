@@ -18,7 +18,7 @@
 #
 # Réglages facultatifs du serveur, dans deploy/.env ou dans l'environnement (voir docs/DEPLOIEMENT.md) :
 # LEXPAGE_ENV_FILE, LEXPAGE_PORT, LEXPAGE_STATIC_DIR, LEXPAGE_MEDIA_DIR, LEXPAGE_BACKUP_DIR,
-# LEXPAGE_PG_IMAGE, LEXPAGE_STATE_DIR.
+# LEXPAGE_PG_IMAGE, LEXPAGE_STATE_DIR, LEXPAGE_DOCKER_SUBNET.
 #
 # Idempotent : relancer le script sur le même commit reconstruit (depuis le cache), rejoue des migrations
 # déjà appliquées (sans effet) et redémarre proprement.
