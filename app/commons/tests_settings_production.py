@@ -62,11 +62,38 @@ class SettingsProductionTests(SimpleTestCase):
         self.assertTrue(module.SESSION_COOKIE_SECURE)
         self.assertTrue(module.CSRF_COOKIE_SECURE)
         self.assertEqual(module.SECURE_HSTS_SECONDS, 0)
-        self.assertFalse(hasattr(module, "SECURE_PROXY_SSL_HEADER"))
 
-    def test_proxy_ssl_header_is_optional(self):
-        module = load_settings_production({**FAKE_ENV, "DJANGO_SECURE_PROXY_SSL_HEADER": "true"})
-        self.assertEqual(module.SECURE_PROXY_SSL_HEADER, ("HTTP_X_FORWARDED_PROTO", "https"))
+    def test_proxy_ssl_header_is_enabled_by_default(self):
+        # Le déploiement documenté est toujours derrière nginx, qui écrase X-Forwarded-Proto.
+        expected = ("HTTP_X_FORWARDED_PROTO", "https")
+        self.assertEqual(load_settings_production(FAKE_ENV).SECURE_PROXY_SSL_HEADER, expected)
+        self.assertEqual(
+            load_settings_production({**FAKE_ENV, "DJANGO_SECURE_PROXY_SSL_HEADER": ""}).SECURE_PROXY_SSL_HEADER,
+            expected,
+        )
+        self.assertEqual(
+            load_settings_production({**FAKE_ENV, "DJANGO_SECURE_PROXY_SSL_HEADER": "true"}).SECURE_PROXY_SSL_HEADER,
+            expected,
+        )
+
+    def test_proxy_ssl_header_can_be_disabled(self):
+        for value in ("false", "0", "no", "off"):
+            with self.subTest(value=value):
+                module = load_settings_production({**FAKE_ENV, "DJANGO_SECURE_PROXY_SSL_HEADER": value})
+                self.assertFalse(hasattr(module, "SECURE_PROXY_SSL_HEADER"))
+
+    def test_https_links_behind_the_proxy(self):
+        # Avec l'en-tête du proxy, Django construit des adresses https:// ; sans lui, il croit être en http://.
+        module = load_settings_production(FAKE_ENV)
+        with override_settings(
+            ROOT_URLCONF=__name__,
+            SECURE_PROXY_SSL_HEADER=module.SECURE_PROXY_SSL_HEADER,
+            ALLOWED_HOSTS=["example.test"],
+        ):
+            behind_proxy = self.client_class(HTTP_X_FORWARDED_PROTO="https", HTTP_HOST="example.test")
+            request = behind_proxy.get("/fine/").wsgi_request
+            self.assertTrue(request.is_secure())
+            self.assertEqual(request.build_absolute_uri("/x/"), "https://example.test/x/")
 
     def test_missing_required_variable(self):
         for name in (
@@ -115,7 +142,6 @@ class SettingsProductionTests(SimpleTestCase):
             **FAKE_ENV,
             "PATH": os.environ.get("PATH", ""),
             "DJANGO_SETTINGS_MODULE": "settings_production",
-            "DJANGO_SECURE_PROXY_SSL_HEADER": "true",
         }
         result = subprocess.run(
             [sys.executable, manage_py, "check", "--deploy", "--fail-level", "ERROR"],

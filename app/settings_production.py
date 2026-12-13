@@ -103,8 +103,11 @@ MIDDLEWARE = ("django.middleware.security.SecurityMiddleware", *MIDDLEWARE)
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
-if _bool("DJANGO_SECURE_PROXY_SSL_HEADER"):
-    # Only enable behind a reverse proxy that always overwrites X-Forwarded-Proto.
+if _bool("DJANGO_SECURE_PROXY_SSL_HEADER", default=True):
+    # Enabled by default: the documented deployment is always behind a reverse proxy (nginx) that terminates HTTPS and
+    # overwrites X-Forwarded-Proto (docs/DEPLOIEMENT.md), and gunicorn only listens on 127.0.0.1. Without this
+    # setting, Django believes every request is plain HTTP and builds http:// links. Set the variable to false when
+    # no such proxy is in front; it must never be enabled if clients can reach gunicorn directly.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # Increase progressively (e.g. 300, 86400, then 31536000) once HTTPS is known to work everywhere.
 SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))

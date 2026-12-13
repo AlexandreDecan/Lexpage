@@ -223,7 +223,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | non | SMTP (actif seulement si `EMAIL_HOST` est défini). `EMAIL_USE_TLS=true` : STARTTLS (en général port 587) ; `EMAIL_USE_SSL=true` : TLS implicite (en général port **465**). Les deux sont **exclusifs** : les activer ensemble est une erreur de configuration. |
 | `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | **oui** | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). **Les deux sont obligatoires** : `settings_production` refuse de démarrer si l'une manque (plus aucun repli sur l'ancienne clé publique de `settings_common.py`, qui aurait pu rester sans correspondance avec la clé secrète). |
-| `DJANGO_SECURE_PROXY_SSL_HEADER` | non | `true` si le proxy envoie `X-Forwarded-Proto` (et l'écrase toujours). |
+| `DJANGO_SECURE_PROXY_SSL_HEADER` | non | **Vrai par défaut** : Django se fie à `X-Forwarded-Proto` pour savoir que la requête est en HTTPS (sans cela, il générerait des liens `http://`, par exemple celui des e-mails et des avatars). Valable parce que le déploiement documenté est **toujours** derrière nginx, qui écrase cet en-tête (`proxy_set_header X-Forwarded-Proto $scheme;`) et que gunicorn n'écoute que sur `127.0.0.1`. Mettre `false` pour le désactiver (aucun proxy HTTPS devant) ; ne jamais l'activer si des clients peuvent joindre gunicorn directement. |
 | `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
 | `DJANGO_LOG_LEVEL` | non | Niveau de journalisation (défaut `INFO` pour `django`, `WARNING` ailleurs). |
 | `GUNICORN_WORKERS`, `PORT` | non | Réglages gunicorn de l'image (défauts 3 et 8000). |
@@ -255,6 +255,20 @@ fichiers statiques contiennent un hash de contenu (`ManifestStaticFilesStorage`)
 indéfiniment (sauf les avatars, dont le nom ne change pas). Exemple nginx :
 
 ```nginx
+# HTTP : redirection permanente vers HTTPS (sans elle, une adresse http:// ne mène nulle part). Le chemin de
+# validation de certbot reste accessible en HTTP (utile avec « certbot --webroot » ; « certbot --nginx » gère
+# lui-même ce bloc et peut s'en passer).
+server {
+    listen 80;
+    server_name www.example.org;
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
 server {
     listen 443 ssl;
     server_name www.example.org;
@@ -275,6 +289,8 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
+        # Écrase toute valeur envoyée par le client : indispensable, car DJANGO_SECURE_PROXY_SSL_HEADER (vrai par
+        # défaut) fait confiance à cet en-tête pour reconnaître le HTTPS.
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
