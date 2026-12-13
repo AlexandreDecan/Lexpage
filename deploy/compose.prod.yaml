@@ -5,7 +5,10 @@
 # HORS du dépôt Git (par défaut deploy/lexpage.env, ignoré par Git).
 #
 # Variables d'interpolation (toutes optionnelles sauf LEXPAGE_IMAGE, positionnée par update.sh) :
-#   LEXPAGE_IMAGE      nom de l'image locale, par exemple lexpage:3f2a9c1d4e5b
+#   LEXPAGE_IMAGE      nom de l'image locale, par exemple lexpage:3f2a9c1d4e5b. Compose l'exige pour TOUT le fichier,
+#                      même pour `run pgtools` qui ne s'en sert pas : deploy/backup.sh et deploy/check.sh, lancés
+#                      seuls (timer systemd), y mettent donc une valeur factice.
+#   LEXPAGE_PG_IMAGE   image du service `pgtools` (pg_dump, pg_restore, psql ; défaut : postgres:19)
 #   LEXPAGE_ENV_FILE   chemin du fichier d'environnement (défaut : ./lexpage.env)
 #   LEXPAGE_STATIC_DIR répertoire hôte qui reçoit les statiques collectés (défaut : ./static_pub)
 #   LEXPAGE_MEDIA_DIR  répertoire hôte des avatars envoyés par les utilisateurs (défaut : ./media_pub)
@@ -72,6 +75,27 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Outils PostgreSQL (pg_dump, pg_restore, psql) pour deploy/backup.sh et deploy/check.sh. Ce service est lancé à la
+  # demande (`docker compose run --rm -T --no-deps pgtools pg_dump ...`, profil « tools » : jamais démarré par `up`).
+  # IL DOIT SE CONNECTER PAR LE RÉSEAU DU COMPOSE (sous-réseau fixe LEXPAGE_DOCKER_SUBNET), comme `web` : c'est le seul
+  # sous-réseau que pg_hba.conf et le pare-feu autorisent à joindre PostgreSQL. Un `docker run` hors compose utiliserait
+  # le pont par défaut (172.17.0.0/16), refusé. Les variables PG* (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE) sont
+  # transmises depuis l'environnement du script appelant, sans valeur ici : le mot de passe n'apparaît ni dans ce
+  # fichier, ni dans une ligne de commande, ni dans les journaux. `compose run` crée le réseau s'il n'existe pas encore
+  # (premier déploiement).
+  pgtools:
+    image: ${LEXPAGE_PG_IMAGE:-postgres:19}
+    profiles: ["tools"]
+    environment:
+      - PGHOST
+      - PGPORT
+      - PGUSER
+      - PGPASSWORD
+      - PGDATABASE
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: "no"
 
   redis:
     image: redis:7

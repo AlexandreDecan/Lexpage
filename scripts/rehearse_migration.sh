@@ -8,8 +8,12 @@
 #        production), comptage des lignes et pg_dump -Fc avec le pg_dump 9.6. Produit old.dump et
 #        old.counts.tsv dans le répertoire de travail.
 #   new  Pour chaque version cible de PostgreSQL : pg_restore, comptages, puis deploy/update.sh (sauvegarde via
-#        un conteneur pg_dump éphémère, construction de l'image prod, migrate via host.docker.internal,
+#        le service pgtools du compose, construction de l'image prod, migrate via host.docker.internal,
 #        démarrage de gunicorn, smoke test), vérifications, smoke test HTTP complet et rapport Markdown.
+#        PostgreSQL cible est configuré comme en production : il tourne sur le réseau de l'hôte (comme un PostgreSQL
+#        installé sur l'hôte), écoute sur localhost et sur l'adresse du pont Docker, et son pg_hba.conf n'accepte les
+#        connexions TCP du rôle applicatif QUE depuis LEXPAGE_DOCKER_SUBNET (sous-réseau fixe du compose) : une
+#        connexion qui sortirait de ce sous-réseau (comme `docker run` sur le pont par défaut) y est refusée.
 #
 # Usage : scripts/rehearse_migration.sh [options]
 #   --dump FICHIER     répéter sur un dump réel (pg_dump -Fc) : saute l'étape `old` (mode local, voir
@@ -77,6 +81,9 @@ APP_PW="rehearsal-app-pw"
 NET="lexrehearsal-net"
 PY_OLD_IMAGE="python:3.6-bullseye"
 SITE_PORT="18000"
+# Sous-réseau fixe du réseau compose : la SEULE source que pg_hba.conf accepte (comme en production).
+DOCKER_SUBNET="${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}"
+export LEXPAGE_DOCKER_SUBNET="$DOCKER_SUBNET"
 
 log() { printf '\n[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { echo "ERREUR : $*" >&2; exit 1; }
@@ -221,10 +228,24 @@ stage_new_target() { # version
 
   log "ÉTAPE NEW : restauration dans PostgreSQL $v puis deploy/update.sh"
   docker rm -f "$name" >/dev/null 2>&1 || true
-  # Publié sur toutes les interfaces : le conteneur de l'application le joint via host.docker.internal (passerelle
-  # du pont Docker), exactement comme PostgreSQL installé sur l'hôte en production.
-  docker run -d --name "$name" -p "$port:5432" -e POSTGRES_PASSWORD="$SUPERUSER_PW" "postgres:$v" >/dev/null
+  # PostgreSQL dans le réseau de l'hôte (--network host), comme un PostgreSQL installé sur l'hôte en production :
+  # les conteneurs le joignent via host.docker.internal (passerelle du pont Docker) en conservant leur adresse source,
+  # que pg_hba.conf peut donc filtrer (un port publié passerait par un NAT et masquerait la source). Il écoute sur
+  # localhost et sur l'adresse du pont, comme dans docs/DEPLOIEMENT.md. PGPORT : port propre à cette cible, pris en
+  # compte aussi par les `docker exec` (psql, pg_restore, pg_isready).
+  local bridge_gw
+  bridge_gw="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+  [ -n "$bridge_gw" ] || die "adresse du pont Docker introuvable."
+  docker run -d --name "$name" --network host -e PGPORT="$port" -e POSTGRES_PASSWORD="$SUPERUSER_PW" "postgres:$v" \
+    -c "port=$port" -c "listen_addresses=localhost,$bridge_gw" >/dev/null
   wait_pg "$name"
+  # pg_hba.conf de production (docs/DEPLOIEMENT.md) : le socket local (docker exec, restauration) puis UNE règle TCP,
+  # limitée au rôle applicatif, à sa base et au sous-réseau fixe du compose. Plus de « host all all all » de l'image.
+  docker exec -i "$name" sh -c 'cat > "$PGDATA/pg_hba.conf"' <<HBA
+local   all        all                                trust
+host    $APP_DB    $APP_ROLE    $DOCKER_SUBNET    scram-sha-256
+HBA
+  sql "$name" postgres -c 'SELECT pg_reload_conf()' >/dev/null
 
   sql "$name" postgres <<SQL
 SET password_encryption = 'scram-sha-256';
@@ -308,13 +329,6 @@ ENV
   [ "$encoding" = "UTF8" ] || die "encodage de la base : $encoding (UTF8 attendu)."
   [ "$scram" = 'SCRAM-SHA-256$' ] || die "le mot de passe du rôle n'est pas stocké en SCRAM ($scram)."
   [ "$hba_md5" = "0" ] || die "pg_hba.conf contient $hba_md5 règle(s) md5."
-  local auth_negative="échec attendu non obtenu"
-  if docker run --rm --add-host host.docker.internal:host-gateway -e PGPASSWORD=wrong-password "postgres:$v" \
-      psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/auth-negative-pg$v.log" 2>&1; then
-    die "connexion avec un mauvais mot de passe acceptée !"
-  fi
-  auth_negative="$(grep -o 'password authentication failed[^"]*' "$LOGS/auth-negative-pg$v.log" | head -n 1)"
-  [ -n "$auth_negative" ] || die "le refus d'un mauvais mot de passe n'a pas la forme attendue : $(cat "$LOGS/auth-negative-pg$v.log")"
   local hba
   hba="$(sql "$name" postgres -c "SELECT format('%s %s %s %s %s', type, database, user_name, coalesce(address, '-'), auth_method) FROM pg_hba_file_rules ORDER BY line_number" | sed 's/^/    /')"
   r ""
@@ -322,8 +336,8 @@ ENV
   r ""
   r "- Encodage de la base \`$APP_DB\` : **$encoding** ; \`password_encryption\` : **$password_encryption**"
   r "- Mot de passe du rôle \`$APP_ROLE\` : vérifié **SCRAM-SHA-256** (préfixe \`$scram\`) ; règles \`md5\` dans pg_hba : **$hba_md5**"
-  r "- Connexion via \`host.docker.internal\` avec un mauvais mot de passe : refusée (\`$auth_negative\`)"
-  r "- Règles pg_hba de l'image (les connexions du conteneur arrivent par la règle \`host all all all\`) :"
+  r "- PostgreSQL dans le réseau de l'hôte, \`listen_addresses = localhost,$bridge_gw\` (adresse du pont Docker) ; connexions TCP du rôle accessibles **uniquement** depuis le sous-réseau fixe du compose (\`$DOCKER_SUBNET\`), comme en production"
+  r "- Règles pg_hba appliquées (aucune règle \`host all all all\`) :"
   r ""
   r '```'
   r "$hba"
@@ -374,13 +388,33 @@ ENV
   r "## Déploiement par \`deploy/update.sh\` (image \`prod\`, migrate via \`host.docker.internal\`)"
   r ""
   r "- Durée totale de \`update.sh\` (sauvegarde, build Docker sans cache local, migrate, démarrage, smoke test) : **${update_seconds} s**"
-  r "- Sauvegarde \`pg_dump\` faite par update.sh dans un conteneur \`postgres:$v\` éphémère : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
+  r "- Sauvegarde \`pg_dump\` faite par update.sh via le service \`pgtools\` du compose (image \`postgres:$v\`, réseau du compose : seul sous-réseau accepté par pg_hba) : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
   r "- Versions de l'image prod : $(compose_run python -c 'import sys, django, psycopg, gunicorn; print("Python", sys.version.split()[0], "; Django", django.get_version(), "; psycopg", psycopg.__version__, "; gunicorn", gunicorn.__version__)')"
   # Sous-réseau FIXE du réseau compose (pour pg_hba.conf et le pare-feu) : il doit être celui demandé.
   local want_subnet="${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}" got_subnet
   got_subnet="$(docker network inspect "${COMPOSE_PROJECT_NAME}_default" --format '{{(index .IPAM.Config 0).Subnet}}')"
   [ "$got_subnet" = "$want_subnet" ] || die "sous-réseau du réseau compose : $got_subnet au lieu de $want_subnet."
   r "- Réseau compose \`${COMPOSE_PROJECT_NAME}_default\` : sous-réseau fixe **$got_subnet** (celui à autoriser dans \`pg_hba.conf\`) ; volumes de l'hôte montés avec \`:z\` (sans effet hors SELinux)"
+
+  # Politique réseau de production, vérifiée dans les deux sens (le réseau compose existe maintenant) :
+  # le pont par défaut est refusé (c'est ce que ferait un `docker run` de sauvegarde mal conçu), le réseau compose accepté.
+  local net_compose="${COMPOSE_PROJECT_NAME}_default" bridge_refused wrong_password_refused
+  if docker run --rm --add-host host.docker.internal:host-gateway -e PGPASSWORD="$APP_PW" "postgres:$v" \
+      psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/hba-bridge-pg$v.log" 2>&1; then
+    die "connexion depuis le pont Docker par défaut (hors du sous-réseau $DOCKER_SUBNET) acceptée : pg_hba.conf n'est pas restrictif."
+  fi
+  bridge_refused="$(grep -o 'no pg_hba.conf entry[^"]*"[^"]*"' "$LOGS/hba-bridge-pg$v.log" | head -n 1)"
+  [ -n "$bridge_refused" ] || die "le refus depuis le pont par défaut n'a pas la forme attendue : $(cat "$LOGS/hba-bridge-pg$v.log")"
+  docker run --rm --network "$net_compose" --add-host host.docker.internal:host-gateway -e PGPASSWORD="$APP_PW" "postgres:$v" \
+    psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/hba-compose-pg$v.log" 2>&1 \
+    || { cat "$LOGS/hba-compose-pg$v.log"; die "connexion depuis le réseau compose refusée."; }
+  if docker run --rm --network "$net_compose" --add-host host.docker.internal:host-gateway -e PGPASSWORD=wrong-password "postgres:$v" \
+      psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/auth-negative-pg$v.log" 2>&1; then
+    die "connexion avec un mauvais mot de passe acceptée !"
+  fi
+  wrong_password_refused="$(grep -o 'password authentication failed[^"]*' "$LOGS/auth-negative-pg$v.log" | head -n 1)"
+  [ -n "$wrong_password_refused" ] || die "le refus d'un mauvais mot de passe n'a pas la forme attendue : $(cat "$LOGS/auth-negative-pg$v.log")"
+  r "- Connexion à PostgreSQL via \`host.docker.internal\` : depuis le réseau compose avec le bon mot de passe **acceptée** ; depuis le pont Docker par défaut (hors sous-réseau autorisé) **refusée** (\`$bridge_refused\`) ; depuis le réseau compose avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
   r ""
   r "### Durée de chaque migration appliquée"
   r ""
@@ -453,6 +487,16 @@ ENV
   r ""
   r "- Second \`update.sh\` : succès, aucune migration rejouée (idempotent) ; \`--rollback\` sans image précédente : refus explicite"
   [ "$(find "$dir/backups" -name 'lexpage-*.dump' | wc -l)" = "2" ] || die "le second update.sh aurait dû produire une seconde sauvegarde."
+
+  # backup.sh lancé SEUL (comme le timer systemd quotidien) : sans LEXPAGE_IMAGE, que compose.prod.yaml exige pour tout
+  # le fichier, et depuis un répertoire quelconque. Il doit réussir par le réseau du compose.
+  log "deploy/backup.sh lancé seul (timer systemd)"
+  sleep 1   # les noms de fichiers sont horodatés à la seconde
+  (cd / && env -u LEXPAGE_IMAGE "$REPO/deploy/backup.sh" --keep 5 > "$LOGS/backup-alone-pg$v.log" 2>&1) \
+    || { cat "$LOGS/backup-alone-pg$v.log"; die "deploy/backup.sh lancé seul a échoué."; }
+  [ "$(find "$dir/backups" -name 'lexpage-*.dump' | wc -l)" = "3" ] || die "backup.sh lancé seul aurait dû produire une troisième sauvegarde."
+  if grep -q "$APP_PW" "$LOGS/backup-alone-pg$v.log" "$LOGS/update-pg$v.log"; then die "le mot de passe apparaît dans les journaux de sauvegarde."; fi
+  r "- \`deploy/backup.sh\` lancé seul, sans \`LEXPAGE_IMAGE\` (comme le timer systemd) : succès ; mot de passe absent des journaux"
 
   r ""
   r "## RÉSULTAT : SUCCÈS"

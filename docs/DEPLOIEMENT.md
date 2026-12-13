@@ -36,7 +36,8 @@ s'arrête), `web` (gunicorn, port local 8000) et `redis:7`. **PostgreSQL n'est p
 - Une base PostgreSQL sur l'hôte (**19** visée, depuis le dépôt PGDG ; 17 testée aussi), voir plus bas.
 - Sous SELinux (CentOS, Fedora, RHEL) et `firewalld` : voir plus bas (« SELinux et firewalld »).
 - Un reverse proxy qui termine HTTPS (voir plus bas).
-- Aucun client PostgreSQL requis sur l'hôte : `pg_dump` s'exécute dans un conteneur `postgres` éphémère.
+- Aucun client PostgreSQL requis sur l'hôte : `pg_dump` s'exécute dans un conteneur `postgres` éphémère (service
+  `pgtools` de `compose.prod.yaml`).
 
 ## PostgreSQL sur l'hôte, joint depuis Docker
 
@@ -60,6 +61,9 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
    ```
    host  lexpage  lexpage  172.30.249.0/24  scram-sha-256
    ```
+   **Toutes** les connexions à PostgreSQL doivent venir de ce sous-réseau : l'application (`web`, `compose run web
+   migrate`) **et la sauvegarde**, qui passe par le service `pgtools` du même compose (voir « Sauvegardes »). Un conteneur
+   lancé par un simple `docker run` utiliserait le pont par défaut (`172.17.0.0/16`) et serait refusé par cette règle.
    Si `LEXPAGE_DOCKER_SUBNET` est modifié (par exemple parce que `172.30.249.0/24` chevauche un réseau existant), adapter
    cette règle et celle du pare-feu. Recharger avec `systemctl reload postgresql-19` (ou `postgresql`). Les mots de
    passe doivent être stockés en SCRAM (`password_encryption = 'scram-sha-256'`, valeur par défaut des versions
@@ -153,11 +157,16 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
   exécution revient en avant. Les migrations ne sont **pas** annulées.
 - Si l'ancien code est incompatible avec la base déjà migrée, restaurer d'abord la sauvegarde horodatée de `backups/` :
   ```sh
-  docker compose -f deploy/compose.prod.yaml stop web
-  pg_restore --clean --if-exists --no-owner --role=lexpage -d lexpage backups/lexpage-<horodatage>.dump
+  cd /srv/lexpage/repo/deploy
+  export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"      # exigée par compose pour tout le fichier
+  docker compose -f compose.prod.yaml stop web
+  export PGHOST=host.docker.internal PGPORT=5432 PGUSER=lexpage PGDATABASE=lexpage
+  read -rs -p 'Mot de passe du rôle lexpage : ' PGPASSWORD; export PGPASSWORD
+  docker compose -f compose.prod.yaml run --rm -T --no-deps pgtools \
+    pg_restore --clean --if-exists --no-owner --no-acl < backups/lexpage-<horodatage>.dump
   ```
-  (depuis un client PostgreSQL ou `docker run --rm -i --add-host host.docker.internal:host-gateway postgres:19 pg_restore ...`),
-  puis `deploy/update.sh --rollback`.
+  La restauration passe par le service `pgtools` (réseau du compose, seul accepté par `pg_hba.conf`), le dump arrivant
+  sur l'entrée standard ; puis `deploy/update.sh --rollback`.
 - Ou revenir à un tag précédent : `git checkout vX.Y.Z-précédent && deploy/update.sh` (reconstruit l'image).
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
   sauvegardes de `backups/` **et** leur copie hors serveur. Depuis la réinstallation du serveur, l'ancien site ne peut
@@ -168,9 +177,18 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
 `deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]` écrit `backups/lexpage-<horodatage>.dump` (droits 600) et affiche son
 chemin. **Choix pour `pg_dump`** : il s'exécute dans un conteneur `postgres:19` éphémère (`LEXPAGE_PG_IMAGE`, dont la
 version majeure doit être >= celle du serveur) qui se connecte comme l'application (`POSTGRES_HOST=host.docker.internal`,
-résolu via `--add-host`). L'hôte, lui, ne sait pas résoudre ce nom, et un `pg_dump` installé sur l'hôte devrait avoir la
-bonne version majeure. Cette sauvegarde est lancée à chaque mise à jour ; pour une sauvegarde **quotidienne hors
-serveur**, un timer systemd :
+résolu par `extra_hosts`). L'hôte, lui, ne sait pas résoudre ce nom, et un `pg_dump` installé sur l'hôte devrait avoir la
+bonne version majeure.
+
+**Par le réseau du compose, pas par `docker run`** : le conteneur est le service **`pgtools`** de `compose.prod.yaml`
+(profil `tools`, jamais démarré par `up`), lancé par `docker compose run --rm -T --no-deps pgtools pg_dump ...`. Il rejoint
+ainsi le réseau du compose, dont le sous-réseau fixe (`LEXPAGE_DOCKER_SUBNET`) est le **seul** que `pg_hba.conf` et le
+pare-feu autorisent ; un `docker run` aurait utilisé le pont par défaut (`172.17.0.0/16`) et aurait été refusé.
+`compose run` crée le réseau s'il n'existe pas encore (premier déploiement). Les variables `PG*` sont dérivées des
+`POSTGRES_*` de `lexpage.env` et transmises par l'environnement : le mot de passe n'apparaît ni dans les journaux ni dans
+une ligne de commande. `compose.prod.yaml` exige `LEXPAGE_IMAGE` pour tout le fichier : `backup.sh`, lancé seul (timer),
+y met une valeur factice (`lexpage:backup-unused`), le service `pgtools` n'utilisant pas l'image de l'application. Cette
+sauvegarde est lancée à chaque mise à jour ; pour une sauvegarde **quotidienne hors serveur**, un timer systemd :
 
 ```ini
 # /etc/systemd/system/lexpage-backup.service
