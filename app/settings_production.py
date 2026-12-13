@@ -104,18 +104,30 @@ if _bool("DJANGO_SECURE_PROXY_SSL_HEADER"):
 SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
 
 
-# Logging: console only, one line per record, suited to containers (stdout/stderr).
+# Logging: console (one line per record, suited to containers: stdout/stderr) plus an e-mail to ADMINS for each
+# server error (HTTP 500). Redefining the "django" logger replaces Django's default configuration, which is the one
+# that sends these e-mails: the mail_admins handler is therefore declared again, on "django.request" (which
+# propagates to "django", hence to the console as well).
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+    },
     "formatters": {
         "container": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
     },
     "handlers": {
         "console": {"class": "logging.StreamHandler", "formatter": "container"},
+        "mail_admins": {
+            "class": "django.utils.log.AdminEmailHandler",
+            "level": "ERROR",
+            "filters": ["require_debug_false"],
+        },
     },
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "WARNING")},
     "loggers": {
         "django": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO"), "propagate": False},
+        "django.request": {"handlers": ["mail_admins"], "level": "ERROR", "propagate": True},
     },
 }
