@@ -140,6 +140,8 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           ssh_opts=(-i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes)
+          # Expansion côté client voulue : le chemin et l'image sont des valeurs de confiance du workflow.
+          # shellcheck disable=SC2029
           ssh "${ssh_opts[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "cd '${DEPLOY_PATH}' && chmod +x deploy.sh && ./deploy.sh '${IMAGE}'"
       - name: Nettoyer les clés
