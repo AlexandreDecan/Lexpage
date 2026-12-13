@@ -1,4 +1,4 @@
-# Lexpage v4 [![Tests](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexandreDecan/lexpage/actions/workflows/tests.yml)
+# Lexpage v4 [![Tests](https://github.com/AlexandreDecan/lexpage/actions/workflows/ci.yml/badge.svg)](https://github.com/AlexandreDecan/lexpage/actions/workflows/ci.yml)
 
 Bienvenue sur le dépôt *officiel* du Lexpage !
 
@@ -34,6 +34,8 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
    Il charge automatiquement tout ce qui se trouve dans *settings_common.py*.
  - Le fichier *settings_ci.py* contient les paramètres de l'intégration continue.
  - Le fichier *settings_docker.py* configure l'environnement Docker de développement.
+ - Le fichier *settings_production.py* configure la production à partir de variables d'environnement
+   (voir `docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
  - Le reste est classique pour du Django.
 
 La racine du dépôt contient notamment :
@@ -54,8 +56,9 @@ npm ci
 npm run build
 ```
 
-Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `unit` et
-`selenium` le récupèrent avant `collectstatic`.
+Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `test` et
+`selenium` le récupèrent avant `collectstatic` (voir `CONTRIBUTING.md` pour le détail de la CI
+et `docs/DEPLOIEMENT.md` pour le déploiement).
 
 Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
 `scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés
@@ -138,7 +141,8 @@ SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1
 Pour mesurer et afficher la couverture :
 
 ```sh
-uv run coverage run app/manage.py test
+uv run coverage run app/manage.py test --parallel
+uv run coverage combine
 uv run coverage report
 ```
 
