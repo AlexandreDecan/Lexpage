@@ -244,7 +244,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `DJANGO_SECURE_PROXY_SSL_HEADER` | non | **Vrai par défaut** : Django se fie à `X-Forwarded-Proto` pour savoir que la requête est en HTTPS (sans cela, il générerait des liens `http://`, par exemple celui des e-mails et des avatars). Valable parce que le déploiement documenté est **toujours** derrière nginx, qui écrase cet en-tête (`proxy_set_header X-Forwarded-Proto $scheme;`) et que gunicorn n'écoute que sur `127.0.0.1`. Mettre `false` pour le désactiver (aucun proxy HTTPS devant) ; ne jamais l'activer si des clients peuvent joindre gunicorn directement. |
 | `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
 | `DJANGO_LOG_LEVEL` | non | Niveau de journalisation (défaut `INFO` pour `django`, `WARNING` ailleurs). |
-| `GUNICORN_WORKERS`, `PORT` | non | Réglages gunicorn de l'image (défauts 3 et 8000). |
+| `GUNICORN_WORKERS`, `GUNICORN_TIMEOUT`, `PORT` | non | Réglages gunicorn de l'image : nombre de workers (défaut 3), délai d'un worker en secondes (défaut 30 ; à augmenter seulement si des requêtes légitimes sont plus longues, en même temps que `proxy_read_timeout` de nginx) et port interne (8000). Le journal d'accès est écrit sur la sortie standard (`docker compose logs web`) : adresse du client (`X-Forwarded-For`), requête, statut, taille et durée. |
 
 `settings_production` active `SecurityMiddleware`, les cookies `Secure` et `X-Content-Type-Options: nosniff`. La
 redirection HTTP vers HTTPS est laissée au reverse proxy.
@@ -317,6 +317,21 @@ server {
 
 `static-sync` copie les statiques de façon additive : les anciens fichiers hachés restent donc disponibles pour les
 pages encore en cache et pour un retour arrière.
+
+### Nettoyer les anciens statiques : `deploy/prune-static.sh`
+
+Comme la copie est additive, `static_pub/` grossit à chaque version. **De temps en temps** (par exemple tous les
+quelques mois, ou si le disque se remplit), supprimer les fichiers hachés devenus inutiles :
+
+```sh
+deploy/prune-static.sh --dry-run     # nombre, taille et exemples, sans rien supprimer
+deploy/prune-static.sh               # même résumé, confirmation, puis suppression (--yes pour la sauter)
+```
+
+Sont conservés : tout fichier cité par le manifeste (`staticfiles.json`) de l'image **courante** ou de l'image
+**précédente** (celle de `update.sh --rollback`), les fichiers aux noms non hachés, et **tout `images/avatars/`**, qui n'est
+jamais examiné. Le tri est fait dans l'image courante (les fichiers appartiennent à l'UID 10001). Si l'image précédente
+est enregistrée mais a disparu, le script s'arrête sans rien supprimer. Le script ne s'exécute jamais tout seul.
 
 ## Répétition
 

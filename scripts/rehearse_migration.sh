@@ -496,6 +496,20 @@ ENV
   r ""
   r "- \`manage.py https_avatars\` : 3 avatars \`http://localhost/...\` générés avant l'exécution, \`--dry-run\` sans effet, puis réécrits en \`https://\` ; l'avatar externe \`http://avatars.invalid/...\` n'est pas modifié ; seconde exécution : 0 avatar (idempotent)"
 
+  # --- prune-static.sh : fichiers hachés obsolètes supprimés, avatars jamais touchés
+  log "prune-static.sh : nettoyage des statiques hachés obsolètes"
+  local stale="css/rehearsal-stale.0123456789ab.css" avatar_lookalike="images/avatars/rehearsal-keep.0123456789ab.png"
+  docker run --rm -v "$dir/static_pub:/static:z" "$image" touch "/static/$stale" "/static/$avatar_lookalike"
+  [ -e "$dir/static_pub/$stale" ] || die "préparation de prune-static : fichier obsolète absent."
+  "$REPO/deploy/prune-static.sh" --dry-run > "$LOGS/prune-static-dry-pg$v.log" 2>&1 || { cat "$LOGS/prune-static-dry-pg$v.log"; die "prune-static.sh --dry-run a échoué."; }
+  grep -q "$stale" "$LOGS/prune-static-dry-pg$v.log" || { cat "$LOGS/prune-static-dry-pg$v.log"; die "prune-static.sh --dry-run ne signale pas le fichier obsolète."; }
+  [ -e "$dir/static_pub/$stale" ] || die "prune-static.sh --dry-run a supprimé un fichier."
+  "$REPO/deploy/prune-static.sh" --yes > "$LOGS/prune-static-pg$v.log" 2>&1 || { cat "$LOGS/prune-static-pg$v.log"; die "prune-static.sh a échoué."; }
+  [ ! -e "$dir/static_pub/$stale" ] || die "prune-static.sh n'a pas supprimé le fichier haché obsolète."
+  [ -e "$dir/static_pub/$avatar_lookalike" ] || die "prune-static.sh a supprimé un fichier de images/avatars/ !"
+  [ -s "$dir/static_pub/$(sed -n 's/.*Statique haché présent : //p' "$LOGS/update-pg$v.log" | head -n 1)" ] || die "prune-static.sh a supprimé le css/style.css courant."
+  r "- \`deploy/prune-static.sh\` : fichier haché obsolète signalé par \`--dry-run\` (rien supprimé), puis supprimé ; fichier au nom haché sous \`images/avatars/\` et statiques du manifeste courant intacts"
+
   # --- update.sh une seconde fois (idempotence) et --rollback sans image précédente
   log "Second passage de update.sh (idempotence) et --rollback sans image précédente"
   "$REPO/deploy/update.sh" "${update_args[@]}" > "$LOGS/update-second-pg$v.log" 2>&1 || { cat "$LOGS/update-second-pg$v.log"; die "le second update.sh a échoué."; }
