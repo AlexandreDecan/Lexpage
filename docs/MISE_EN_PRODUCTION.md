@@ -389,14 +389,22 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
      firewall-cmd --permanent --zone=trusted --add-interface=br-<identifiant>
      firewall-cmd --reload
      ```
-     Le nom `br-<identifiant>` dépend du réseau créé par `docker compose` : il n'existe qu'après le premier démarrage, et
-     change si le réseau est recréé. **Pour tester avant le premier déploiement**, créer un réseau jetable avec le même
-     sous-réseau, puis le supprimer **avant** de lancer `deploy/update.sh` :
+     Le nom `br-<identifiant>` dépend du réseau créé par `docker compose` : il n'existe qu'une fois ce réseau créé, et
+     change s'il est recréé. **La sauvegarde de `deploy/update.sh` passe aussi par ce réseau** (service `pgtools`) : sans
+     règle de pare-feu valide pour lui, elle échouerait et `update.sh` s'arrêterait avant toute modification. Il faut donc
+     créer le réseau du compose **avant** le premier déploiement, puis y appliquer la règle :
      ```sh
-     docker network create --subnet 172.30.249.0/24 lexpage-test
-     docker run --rm --network lexpage-test --add-host host.docker.internal:host-gateway postgres:19 pg_isready -h host.docker.internal -p 5432
-     docker network rm lexpage-test
+     cd /srv/lexpage/repo/deploy && LEXPAGE_IMAGE=lexpage:unused docker compose -f compose.prod.yaml run --rm -T --no-deps pgtools true
+     docker network inspect lexpage_default -f '{{.Id}}'          # les 12 premiers caractères donnent br-<identifiant>
      ```
+     (le réseau persiste ensuite ; `docker compose down` le supprimerait : refaire alors cette étape). **Test de
+     l'accès, avant le premier déploiement** (une fois la règle posée), avec le conteneur d'outils du compose :
+     ```sh
+     cd /srv/lexpage/repo/deploy && LEXPAGE_IMAGE=lexpage:unused docker compose -f compose.prod.yaml run --rm -T --no-deps \
+       pgtools pg_isready -h host.docker.internal -p 5432
+     ```
+     (« accepting connections » : PostgreSQL est joignable par le réseau du compose ; l'authentification et `pg_hba.conf`
+     sont ensuite contrôlés par `deploy/update.sh --dry-run` puis par la sauvegarde elle-même.)
      **À valider sur le serveur réel (et sur la VM de la section 1.5)** : le comportement de firewalld avec Docker varie
      selon les versions ; si la connexion échoue, regarder `firewall-cmd --list-all-zones` et `journalctl -u firewalld`.
    - rôle et base en UTF8 :
