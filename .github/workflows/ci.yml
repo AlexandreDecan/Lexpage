@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   test:
-    name: test (${{ matrix.python }}, ${{ matrix.django }})
+    name: test (${{ matrix.python }}, ${{ matrix.django }}${{ matrix.suffix }})
     needs: frontend
     runs-on: ubuntu-latest
     container: python:${{ matrix.python }}-trixie
@@ -87,19 +87,30 @@ jobs:
           - python: '3.14'
             django: '5.2'
             django-spec: ''
+            postgres: '17'
             experimental: false
           # Entrées expérimentales : n'empêchent jamais la fusion.
           - python: '3.14'
             django: '6.x'
             django-spec: 'django>=6,<7'
+            postgres: '17'
             experimental: true
           - python: '3.15'
             django: '5.2'
             django-spec: ''
+            postgres: '17'
             experimental: true
-    services: &services
+          # PostgreSQL 19 (cible de production, sortie le 2026-11-19) : non bloquant tant que
+          # Django 5.2 n'y a pas été validé par ce projet (voir aussi rehearse-migration.yml).
+          - python: '3.14'
+            django: '5.2'
+            django-spec: ''
+            postgres: '19'
+            suffix: ', postgres 19'
+            experimental: true
+    services:
       postgres:
-        image: postgres:17
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres
@@ -135,12 +146,12 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: coverage.xml
           format: cobertura
-          flag-name: py${{ matrix.python }}-django${{ matrix.django }}
+          flag-name: py${{ matrix.python }}-django${{ matrix.django }}-pg${{ matrix.postgres }}
           parallel: true
           fail-on-error: false
       - uses: actions/upload-artifact@v7
         with:
-          name: coverage-py${{ matrix.python }}-django${{ matrix.django }}
+          name: coverage-py${{ matrix.python }}-django${{ matrix.django }}-pg${{ matrix.postgres }}
           path: coverage.xml
           if-no-files-found: error
 
@@ -165,7 +176,21 @@ jobs:
       HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
-    services: *services
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - name: Installer Firefox ESR
