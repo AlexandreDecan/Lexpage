@@ -89,6 +89,22 @@ class SettingsProductionTests(SimpleTestCase):
         with self.assertRaisesMessage(ImproperlyConfigured, "RECAPTCHA_PUBLIC_KEY"):
             load_settings_production({**FAKE_ENV, "RECAPTCHA_PUBLIC_KEY": "  "})
 
+    def test_email_tls_and_ssl(self):
+        smtp = {**FAKE_ENV, "EMAIL_HOST": "smtp.example.test", "EMAIL_HOST_USER": "mailer"}
+        module = load_settings_production({**smtp, "EMAIL_PORT": "587", "EMAIL_USE_TLS": "true"})
+        self.assertEqual((module.EMAIL_HOST, module.EMAIL_PORT), ("smtp.example.test", 587))
+        self.assertTrue(module.EMAIL_USE_TLS)
+        self.assertFalse(module.EMAIL_USE_SSL)
+        module = load_settings_production({**smtp, "EMAIL_PORT": "465", "EMAIL_USE_SSL": "true"})
+        self.assertEqual(module.EMAIL_PORT, 465)
+        self.assertTrue(module.EMAIL_USE_SSL)
+        self.assertFalse(module.EMAIL_USE_TLS)
+        module = load_settings_production(smtp)
+        self.assertFalse(module.EMAIL_USE_SSL)
+        self.assertFalse(module.EMAIL_USE_TLS)
+        with self.assertRaisesMessage(ImproperlyConfigured, "mutually exclusive"):
+            load_settings_production({**smtp, "EMAIL_USE_TLS": "true", "EMAIL_USE_SSL": "true"})
+
     def test_empty_required_variable(self):
         with self.assertRaises(ImproperlyConfigured):
             load_settings_production({**FAKE_ENV, "DJANGO_ALLOWED_HOSTS": " , "})

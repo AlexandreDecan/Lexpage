@@ -105,7 +105,7 @@ Sur l'**ancien** serveur :
 | *(nouveau)* | `DJANGO_CSRF_TRUSTED_ORIGINS` | Obligatoire : origines avec schéma, p. ex. `https://www.example.org`. |
 | `DATABASES` (`NAME`, `USER`, `PASSWORD`) | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `POSTGRES_HOST=host.docker.internal`, `POSTGRES_PORT=5432`. Nouveau mot de passe, stocké en SCRAM. |
 | `CACHES` (`django-redis-cache`) | `REDIS_LOCATION=redis:6379` | Redis est fourni par le compose, neuf : rien à migrer. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | idem | Reprendre la configuration SMTP à l'identique (et la tester, section 5). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | idem | Reprendre la configuration SMTP à l'identique (et la tester, section 5). Port 587 : `EMAIL_USE_TLS=true` ; port 465 : `EMAIL_USE_SSL=true` (jamais les deux). |
 | `ADMINS` / `MANAGERS` | `DJANGO_ADMINS` | Format `Nom <adresse>,...` : destinataires des erreurs 500. |
 | `SERVER_EMAIL`, `DEFAULT_FROM_EMAIL` | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | |
 | `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | idem | **Nouvelles clés** reCAPTCHA v2 « case à cocher » (ci-dessous). **Les deux sont obligatoires** : l'application refuse de démarrer si l'une manque (plus de repli sur l'ancienne clé publique de `settings_common.py`). |
@@ -131,7 +131,7 @@ Le mainteneur fait lui-même la correspondance. Méthode suggérée, sur une **c
    reCAPTCHA : nouvelles valeurs), ou **abandonné** (réglage désormais fixé par `settings_production`).
 3. À vérifier en particulier :
    - **base** : nom, rôle, hôte et port ; le mot de passe est **nouveau** (rôle recréé en SCRAM, section 3.5) ;
-   - **e-mail / SMTP** : hôte, port, utilisateur, mot de passe, `EMAIL_USE_TLS` (ou `USE_SSL`), adresses d'expédition
+   - **e-mail / SMTP** : hôte, port, utilisateur, mot de passe, `EMAIL_USE_TLS` ou `EMAIL_USE_SSL`, adresses d'expédition
      (`SERVER_EMAIL`, `DEFAULT_FROM_EMAIL`) ; le SMTP est utilisé par l'inscription, la réinitialisation de mot de
      passe, `send_by_mail` et les rapports d'erreur ;
    - **`ADMINS`** (et `MANAGERS`) : qui reçoit les erreurs 500 ;

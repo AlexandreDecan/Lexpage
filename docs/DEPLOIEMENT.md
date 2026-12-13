@@ -221,7 +221,7 @@ Lues par `app/settings_production.py` (aucune valeur n'est versionnée) :
 | `ANALYTICS` | non | `true` pour activer le code de suivi. |
 | `DJANGO_ADMINS` | non | `Nom <adresse>` séparés par des virgules (destinataires des erreurs 500). |
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | non | SMTP. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | non | SMTP (actif seulement si `EMAIL_HOST` est défini). `EMAIL_USE_TLS=true` : STARTTLS (en général port 587) ; `EMAIL_USE_SSL=true` : TLS implicite (en général port **465**). Les deux sont **exclusifs** : les activer ensemble est une erreur de configuration. |
 | `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | **oui** | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). **Les deux sont obligatoires** : `settings_production` refuse de démarrer si l'une manque (plus aucun repli sur l'ancienne clé publique de `settings_common.py`, qui aurait pu rester sans correspondance avec la clé secrète). |
 | `DJANGO_SECURE_PROXY_SSL_HEADER` | non | `true` si le proxy envoie `X-Forwarded-Proto` (et l'écrase toujours). |
 | `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
