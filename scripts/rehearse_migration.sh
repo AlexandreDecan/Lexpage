@@ -232,10 +232,11 @@ CREATE ROLE $APP_ROLE LOGIN PASSWORD '$APP_PW';
 CREATE DATABASE $APP_DB OWNER $APP_ROLE ENCODING 'UTF8' TEMPLATE template0;
 SQL
 
-  # Restauration. Le plpgsql du dump est déjà dans la base cible : son COMMENT échouerait sous --role.
+  # Restauration. Le schéma public et le plpgsql du dump existent déjà dans la base cible (un dump de 9.6 contient
+  # CREATE SCHEMA public) et le COMMENT sur plpgsql échouerait sous --role : on les retire de la liste.
   docker cp "$OLD_DUMP" "$name:/tmp/old.dump"
   docker exec "$name" pg_restore --list /tmp/old.dump > "$dir/restore.list.full"
-  grep -v -E 'EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' "$dir/restore.list.full" > "$dir/restore.list"
+  grep -v -E ' SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' "$dir/restore.list.full" > "$dir/restore.list"
   docker cp "$dir/restore.list" "$name:/tmp/restore.list"
   local t0
   t0="$(now)"

@@ -195,10 +195,11 @@ Les services des autres applications sont hors périmètre : les réinstaller se
 ## 4. Restauration et premier déploiement
 
 1. **Restaurer le dump** dans PostgreSQL 19 (le rôle propriétaire est `lexpage`, `--no-owner --role` y rattache les objets).
-   Le `plpgsql` du dump existe déjà dans la base cible et son commentaire échouerait sous `--role` : on l'exclut.
+   Le schéma `public` et le `plpgsql` du dump existent déjà dans la base cible (le dump d'un PostgreSQL 9.6 contient
+   `CREATE SCHEMA public`) et le commentaire de `plpgsql` échouerait sous `--role` : on les exclut de la restauration.
    ```sh
    cd /root/restore   # contient lexpage.dump
-   pg_restore --list lexpage.dump | grep -v -E 'EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' > restore.list
+   pg_restore --list lexpage.dump | grep -v -E ' SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' > restore.list
    sudo -u postgres pg_restore -d lexpage --no-owner --no-acl --role=lexpage --exit-on-error -L restore.list lexpage.dump
    ```
    (`pg_restore` doit être de PostgreSQL 19 : les index sont reconstruits avec les règles de tri de la nouvelle
