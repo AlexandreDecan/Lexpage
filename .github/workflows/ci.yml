@@ -43,7 +43,7 @@ jobs:
       - name: pre-commit
         run: uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
       - name: Migrations à jour
-        run: uv run --no-sync python app/manage.py makemigrations --check --dry-run --settings=settings_dev
+        run: uv run --no-sync python app/manage.py makemigrations --check --dry-run --settings=settings_build
       - name: Vérifications Django
         run: uv run --no-sync python app/manage.py check --settings=settings_dev
       - name: actionlint
@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   test:
-    name: test (${{ matrix.python }}, ${{ matrix.django }}${{ matrix.suffix }})
+    name: test (${{ matrix.python }}, ${{ matrix.django }})
     needs: frontend
     runs-on: ubuntu-latest
     container: python:${{ matrix.python }}-trixie
@@ -83,30 +83,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Entrée de référence : versions verrouillées par uv.lock.
+          # Entrée de référence : versions verrouillées par uv.lock, PostgreSQL de la production
+          # (deploy/compose.prod.yaml) et du développement (compose.yaml).
           - python: '3.14'
             django: '5.2'
             django-spec: ''
-            postgres: '17'
+            postgres: '19'
             experimental: false
           # Entrées expérimentales : n'empêchent jamais la fusion.
           - python: '3.14'
             django: '6.x'
             django-spec: 'django>=6,<7'
-            postgres: '17'
+            postgres: '19'
             experimental: true
           - python: '3.15'
             django: '5.2'
             django-spec: ''
-            postgres: '17'
-            experimental: true
-          # PostgreSQL 19 (cible de production, sortie le 2026-11-19) : non bloquant tant que
-          # Django 5.2 n'y a pas été validé par ce projet (voir aussi rehearse-migration.yml).
-          - python: '3.14'
-            django: '5.2'
-            django-spec: ''
             postgres: '19'
-            suffix: ', postgres 19'
             experimental: true
     services:
       postgres:
@@ -178,7 +171,7 @@ jobs:
       MOZ_HEADLESS: '1'
     services:
       postgres:
-        image: postgres:17
+        image: postgres:19
         env:
           POSTGRES_DB: appdb
           POSTGRES_USER: postgres

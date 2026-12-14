@@ -26,25 +26,26 @@ testée en CI, déployable à la main depuis un clone du dépôt avec un seul sc
 L'étape 6 apporte notamment :
 
 - `scripts/rehearse_migration.sh` et `.github/workflows/rehearse-migration.yml` : répétition complète de la migration
-  (ancien schéma PostgreSQL 9.6 avec données volumineuses, `pg_dump` 9.6, `pg_restore` dans PostgreSQL 19 et 17,
+  (ancien schéma PostgreSQL 9.6 avec données volumineuses, `pg_dump` 9.6, `pg_restore` dans PostgreSQL 19,
   `deploy/update.sh`, smoke tests HTTP, rapport en artefact) ; commande `generate_fake_data` ;
 - `docs/MISE_EN_PRODUCTION.md` (runbook de la réinstallation du serveur) et `docs/DEPLOIEMENT.md` (procédure courante) ;
 - **déploiement manuel** : `deploy/update.sh` (vérifications, sauvegarde, build local, migrations, démarrage, smoke test,
   `--rollback`) et `deploy/backup.sh` ; **suppression de `deploy.yml`** (plus de job SSH, de publication GHCR,
   d'*environment* `production` ni de secrets `DEPLOY_*`) ;
-- accès à PostgreSQL sur l'hôte depuis Docker (`host.docker.internal`, **sous-réseau Docker fixe** `172.30.249.0/24`),
-  avatars persistants (`static_pub/images/avatars`), montages de l'hôte avec `:z` (SELinux) ; **sauvegarde par le réseau du
-  compose** (service `pgtools`), la répétition appliquant un `pg_hba.conf` aussi restrictif qu'en production ;
-- `deploy/check.sh` (diagnostic réseau PostgreSQL), `deploy/prune-static.sh` (nettoyage des anciens statiques hachés),
+- **PostgreSQL 19 en conteneur partout** : service `db` de `deploy/compose.prod.yaml` en production (volume `pgdata`,
+  aucun port publié, sauvegarde par `pg_dump` dans le conteneur), même image dans `compose.yaml` pour le développement
+  (`scripts/dev.sh` ; plus de SQLite) et en CI ; avatars persistants (`static_pub/images/avatars`), montages de l'hôte
+  avec `:z` (SELinux) ;
+- `deploy/check.sh` (diagnostic de PostgreSQL et de l'application), `deploy/prune-static.sh` (nettoyage des anciens statiques hachés),
   modèles `deploy/lexpage.env.example` et `deploy/env.example`, commande `manage.py https_avatars` ;
 - `settings_production` : erreurs 500 envoyées aux `ADMINS`, clés reCAPTCHA **obligatoires**, `EMAIL_USE_SSL`,
   `DJANGO_SECURE_PROXY_SSL_HEADER` vrai par défaut (derrière nginx) ; gunicorn : journal d'accès et `GUNICORN_TIMEOUT` ;
-- runbook adapté à une **réinstallation sous CentOS Stream ou Fedora Server** (PostgreSQL 19 via PGDG, Docker CE,
+- runbook adapté à une **réinstallation sous CentOS Stream ou Fedora Server** (Docker CE,
   `firewalld`, SELinux, certbot, timers systemd) et à l'absence de snapshot : sauvegardes hors serveur vérifiées et
   répétition complète sur VM temporaire ;
 - correction de `manage.py clean` (`BaseCommand`) et de `Profile.avatar` (champ statique ; règle « https seulement en
   production » dans le formulaire, migration `profile.0003` sans effet SQL) ;
-- entrée de CI non bloquante PostgreSQL 19 ; retrait de Pillow (vulnérabilités connues, plus utilisé).
+- CI sur PostgreSQL 19 (entrée de référence et Selenium) ; retrait de Pillow (vulnérabilités connues, plus utilisé).
 
 ## Versions avant et après
 
@@ -52,7 +53,7 @@ L'étape 6 apporte notamment :
 | --- | --- | --- |
 | Python | 3.6 | **3.14** |
 | Django | 2.0.13 | **5.2.x** (LTS) |
-| PostgreSQL (production) | 9.6 | **19** (17 testé aussi) |
+| PostgreSQL (production) | 9.6 | **19** (conteneur `postgres:19`, le même en développement et en CI) |
 | Serveur d'application | gunicorn 19.9 | gunicorn 23 (dans une image Docker `python:3.14-slim-trixie`) |
 | Pilote PostgreSQL | psycopg2 2.7 | psycopg 3.3 |
 | Cache | `django-redis-cache` 1.8, Redis (client 2.x) | backend Redis natif de Django, client redis 5.3, Redis 7 (Docker) |
@@ -104,10 +105,10 @@ L'étape 6 apporte notamment :
    reprendre le SMTP (`EMAIL_USE_TLS` ou `EMAIL_USE_SSL`), définir `DJANGO_CSRF_TRUSTED_ORIGINS` et `DJANGO_ADMINS`
    (destinataires des erreurs 500), `ANALYTICS=false`.
 5. **Installer la pile sur le serveur** (CentOS Stream ou Fedora Server probable, runbook section 3) : Docker CE (pas
-   Podman), PostgreSQL 19 depuis PGDG, `firewalld` (sous-réseau Docker vers le port 5432), **SELinux** (lecture des
-   statiques par nginx : à valider sur le serveur réel), nginx et certbot.
-6. **Restaurer** : `pg_restore` du dump, avatars dans `static_pub/images/avatars/`, puis premier déploiement
-   (`deploy/check.sh` puis `deploy/update.sh`), `manage.py https_avatars` (une fois), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
+   Podman), `firewalld` (SSH, HTTP, HTTPS), **SELinux** (lecture des statiques par nginx : à valider sur le serveur
+   réel), nginx et certbot. Rien à installer pour PostgreSQL : c'est le service `db`.
+6. **Restaurer** : `pg_restore` du dump dans le service `db`, avatars dans `static_pub/images/avatars/`, puis premier
+   déploiement (`deploy/update.sh` puis `deploy/check.sh`), `manage.py https_avatars` (une fois), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
    (timers systemd, runbook 4.4).
 7. **Passer cette PR (étape 6) en « prêt pour relecture »** (le mainteneur ; impossible depuis l'API REST utilisée ici).
 8. **Après la fusion** : créer le tag **`v4.4.0`**, restreindre la création des tags `v*`, lancer `audit.yml` et
@@ -121,7 +122,7 @@ Aucun secret ni *environment* GitHub n'est nécessaire (le déploiement n'est pl
 ## Ordre recommandé
 
 1. Fusionner la PR de l'étape 6 dans `update/modernisation`, puis relire une dernière fois la CI et le rapport de
-   répétition (artefacts `rapport-repetition-pg19` et `rapport-repetition-pg17`).
+   répétition (artefact `rapport-repetition-pg19`).
 2. Répétition sur dump réel (runbook, section 1.1) et sur VM temporaire (1.5) ; préparation et sauvegardes vérifiées hors serveur (sections 1 et 2).
 3. **Fusionner cette PR** (`update/modernisation` vers `master`) ; vérifier que `ci.yml` est vert sur `master`.
 4. **Créer le tag `v4.4.0`** sur le commit de fusion (aucun workflow ne s'y déclenche).
@@ -137,7 +138,7 @@ Runbook complet : [`docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md). Procéd
 - **Pas de retour arrière** vers l'ancienne application une fois le serveur réinstallé et **pas de snapshot** : tout
   repose sur les sauvegardes hors serveur vérifiées et sur la répétition sur VM temporaire ; ensuite on corrige et on
   avance (runbook, section 7).
-- PostgreSQL 19 est très récent : la répétition et l'entrée de CI non bloquante sont les seules validations à ce jour.
+- PostgreSQL 19 est très récent : la CI (entrée de référence et Selenium) et la répétition sont les validations à ce jour.
   Notes de version [lues](https://www.postgresql.org/docs/19/release-19.html) : `md5` déprécié (SCRAM déjà utilisé),
   **`standard_conforming_strings` toujours `on`** (à vérifier sur l'ancien serveur avant le dump), `MULE_INTERNAL` supprimé
   (UTF8 exigé), recherche plein texte sans objet (aucun `tsvector`), RADIUS et JIT sans impact.
@@ -145,8 +146,8 @@ Runbook complet : [`docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md). Procéd
 - Les avatars sont écrits dans `static_pub/images/avatars` (et non dans `media_pub`) : ce répertoire doit être restauré
   et appartenir à l'UID 10001 ; sous SELinux, les montages portent `:z`.
 - **SELinux et `firewalld` ne sont testés ni par la CI ni par la répétition** (runner Ubuntu) : nginx doit lire des
-  fichiers `container_file_t` (module `audit2allow` ou statiques servis par un conteneur), et le sous-réseau Docker doit
-  atteindre le port 5432. À valider sur la VM de répétition puis sur le serveur réel.
+  fichiers `container_file_t` (module `audit2allow` ou statiques servis par un conteneur). À valider sur la VM de
+  répétition puis sur le serveur réel.
 - `makemigrations --check` est propre avec `settings_dev`, `settings_build` **et** `settings_production` (le validateur
   d'URL dépendant de `SITE_SCHEME` a été retiré du modèle ; la règle « https seulement en production » est dans
   `ChangeProfileForm.clean_avatar`).

@@ -1,25 +1,22 @@
 #!/usr/bin/env bash
 # Répétition de la migration de données de Lexpage : ancien serveur (Python 3.6, Django 2.0, PostgreSQL 9.6)
-# vers la pile cible (image Docker `prod`, PostgreSQL 19 et 17), avec le VRAI script deploy/update.sh.
+# vers la pile cible (image Docker `prod`, service db PostgreSQL 19), avec le VRAI script deploy/update.sh.
 #
 # Deux étapes, exécutables séparément (la CI les sépare) :
 #   old  Code de `master` dans python:3.6 + PostgreSQL 9.6 : migrate, loaddata devel, puis
 #        `generate_fake_data` (données volumineuses créées SUR L'ANCIEN SCHÉMA, avant la migration, comme en
 #        production), comptage des lignes et pg_dump -Fc avec le pg_dump 9.6. Produit old.dump et
 #        old.counts.tsv dans le répertoire de travail.
-#   new  Pour chaque version cible de PostgreSQL : pg_restore, comptages, puis deploy/update.sh (sauvegarde via
-#        le service pgtools du compose, construction de l'image prod, migrate via host.docker.internal,
-#        démarrage de gunicorn, smoke test), vérifications, smoke test HTTP complet et rapport Markdown.
-#        PostgreSQL cible est configuré comme en production : il tourne sur le réseau de l'hôte (comme un PostgreSQL
-#        installé sur l'hôte), écoute sur localhost et sur l'adresse du pont Docker, et son pg_hba.conf n'accepte les
-#        connexions TCP du rôle applicatif QUE depuis LEXPAGE_DOCKER_SUBNET (sous-réseau fixe du compose) : une
-#        connexion qui sortirait de ce sous-réseau (comme `docker run` sur le pont par défaut) y est refusée.
+#   new  Pour chaque version cible de PostgreSQL : démarrage du service db de deploy/compose.prod.yaml (volume neuf,
+#        base et rôle créés par l'image comme en production), pg_restore, comptages, puis deploy/update.sh
+#        (sauvegarde dans le conteneur db, construction de l'image prod, migrate, démarrage de gunicorn, smoke test),
+#        vérifications, smoke test HTTP complet et rapport Markdown.
 #
 # Usage : scripts/rehearse_migration.sh [options]
 #   --dump FICHIER     répéter sur un dump réel (pg_dump -Fc) : saute l'étape `old` (mode local, voir
 #                      docs/MISE_EN_PRODUCTION.md). Ne jamais versionner ce fichier.
 #   --stage old|new|all  étape à exécuter (défaut : all)
-#   --targets "19 17"  versions de PostgreSQL cibles (défaut : "19 17")
+#   --targets "19"     versions de PostgreSQL cibles (défaut : "19", celle de deploy/compose.prod.yaml)
 #   --workdir DIR      répertoire de travail et des rapports (défaut : artifacts/rehearsal)
 #   --old-dir DIR      code de `master` déjà extrait (défaut : git worktree de origin/master dans le workdir)
 #   --scale N          multiplicateur de volume de generate_fake_data (défaut : 1 = environ 5 000 utilisateurs)
@@ -36,7 +33,7 @@ REPO="$(cd "$SELF_DIR/.." && pwd)"
 
 DUMP=""
 STAGE="all"
-TARGETS="19 17"
+TARGETS="19"
 WORKDIR="$REPO/artifacts/rehearsal"
 OLD_DIR=""
 SCALE="1"
@@ -74,16 +71,12 @@ else
 fi
 
 # Valeurs factices : rien ici n'est un secret.
-SUPERUSER_PW="rehearsal-superuser-pw"
 APP_ROLE="lexpage"
 APP_DB="lexpage"
 APP_PW="rehearsal-app-pw"
 NET="lexrehearsal-net"
 PY_OLD_IMAGE="python:3.6-bullseye"
 SITE_PORT="18000"
-# Sous-réseau fixe du réseau compose : la SEULE source que pg_hba.conf accepte (comme en production).
-DOCKER_SUBNET="${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}"
-export LEXPAGE_DOCKER_SUBNET="$DOCKER_SUBNET"
 
 log() { printf '\n[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { echo "ERREUR : $*" >&2; exit 1; }
@@ -129,15 +122,19 @@ wait_pg() { # conteneur
 }
 
 table_counts() { # conteneur base fichier-de-sortie
-  docker exec -i "$1" psql -U postgres -d "$2" -X -At -F $'\t' > "$3" <<'SQL'
+  docker exec -i "$1" psql -U "$SQL_USER" -d "$2" -X -At -F $'\t' > "$3" <<'SQL'
 SELECT format('SELECT %L, count(*) FROM %I.%I', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename \gexec
 SQL
 }
 
+# Rôle des requêtes : superutilisateur `postgres` de l'ancien serveur ; rôle applicatif (créé par l'image, comme en
+# production) pour la cible.
+SQL_USER="postgres"
+
 sql() { # conteneur base requête...  (sortie brute, sans en-têtes)
   local c="$1" db="$2"
   shift 2
-  docker exec -i "$c" psql -U postgres -d "$db" -X -At -v ON_ERROR_STOP=1 "$@"
+  docker exec -i "$c" psql -U "$SQL_USER" -d "$db" -X -At -v ON_ERROR_STOP=1 "$@"
 }
 
 checks() { uv run --no-project --with requests python -I "$SELF_DIR/rehearse_checks.py" "$@"; }
@@ -216,7 +213,6 @@ info() { sed -n "s/^$1=//p" "$WORKDIR/old-info.txt" 2>/dev/null | head -n 1; }
 
 stage_new_target() { # version
   local v="$1"
-  local port=$((54000 + v)) name="lexrehearsal-pg$v"
   local dir="$WORKDIR/pg$v"
   REPORT="$WORKDIR/report-pg$v.md"
   rm -rf "$dir"
@@ -226,44 +222,53 @@ stage_new_target() { # version
   : > "$REPORT"
   r() { printf '%s\n' "$*" >> "$REPORT"; }
 
-  log "ÉTAPE NEW : restauration dans PostgreSQL $v puis deploy/update.sh"
-  docker rm -f "$name" >/dev/null 2>&1 || true
-  # PostgreSQL dans le réseau de l'hôte (--network host), comme un PostgreSQL installé sur l'hôte en production :
-  # les conteneurs le joignent via host.docker.internal (passerelle du pont Docker) en conservant leur adresse source,
-  # que pg_hba.conf peut donc filtrer (un port publié passerait par un NAT et masquerait la source). Il écoute sur
-  # localhost et sur l'adresse du pont, comme dans docs/DEPLOIEMENT.md. PGPORT : port propre à cette cible, pris en
-  # compte aussi par les `docker exec` (psql, pg_restore, pg_isready).
-  local bridge_gw
-  bridge_gw="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
-  [ -n "$bridge_gw" ] || die "adresse du pont Docker introuvable."
-  docker run -d --name "$name" --network host -e PGPORT="$port" -e POSTGRES_PASSWORD="$SUPERUSER_PW" "postgres:$v" \
-    -c "port=$port" -c "listen_addresses=localhost,$bridge_gw" >/dev/null
-  wait_pg "$name"
-  # pg_hba.conf de production (docs/DEPLOIEMENT.md) : le socket local (docker exec, restauration) puis UNE règle TCP,
-  # limitée au rôle applicatif, à sa base et au sous-réseau fixe du compose. Plus de « host all all all » de l'image.
-  docker exec -i "$name" sh -c 'cat > "$PGDATA/pg_hba.conf"' <<HBA
-local   all        all                                trust
-host    $APP_DB    $APP_ROLE    $DOCKER_SUBNET    scram-sha-256
-HBA
-  sql "$name" postgres -c 'SELECT pg_reload_conf()' >/dev/null
+  log "ÉTAPE NEW : restauration dans PostgreSQL $v (service db du compose) puis deploy/update.sh"
 
-  sql "$name" postgres <<SQL
-SET password_encryption = 'scram-sha-256';
-CREATE ROLE $APP_ROLE LOGIN PASSWORD '$APP_PW';
-CREATE DATABASE $APP_DB OWNER $APP_ROLE ENCODING 'UTF8' TEMPLATE template0;
-SQL
+  # --- Configuration de l'application (fichier d'environnement comme sur le serveur), lue aussi par le service db
+  cat > "$dir/lexpage.env" <<ENV
+DJANGO_SECRET_KEY=rehearsal-only-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz
+DJANGO_ALLOWED_HOSTS=localhost
+DJANGO_CSRF_TRUSTED_ORIGINS=https://localhost
+DJANGO_SECURE_PROXY_SSL_HEADER=true
+POSTGRES_DB=$APP_DB
+POSTGRES_USER=$APP_ROLE
+POSTGRES_PASSWORD=$APP_PW
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+REDIS_LOCATION=redis:6379
+RECAPTCHA_PUBLIC_KEY=rehearsal-public
+RECAPTCHA_PRIVATE_KEY=rehearsal-private
+GUNICORN_WORKERS=2
+ENV
+  chmod 600 "$dir/lexpage.env"
+  [ ! -f "$REPO/deploy/.env" ] || die "deploy/.env existe : le déplacer, il fausserait la répétition."
+
+  export LEXPAGE_ENV_FILE="$dir/lexpage.env" LEXPAGE_STATIC_DIR="$dir/static_pub" LEXPAGE_MEDIA_DIR="$dir/media_pub"
+  export LEXPAGE_BACKUP_DIR="$dir/backups" LEXPAGE_STATE_DIR="$dir/state" LEXPAGE_PORT="$SITE_PORT"
+  export LEXPAGE_PG_IMAGE="docker.io/library/postgres:$v" COMPOSE_PROJECT_NAME="lexrehearsal$v"
+  prod_compose() { (cd "$REPO/deploy" && LEXPAGE_IMAGE="lexpage:rehearsal-unused" docker compose -f compose.prod.yaml "$@"); }
+
+  # Service db de production sur un volume neuf : l'image crée la base et le rôle de lexpage.env (mot de passe en
+  # SCRAM), exactement comme au premier démarrage sur le serveur. Le rôle applicatif sert aussi aux requêtes.
+  prod_compose down -v --remove-orphans >/dev/null 2>&1 || true
+  prod_compose up -d --wait db
+  local name
+  name="$(prod_compose ps -q db)"
+  [ -n "$name" ] || die "conteneur du service db introuvable."
+  SQL_USER="$APP_ROLE"
 
   # Restauration. Le schéma public et le plpgsql du dump existent déjà dans la base cible (un dump de 9.6 contient
-  # CREATE SCHEMA public) et le COMMENT sur plpgsql échouerait sous --role : on les retire de la liste.
+  # CREATE SCHEMA public) : on les retire de la liste.
   docker cp "$OLD_DUMP" "$name:/tmp/old.dump"
   docker exec "$name" pg_restore --list /tmp/old.dump > "$dir/restore.list.full"
   grep -v -E ' SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' "$dir/restore.list.full" > "$dir/restore.list"
   docker cp "$dir/restore.list" "$name:/tmp/restore.list"
   local t0
   t0="$(now)"
-  docker exec "$name" pg_restore -U postgres -d "$APP_DB" --no-owner --no-acl --role="$APP_ROLE" \
+  docker exec "$name" pg_restore -U "$APP_ROLE" -d "$APP_DB" --no-owner --no-acl \
     --exit-on-error -L /tmp/restore.list /tmp/old.dump 2>&1 | tee "$LOGS/restore-pg$v.log"
   local restore_seconds=$(( $(now) - t0 ))
+  docker exec "$name" rm -f /tmp/old.dump /tmp/restore.list
   local foreign_owner
   foreign_owner="$(sql "$name" "$APP_DB" -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> '$APP_ROLE'")"
   [ "$foreign_owner" = "0" ] || die "des tables n'appartiennent pas à $APP_ROLE après la restauration."
@@ -297,29 +302,6 @@ SQL
   r "| Archive restaurée | $(grep -E 'Dumped (from|by)' "$dir/restore.list.full" | sed 's/^; //' | tr '\n' ';') |"
   r "| Docker | $(docker version --format '{{.Server.Version}}') ; $(docker compose version --short) |"
 
-  # --- Configuration de l'application (fichier d'environnement comme sur le serveur)
-  cat > "$dir/lexpage.env" <<ENV
-DJANGO_SECRET_KEY=rehearsal-only-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz
-DJANGO_ALLOWED_HOSTS=localhost
-DJANGO_CSRF_TRUSTED_ORIGINS=https://localhost
-DJANGO_SECURE_PROXY_SSL_HEADER=true
-POSTGRES_DB=$APP_DB
-POSTGRES_USER=$APP_ROLE
-POSTGRES_PASSWORD=$APP_PW
-POSTGRES_HOST=host.docker.internal
-POSTGRES_PORT=$port
-REDIS_LOCATION=redis:6379
-RECAPTCHA_PUBLIC_KEY=rehearsal-public
-RECAPTCHA_PRIVATE_KEY=rehearsal-private
-GUNICORN_WORKERS=2
-ENV
-  chmod 600 "$dir/lexpage.env"
-  [ ! -f "$REPO/deploy/.env" ] || die "deploy/.env existe : le déplacer, il fausserait la répétition."
-
-  export LEXPAGE_ENV_FILE="$dir/lexpage.env" LEXPAGE_STATIC_DIR="$dir/static_pub" LEXPAGE_MEDIA_DIR="$dir/media_pub"
-  export LEXPAGE_BACKUP_DIR="$dir/backups" LEXPAGE_STATE_DIR="$dir/state" LEXPAGE_PORT="$SITE_PORT"
-  export LEXPAGE_PG_IMAGE="postgres:$v" COMPOSE_PROJECT_NAME="lexrehearsal$v"
-
   # --- Vérifications du serveur cible : encodage, SCRAM, pg_hba
   local encoding scram hba_md5 password_encryption
   encoding="$(sql "$name" postgres -c "SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = '$APP_DB'")"
@@ -334,10 +316,10 @@ ENV
   r ""
   r "## Serveur cible (PostgreSQL $v)"
   r ""
+  r "- PostgreSQL : service \`db\` de \`deploy/compose.prod.yaml\` (image \`postgres:$v\`, volume \`pgdata\` neuf), base et rôle créés par l'image à partir de \`lexpage.env\`, comme en production"
   r "- Encodage de la base \`$APP_DB\` : **$encoding** ; \`password_encryption\` : **$password_encryption**"
   r "- Mot de passe du rôle \`$APP_ROLE\` : vérifié **SCRAM-SHA-256** (préfixe \`$scram\`) ; règles \`md5\` dans pg_hba : **$hba_md5**"
-  r "- PostgreSQL dans le réseau de l'hôte, \`listen_addresses = localhost,$bridge_gw\` (adresse du pont Docker) ; connexions TCP du rôle accessibles **uniquement** depuis le sous-réseau fixe du compose (\`$DOCKER_SUBNET\`), comme en production"
-  r "- Règles pg_hba appliquées (aucune règle \`host all all all\`) :"
+  r "- Règles pg_hba de l'image :"
   r ""
   r '```'
   r "$hba"
@@ -375,6 +357,8 @@ ENV
   t0="$(now)"
   "$REPO/deploy/update.sh" "${update_args[@]}" 2>&1 | tee "$LOGS/update-pg$v.log"
   local update_seconds=$(( $(now) - t0 ))
+  # update.sh peut recréer le conteneur db (image corrective plus récente) : identifiant relu.
+  name="$(prod_compose ps -q db)"
   local image
   image="$(cut -d' ' -f1 "$dir/state/.current-image")"
   compose_run() { (cd "$REPO/deploy" && LEXPAGE_IMAGE="$image" docker compose -f compose.prod.yaml run --rm -T --no-deps web "$@"); }
@@ -385,41 +369,29 @@ ENV
   docker exec -i "$name" pg_restore --list < "$backup" > "$dir/backup.list"
 
   r ""
-  r "## Déploiement par \`deploy/update.sh\` (image \`prod\`, migrate via \`host.docker.internal\`)"
+  r "## Déploiement par \`deploy/update.sh\` (image \`prod\`, service \`db\`)"
   r ""
   r "- Durée totale de \`update.sh\` (sauvegarde, build Docker sans cache local, migrate, démarrage, smoke test) : **${update_seconds} s**"
-  r "- Sauvegarde \`pg_dump\` faite par update.sh via le service \`pgtools\` du compose (image \`postgres:$v\`, réseau du compose : seul sous-réseau accepté par pg_hba) : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
+  r "- Sauvegarde \`pg_dump\` faite par update.sh dans le conteneur du service \`db\` : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
   r "- Versions de l'image prod : $(compose_run python -c 'import sys, django, psycopg, gunicorn; print("Python", sys.version.split()[0], "; Django", django.get_version(), "; psycopg", psycopg.__version__, "; gunicorn", gunicorn.__version__)')"
-  # Sous-réseau FIXE du réseau compose (pour pg_hba.conf et le pare-feu) : il doit être celui demandé.
-  local want_subnet="${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}" got_subnet
-  got_subnet="$(docker network inspect "${COMPOSE_PROJECT_NAME}_default" --format '{{(index .IPAM.Config 0).Subnet}}')"
-  [ "$got_subnet" = "$want_subnet" ] || die "sous-réseau du réseau compose : $got_subnet au lieu de $want_subnet."
-  r "- Réseau compose \`${COMPOSE_PROJECT_NAME}_default\` : sous-réseau fixe **$got_subnet** (celui à autoriser dans \`pg_hba.conf\`) ; volumes de l'hôte montés avec \`:z\` (sans effet hors SELinux)"
-
-  # Politique réseau de production, vérifiée dans les deux sens (le réseau compose existe maintenant) :
-  # le pont par défaut est refusé (c'est ce que ferait un `docker run` de sauvegarde mal conçu), le réseau compose accepté.
-  local net_compose="${COMPOSE_PROJECT_NAME}_default" bridge_refused wrong_password_refused
-  if docker run --rm --add-host host.docker.internal:host-gateway -e PGPASSWORD="$APP_PW" "postgres:$v" \
-      psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/hba-bridge-pg$v.log" 2>&1; then
-    die "connexion depuis le pont Docker par défaut (hors du sous-réseau $DOCKER_SUBNET) acceptée : pg_hba.conf n'est pas restrictif."
-  fi
-  bridge_refused="$(grep -o 'no pg_hba.conf entry[^"]*"[^"]*"' "$LOGS/hba-bridge-pg$v.log" | head -n 1)"
-  [ -n "$bridge_refused" ] || die "le refus depuis le pont par défaut n'a pas la forme attendue : $(cat "$LOGS/hba-bridge-pg$v.log")"
-  docker run --rm --network "$net_compose" --add-host host.docker.internal:host-gateway -e PGPASSWORD="$APP_PW" "postgres:$v" \
-    psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/hba-compose-pg$v.log" 2>&1 \
-    || { cat "$LOGS/hba-compose-pg$v.log"; die "connexion depuis le réseau compose refusée."; }
-  if docker run --rm --network "$net_compose" --add-host host.docker.internal:host-gateway -e PGPASSWORD=wrong-password "postgres:$v" \
-      psql -h host.docker.internal -p "$port" -U "$APP_ROLE" -d "$APP_DB" -Atc 'SELECT 1' > "$LOGS/auth-negative-pg$v.log" 2>&1; then
+  # Exposition et authentification de PostgreSQL : aucun port publié sur l'hôte ; par TCP, le bon mot de passe est
+  # accepté et un mauvais refusé (SCRAM, règle « host » de l'image).
+  [ -z "$(docker port "$name" 2>/dev/null)" ] || die "le service db publie un port sur l'hôte : $(docker port "$name")."
+  docker exec -e PGPASSWORD="$APP_PW" "$name" psql -h 127.0.0.1 -U "$APP_ROLE" -d "$APP_DB" -XAtc 'SELECT 1' \
+    > "$LOGS/auth-positive-pg$v.log" 2>&1 || { cat "$LOGS/auth-positive-pg$v.log"; die "connexion TCP avec le bon mot de passe refusée."; }
+  local wrong_password_refused
+  if docker exec -e PGPASSWORD=wrong-password "$name" psql -h 127.0.0.1 -U "$APP_ROLE" -d "$APP_DB" -XAtc 'SELECT 1' \
+      > "$LOGS/auth-negative-pg$v.log" 2>&1; then
     die "connexion avec un mauvais mot de passe acceptée !"
   fi
   wrong_password_refused="$(grep -o 'password authentication failed[^"]*' "$LOGS/auth-negative-pg$v.log" | head -n 1)"
   [ -n "$wrong_password_refused" ] || die "le refus d'un mauvais mot de passe n'a pas la forme attendue : $(cat "$LOGS/auth-negative-pg$v.log")"
-  r "- Connexion à PostgreSQL via \`host.docker.internal\` : depuis le réseau compose avec le bon mot de passe **acceptée** ; depuis le pont Docker par défaut (hors sous-réseau autorisé) **refusée** (\`$bridge_refused\`) ; depuis le réseau compose avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
+  r "- PostgreSQL : aucun port publié sur l'hôte ; connexion TCP avec le bon mot de passe **acceptée**, avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
 
-  # Diagnostic réseau (deploy/check.sh) : connexion de la sauvegarde et de l'application, sous-réseau, listen_addresses.
+  # Diagnostic (deploy/check.sh) : service db, base, exposition, Redis, connexion de l'application.
   "$REPO/deploy/check.sh" > "$LOGS/check-pg$v.log" 2>&1 || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh a signalé un échec."; }
-  grep -q "listen_addresses = localhost,$bridge_gw" "$LOGS/check-pg$v.log" || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh : listen_addresses inattendu."; }
-  r "- \`deploy/check.sh\` (connexion de la sauvegarde par pgtools, sous-réseau du compose, \`listen_addresses\`, connexion de l'application) : aucun échec"
+  grep -q "aucun port publié" "$LOGS/check-pg$v.log" || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh : contrôle d'exposition absent."; }
+  r "- \`deploy/check.sh\` (service db, encodage, SCRAM, port non publié, Redis, connexion de l'application) : aucun échec"
   r ""
   r "### Durée de chaque migration appliquée"
   r ""
@@ -553,7 +525,6 @@ if [ "$STAGE" = "new" ] || [ "$STAGE" = "all" ]; then
     # Libère les ports et la mémoire avant la version suivante.
     if [ "$KEEP" != 1 ]; then
       (cd "$REPO/deploy" && LEXPAGE_IMAGE="lexpage:cleanup" docker compose -f compose.prod.yaml down -v --remove-orphans >/dev/null 2>&1) || true
-      docker rm -f "lexrehearsal-pg$v" >/dev/null 2>&1 || true
     fi
   done
 fi

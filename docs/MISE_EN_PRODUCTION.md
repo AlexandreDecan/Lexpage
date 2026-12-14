@@ -2,7 +2,7 @@
 
 Checklist exécutable pour passer de l'ancien site (Python 3.6, Django 2.0, gunicorn 19, `django-redis-cache`,
 `settings_prod.py` local, PostgreSQL 9.6 selon le mainteneur) à la nouvelle pile (Python 3.14, Django 5.2, image Docker
-construite sur le serveur, PostgreSQL 19 sur l'hôte). Procédure courante de mise à jour : [DEPLOIEMENT.md](DEPLOIEMENT.md).
+construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`). Procédure courante de mise à jour : [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
 > Placeholders : `serveur.example.org`, `www.example.org`, `/srv/lexpage`, `deploy` (utilisateur), `lexpage` (rôle et
 > base). Aucune valeur réelle, aucun secret et aucun dump ne doit entrer dans le dépôt.
@@ -19,19 +19,17 @@ construite sur le serveur, PostgreSQL 19 sur l'hôte). Procédure courante de mi
   inventoriés et sauvegardés avant la réinstallation (voir la section 1.4).
 - **Nouvelle distribution : probablement CentOS Stream ou Fedora Server** (famille RHEL, `dnf`, SELinux en mode
   *enforcing*, `firewalld`). Toutes les commandes d'installation de ce runbook sont écrites pour cette famille.
-  *Debian et Ubuntu restent possibles* : les étapes sont les mêmes avec `apt`, le dépôt apt de PGDG pour PostgreSQL 19,
-  `ufw` ou `nftables` à la place de `firewalld`, et sans les contraintes SELinux.
+  *Debian et Ubuntu restent possibles* : les étapes sont les mêmes avec `apt`, `ufw` ou `nftables` à la place de
+  `firewalld`, et sans les contraintes SELinux.
 - **Déploiement manuel** : pas de GitHub Actions de déploiement, pas de secrets GitHub, pas d'*environment*. On clone le
   dépôt sur le serveur, on se place sur le tag et on lance `deploy/update.sh`.
 - **Premier tag de production : `v4.4.0`**, créé par le mainteneur **après** la fusion de `update/modernisation` dans
   `master` (aucun workflow ne réagit aux tags).
-- **PostgreSQL cible : 19** (sortie le 2026-11-19), installé sur l'hôte, hors Docker, depuis le **dépôt officiel PGDG**
-  (section 3.5). Django 5.2 n'a été validé sur PostgreSQL 19 que par la répétition de ce dépôt (`rehearse-migration.yml`)
-  et l'entrée non bloquante de `ci.yml`.
+- **PostgreSQL cible : 19** (sortie le 2026-11-19), **dans un conteneur** : service `db` de `deploy/compose.prod.yaml`,
+  image `postgres:19`, **la même qu'en développement (`compose.yaml`) et qu'en CI** (entrée de référence de `ci.yml`,
+  job Selenium, répétition `rehearse-migration.yml`). Rien à installer sur l'hôte, aucun port publié.
 - **Nouvelle `DJANGO_SECRET_KEY`**, **nouvelles clés reCAPTCHA v2** : voir la section 1.3. Conséquence : tout le monde
   doit se reconnecter une fois (section 6).
-- **Sous-réseau Docker fixe** (`172.30.249.0/24`, variable `LEXPAGE_DOCKER_SUBNET`) : `pg_hba.conf` et le pare-feu ciblent
-  précisément ce réseau.
 
 ### PostgreSQL 19 : points tirés des notes de version
 
@@ -39,9 +37,9 @@ Source : [notes de version de PostgreSQL 19](https://www.postgresql.org/docs/19/
 
 | Changement dans PostgreSQL 19 | Impact sur Lexpage | Action |
 | --- | --- | --- |
-| L'authentification par mot de passe **`md5` fonctionne encore mais émet un avertissement** (dépréciée depuis PostgreSQL 18). | Aucun : ce runbook n'utilise que `scram-sha-256` (rôle et `pg_hba.conf`), ce que la répétition vérifie (aucune règle `md5`, mot de passe stocké en SCRAM). | Ne jamais créer de règle `md5`. |
+| L'authentification par mot de passe **`md5` fonctionne encore mais émet un avertissement** (dépréciée depuis PostgreSQL 18). | Aucun : l'image `postgres:19` stocke les mots de passe en SCRAM et sa règle `pg_hba.conf` est `scram-sha-256`, ce que la répétition vérifie (`deploy/check.sh` contrôle aussi le stockage SCRAM). | Ne jamais ajouter de règle `md5`. |
 | **`standard_conforming_strings` est désormais toujours `on`.** Un dump fait avec un `pg_dump` antérieur à 19 alors que ce réglage était `off` **ne se charge pas** dans PostgreSQL 19. | **Risque réel pour la restauration** du dump de l'ancien serveur. | **Vérifier sur l'ancien serveur** : `SHOW standard_conforming_strings;` doit valoir `on` (défaut depuis PostgreSQL 9.1 ; la répétition utilise 9.6 avec ce défaut). Sinon, refaire le dump avec les outils 19 (section 2). Vérification en 1.2, test de restauration en 2. |
-| L'encodage **`MULE_INTERNAL` est supprimé.** | Sans objet si la base est en UTF8, ce qui est exigé. | Vérifier `SHOW server_encoding;` sur l'ancien serveur (1.2) et créer la nouvelle base en `UTF8` (3.5). |
+| L'encodage **`MULE_INTERNAL` est supprimé.** | Sans objet si la base est en UTF8, ce qui est exigé. | Vérifier `SHOW server_encoding;` sur l'ancien serveur (1.2) ; l'image crée la nouvelle base en `UTF8`. |
 | La recherche plein texte utilise le **fournisseur de locale de la base**. | **Sans objet** : le code de Lexpage n'utilise ni `tsvector`, ni `SearchVector`, ni `django.contrib.postgres` (vérifié par `grep` dans `app/`) ; la recherche du site est faite par des filtres Django classiques (`commons/search.py`). | Aucune. |
 | Suppression de l'authentification **RADIUS** ; **JIT désactivé par défaut**. | Aucun (ni l'un ni l'autre n'est utilisé). | Aucune. |
 
@@ -69,7 +67,7 @@ scripts/rehearse_migration.sh --dump /chemin/vers/prod.dump --targets "19"
 
 Le dump (`*.dump`, `*.sql`, `*.sql.gz` sont dans `.gitignore`) ne doit jamais être commité. Le script restaure le dump dans
 PostgreSQL 19, lance `deploy/update.sh` (sauvegarde, build de l'image `prod`, migrations, démarrage, smoke test),
-compare les comptages de lignes avant et après, vérifie l'encodage, SCRAM et le sous-réseau fixe du réseau compose, et
+compare les comptages de lignes avant et après, vérifie l'encodage, SCRAM et l'absence de port publié, et
 écrit `artifacts/rehearsal/report-pg19.md` avec la **durée réelle de chaque migration**. Relever ces durées pour
 dimensionner la fenêtre. Sans mot de passe connu, fournir `--login-user` et `--login-password` pour tester la connexion
 (sinon seules les pages publiques le sont). Cette répétition ne dit rien de la distribution cible, du pare-feu, de
@@ -103,7 +101,7 @@ Sur l'**ancien** serveur :
 | `SECRET_KEY` | `DJANGO_SECRET_KEY` | **Nouvelle clé**, générée pour la nouvelle installation (ci-dessous). Ne pas réutiliser l'ancienne. |
 | `ALLOWED_HOSTS` | `DJANGO_ALLOWED_HOSTS` | Séparés par des virgules ; le premier sert aussi de `SITE_DOMAIN` et au smoke test. |
 | *(nouveau)* | `DJANGO_CSRF_TRUSTED_ORIGINS` | Obligatoire : origines avec schéma, p. ex. `https://www.example.org`. |
-| `DATABASES` (`NAME`, `USER`, `PASSWORD`) | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `POSTGRES_HOST=host.docker.internal`, `POSTGRES_PORT=5432`. Nouveau mot de passe, stocké en SCRAM. |
+| `DATABASES` (`NAME`, `USER`, `PASSWORD`) | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `POSTGRES_HOST=db`, `POSTGRES_PORT=5432`. Nouveau mot de passe, stocké en SCRAM. Le service `db` crée la base et le rôle avec ces valeurs à son premier démarrage (section 4.1). |
 | `CACHES` (`django-redis-cache`) | `REDIS_LOCATION=redis:6379` | Redis est fourni par le compose, neuf : rien à migrer. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | idem | Reprendre la configuration SMTP à l'identique (et la tester, section 5). Port 587 : `EMAIL_USE_TLS=true` ; port 465 : `EMAIL_USE_SSL=true` (jamais les deux). |
 | `ADMINS` / `MANAGERS` | `DJANGO_ADMINS` | Format `Nom <adresse>,...` : destinataires des erreurs 500. |
@@ -123,7 +121,7 @@ réinstallation :
 cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 deploy/lexpage.env   # puis remplacer les « CHANGE_ME »
 ```
 
-Les réglages du serveur (chemins, port, sous-réseau Docker) vont dans `deploy/.env`, modèle `deploy/env.example`.
+Les réglages du serveur (chemins, port) vont dans `deploy/.env`, modèle `deploy/env.example`.
 
 #### Méthode pour relire l'ancien `settings_prod.py`
 
@@ -139,7 +137,8 @@ Le mainteneur fait lui-même la correspondance. Méthode suggérée, sur une **c
 2. Pour chaque réglage, le classer : **à reporter** dans `lexpage.env` (selon la table), **remplacé** (`SECRET_KEY`,
    reCAPTCHA : nouvelles valeurs), ou **abandonné** (réglage désormais fixé par `settings_production`).
 3. À vérifier en particulier :
-   - **base** : nom, rôle, hôte et port ; le mot de passe est **nouveau** (rôle recréé en SCRAM, section 3.5) ;
+   - **base** : nom et rôle ; hôte et port deviennent `db` et `5432` ; le mot de passe est **nouveau** (rôle créé en SCRAM
+     par le service `db`, section 4.1) ;
    - **e-mail / SMTP** : hôte, port, utilisateur, mot de passe, `EMAIL_USE_TLS` ou `EMAIL_USE_SSL`, adresses d'expédition
      (`SERVER_EMAIL`, `DEFAULT_FROM_EMAIL`) ; le SMTP est utilisé par l'inscription, la réinitialisation de mot de
      passe, `send_by_mail` et les rapports d'erreur ;
@@ -208,7 +207,7 @@ données** (base et fichiers) avec les autres sauvegardes de cette section, sans
 
 **Sans snapshot, c'est le seul filet de sécurité.** Il s'agit de dérouler ce runbook (sections 3 à 5) **de bout en bout**
 sur une machine jetable, avec le **dump réel**, avant de toucher au serveur. Tout problème découvert ici (paquet
-introuvable, `pg_hba.conf`, pare-feu, SELinux, droits des répertoires, durée des migrations) est corrigé gratuitement ;
+introuvable, pare-feu, SELinux, droits des répertoires, durée des migrations) est corrigé gratuitement ;
 sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans retour possible.
 
 - **Machine** : la **même distribution et la même version** que celle prévue pour le serveur (CentOS Stream ou Fedora
@@ -227,9 +226,8 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
   la liste de la section 5 (par `curl` ou par un navigateur sur la VM / via un tunnel SSH). Vérifier en plus :
   - [ ] `getenforce` renvoie `Enforcing`, et `ausearch -m avc -ts recent` ne montre **aucun refus inattendu** après le
         premier déploiement, l'envoi d'un avatar et une lecture de statiques par nginx (voir la section 3.6) ;
-  - [ ] le conteneur `web` **et la sauvegarde** (service `pgtools`) joignent PostgreSQL (`pg_hba.conf` limité à
-        `172.30.249.0/24`, pare-feu, `listen_addresses`) : `deploy/check.sh` sans `[ÉCHEC]`, y compris **après un
-        redémarrage de la VM** (PostgreSQL démarre après Docker) ;
+  - [ ] `deploy/check.sh` sans `[ÉCHEC]` (service `db`, base, port non publié, Redis, connexion de l'application), y
+        compris **après un redémarrage de la VM** (les conteneurs redémarrent seuls, données intactes) ;
   - [ ] les statiques et les avatars sont servis par nginx, l'envoi d'un avatar fonctionne, **et des avatars `.jpg`, `.gif`
         et `.png` (envoyés sous le nom `<utilisateur>.upload`) s'affichent** : le bloc nginx des avatars sert tout en
         `image/png` (`default_type`), les navigateurs reconnaissant le vrai format d'après le contenu ;
@@ -336,7 +334,6 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    firewall-cmd --permanent --add-service=ssh --add-service=http --add-service=https
    firewall-cmd --reload && firewall-cmd --list-all
    ```
-   L'accès de Docker à PostgreSQL est traité au point 5 (après l'installation de Docker et de PostgreSQL).
    **Docker et firewalld interagissent** : Docker écrit ses propres règles `iptables`/`nftables` (et, sur les versions
    récentes avec firewalld, crée une zone `docker`). Les ports publiés par Docker (`127.0.0.1:8000` ici : local
    seulement) ne passent pas par `firewall-cmd --add-port`. Après toute modification du pare-feu, **redémarrer
@@ -367,73 +364,11 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    useradd -m deploy && usermod -aG docker deploy
    install -d -m 700 -o deploy -g deploy /home/deploy/.ssh      # puis y copier la clé publique dans authorized_keys
    ```
-5. **PostgreSQL 19 depuis le dépôt officiel PGDG.** Les paquets de la distribution ne proposent en général pas encore
-   PostgreSQL 19. **À vérifier sur la page <https://www.postgresql.org/download/linux/redhat/>** (noms de paquets, URL du
-   dépôt, version de la distribution) avant d'exécuter :
-   ```sh
-   # CentOS Stream / RHEL (rpm -E %rhel donne la version majeure) :
-   dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-$(rpm -E %rhel)-x86_64/pgdg-redhat-repo-latest.noarch.rpm
-   dnf -qy module disable postgresql          # CentOS/RHEL : désactive le module PostgreSQL de la distribution
-   # Fedora Server :
-   #   dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/F-$(rpm -E %fedora)-x86_64/pgdg-fedora-repo-latest.noarch.rpm
-   dnf install -y postgresql19-server
-   # initdb en UTF8, mots de passe SCRAM, socket local en « peer » :
-   PGSETUP_INITDB_OPTIONS="--encoding=UTF8 --auth-host=scram-sha-256 --auth-local=peer" /usr/pgsql-19/bin/postgresql-19-setup initdb
-   systemctl enable --now postgresql-19
-   ```
-   Le service s'appelle `postgresql-19`, les données sont dans **`/var/lib/pgsql/19/data/`** (`postgresql.conf`,
-   `pg_hba.conf`) et les binaires dans `/usr/pgsql-19/bin/` (utiliser ce chemin pour `psql`, `pg_restore`). Ensuite, la
-   configuration de [DEPLOIEMENT.md](DEPLOIEMENT.md#postgresql-sur-lhôte-joint-depuis-docker) :
-   - `postgresql.conf` : `listen_addresses = 'localhost,172.17.0.1'` (adresse du pont Docker par défaut, vers laquelle
-     `host.docker.internal` pointe) ; `password_encryption = 'scram-sha-256'` ; PostgreSQL doit démarrer **après
-     Docker** (cette adresse n'existe qu'une fois Docker démarré) :
-     ```sh
-     systemctl edit postgresql-19        # puis saisir :  [Unit]  /  After=docker.service
-     ```
-   - `pg_hba.conf` : une règle `scram-sha-256` limitée au **sous-réseau fixe** du réseau compose, sans règle `md5` :
-     ```
-     host  lexpage  lexpage  172.30.249.0/24  scram-sha-256
-     ```
-     (si `LEXPAGE_DOCKER_SUBNET` est modifié dans `deploy/.env`, utiliser la même valeur) ;
-   - **`firewalld`** : autoriser ce sous-réseau, et lui seul, à joindre le port 5432 de l'hôte. Le trafic d'un
-     conteneur vers l'hôte arrive par l'interface du pont du réseau compose (`br-<identifiant>`), classée par Docker
-     dans une zone propre. Deux solutions :
-     ```sh
-     # (a) règle riche limitée au sous-réseau, dans la zone de l'interface du pont :
-     zone=$(firewall-cmd --get-zone-of-interface=br-<identifiant>)     # identifiant : docker network inspect lexpage_default -f '{{.Id}}'
-     firewall-cmd --permanent --zone="$zone" --add-rich-rule='rule family="ipv4" source address="172.30.249.0/24" port port="5432" protocol="tcp" accept'
-     # (b) à défaut, classer l'interface du pont dans la zone « trusted » (tout le trafic du pont vers l'hôte est alors accepté) :
-     firewall-cmd --permanent --zone=trusted --add-interface=br-<identifiant>
-     firewall-cmd --reload
-     ```
-     Le nom `br-<identifiant>` dépend du réseau créé par `docker compose` : il n'existe qu'une fois ce réseau créé, et
-     change s'il est recréé. **La sauvegarde de `deploy/update.sh` passe aussi par ce réseau** (service `pgtools`) : sans
-     règle de pare-feu valide pour lui, elle échouerait et `update.sh` s'arrêterait avant toute modification. Il faut donc
-     créer le réseau du compose **avant** le premier déploiement, puis y appliquer la règle :
-     ```sh
-     cd /srv/lexpage/repo/deploy && LEXPAGE_IMAGE=lexpage:unused docker compose -f compose.prod.yaml run --rm -T --no-deps pgtools true
-     docker network inspect lexpage_default -f '{{.Id}}'          # les 12 premiers caractères donnent br-<identifiant>
-     ```
-     (le réseau persiste ensuite ; `docker compose down` le supprimerait : refaire alors cette étape). **Test de
-     l'accès, avant le premier déploiement** (une fois la règle posée), avec le conteneur d'outils du compose :
-     ```sh
-     cd /srv/lexpage/repo/deploy && LEXPAGE_IMAGE=lexpage:unused docker compose -f compose.prod.yaml run --rm -T --no-deps \
-       pgtools pg_isready -h host.docker.internal -p 5432
-     ```
-     (« accepting connections » : PostgreSQL est joignable par le réseau du compose ; l'authentification et `pg_hba.conf`
-     sont ensuite contrôlés par `deploy/update.sh --dry-run` puis par la sauvegarde elle-même.)
-     **À valider sur le serveur réel (et sur la VM de la section 1.5)** : le comportement de firewalld avec Docker varie
-     selon les versions ; si la connexion échoue, regarder `firewall-cmd --list-all-zones` et `journalctl -u firewalld`.
-   - rôle et base en UTF8 :
-     ```sh
-     sudo -u postgres /usr/pgsql-19/bin/psql
-     ```
-     ```sql
-     CREATE ROLE lexpage LOGIN PASSWORD '<mot de passe>';
-     CREATE DATABASE lexpage OWNER lexpage ENCODING 'UTF8' TEMPLATE template0;
-     ```
-   - contrôle : `SHOW server_version;`, `SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname='lexpage';`,
-     `SELECT left(rolpassword, 14) FROM pg_authid WHERE rolname='lexpage';` (doit afficher `SCRAM-SHA-256$`).
+5. **PostgreSQL : rien à installer sur l'hôte.** Il tourne dans le service `db` de `compose.prod.yaml` (image
+   `postgres:19`, volume Docker `lexpage_pgdata`, aucun port publié), créé à la section 4.1 avec la base et le rôle de
+   `lexpage.env`. Ne **pas** installer PostgreSQL sur l'hôte pour Lexpage : il n'en a pas besoin (`pg_dump`,
+   `pg_restore` et `psql` s'exécutent dans le conteneur). Rien à ouvrir dans `firewalld` pour lui. Détails :
+   [DEPLOIEMENT.md](DEPLOIEMENT.md#postgresql--le-service-db).
 6. **SELinux (*enforcing* par défaut) et reverse proxy.** Trois points, **à valider sur le serveur réel** (et sur la VM
    de la section 1.5), car ils ne sont pas testables par la CI :
    1. **Montages de l'hôte dans les conteneurs** : `compose.prod.yaml` monte `static_pub`, `static_pub/images/avatars` et
@@ -492,37 +427,38 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
 
 ## 4. Restauration et premier déploiement
 
-1. **Restaurer le dump** dans PostgreSQL 19 (le rôle propriétaire est `lexpage`, `--no-owner --role` y rattache les objets).
-   Le schéma `public` et le `plpgsql` du dump existent déjà dans la base cible (le dump d'un PostgreSQL 9.6 contient
-   `CREATE SCHEMA public`) et le commentaire de `plpgsql` échouerait sous `--role` : on les exclut de la restauration.
+1. **Créer la base et restaurer le dump** dans le service `db`. Au premier démarrage, sur un volume neuf, l'image crée
+   la base et le rôle de `lexpage.env` (UTF8, mot de passe en SCRAM). Le dump est restauré avec ce rôle, propriétaire
+   de tous les objets (`--no-owner`). Le schéma `public` et le `plpgsql` du dump existent déjà dans la base cible (le
+   dump d'un PostgreSQL 9.6 contient `CREATE SCHEMA public`) : on les exclut de la restauration.
    ```sh
-   install -d -o postgres -g postgres -m 700 /var/tmp/restore     # y copier lexpage.dump (propriétaire postgres)
-   cd /var/tmp/restore
-   PGBIN=/usr/pgsql-19/bin
-   $PGBIN/pg_restore --list lexpage.dump | grep -v -E ' SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql' > restore.list
-   sudo -u postgres $PGBIN/pg_restore -d lexpage --no-owner --no-acl --role=lexpage --exit-on-error -L restore.list lexpage.dump
+   cd /srv/lexpage/repo/deploy
+   export LEXPAGE_IMAGE=lexpage:aucune      # exigée par compose pour tout le fichier ; aucune image construite encore
+   docker compose -f compose.prod.yaml up -d --wait db
+   docker compose -f compose.prod.yaml cp /chemin/vers/lexpage.dump db:/tmp/lexpage.dump
+   docker compose -f compose.prod.yaml exec -T db sh -c '
+     pg_restore --list /tmp/lexpage.dump | grep -v -E " SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql" > /tmp/restore.list &&
+     pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exit-on-error -L /tmp/restore.list /tmp/lexpage.dump'
+   docker compose -f compose.prod.yaml exec -T db rm -f /tmp/lexpage.dump /tmp/restore.list
    ```
-   (`pg_restore` doit être de PostgreSQL 19 : les index sont reconstruits avec les règles de tri de la nouvelle
-   distribution, ce qui évite tout souci de collation.) Contrôle : comparer quelques `SELECT count(*)` (utilisateurs,
-   billets, messages du board) avec l'ancien serveur. La répétition a vérifié l'absence de perte pour toutes les tables.
-   Supprimer `/var/tmp/restore` ensuite.
+   (`pg_restore` est celui de PostgreSQL 19, dans le conteneur : les index sont reconstruits avec les règles de tri de
+   l'image, ce qui évite tout souci de collation.) Contrôle : comparer quelques `SELECT count(*)` (utilisateurs, billets,
+   messages du board) avec l'ancien serveur, dans la console SQL (`docker compose -f compose.prod.yaml exec db sh -c
+   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`). La répétition a vérifié l'absence de perte pour toutes les tables.
+   Supprimer ensuite la copie du dump de l'hôte si elle n'est plus utile (les sauvegardes finales restent hors serveur).
 2. **Restaurer les fichiers** : avatars dans `static_pub/images/avatars/` (`tar xzf static_avatars.tgz --strip-components=3`
    adapté au chemin de l'archive, puis `chown -R 10001:10001 static_pub/images/avatars`), et `media_pub` si besoin.
    Les avatars déjà enregistrés par adresse `http://` seront réécrits en `https://` après le premier déploiement (étape 3 ci-dessous, commande `https_avatars`).
 3. **Premier déploiement**, depuis le clone :
    ```sh
    cd /srv/lexpage/repo
-   deploy/check.sh                # accès réseau à PostgreSQL : sauvegarde, sous-réseau, listen_addresses, ordre de démarrage
    deploy/update.sh --dry-run     # vérifications sans rien modifier
-   deploy/update.sh               # sauvegarde, build, migrate, démarrage, smoke test
+   deploy/update.sh               # sauvegarde (de la base restaurée), build, migrate, démarrage, smoke test
+   deploy/check.sh                # service db, base (UTF8, SCRAM), port non publié, Redis, connexion de l'application
    ```
-   **`deploy/check.sh` d'abord** : il teste en une fois la connexion de la sauvegarde (service `pgtools`, par le réseau du
-   compose), le sous-réseau du compose, `listen_addresses`, et l'ordre de démarrage PostgreSQL après Docker (le test de
-   l'application, lui, est ignoré tant qu'aucune image n'est construite : le relancer après le premier `update.sh`).
-   À relancer à chaque fois que la sauvegarde ou `update.sh` échoue, et après tout redémarrage du serveur. Chaque ligne
-   `[ÉCHEC]` indique la cause probable (`pg_hba.conf`, pare-feu, `listen_addresses`, mot de passe).
-   Pas besoin de vider Redis : il est neuf. Le script affiche la durée de chaque migration. Vérifier ensuite
-   `docker network inspect lexpage_default` : le sous-réseau doit être `172.30.249.0/24`.
+   `deploy/check.sh` est à relancer chaque fois que la sauvegarde ou `update.sh` échoue, et après tout redémarrage du
+   serveur ; chaque ligne `[ÉCHEC]` indique la cause probable. Pas besoin de vider Redis : il est neuf. Le script affiche
+   la durée de chaque migration.
    - **Avatars enregistrés en `http://`** : avant le passage à HTTPS, un avatar envoyé depuis le disque était enregistré
      avec une adresse `http://<domaine du site>/static/images/avatars/...`, ce que les navigateurs bloquent désormais
      (contenu mixte). **Une fois, après le premier déploiement**, les réécrire en `https://` (la commande est idempotente
@@ -609,8 +545,8 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
 - [ ] **Console JS sans erreur** sur les pages principales (outils de développement) ;
 - [ ] En-têtes : `X-Content-Type-Options: nosniff`, cookies `Secure`, `curl -sI https://<site>/static/css/style.<hash>.css`
       (cache longue durée) ; les statiques ont un nom haché ;
-- [ ] `deploy/check.sh` sans `[ÉCHEC]` (connexion de la sauvegarde et de l'application, `listen_addresses`, ordre de
-      démarrage), **après un redémarrage complet du serveur** aussi ;
+- [ ] `deploy/check.sh` sans `[ÉCHEC]` (service `db`, base, port non publié, Redis, connexion de l'application),
+      **après un redémarrage complet du serveur** aussi ;
 - [ ] `docker compose -f deploy/compose.prod.yaml ps` (tout `healthy`), journaux sans erreur 500 ;
 - [ ] **SELinux** : `ausearch -m avc -ts today` sans refus inattendu ; **firewalld** : `firewall-cmd --list-all` ne
       montre ni 5432 ni 8000 ouverts publiquement.
@@ -644,7 +580,7 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 | --- | --- | --- |
 | **Avant la réinstallation** (sections 1 et 2) | Rien à défaire : retirer la page de maintenance et rallumer l'ancienne application. **C'est la dernière possibilité de revenir à l'ancien site.** | 5 min |
 | **Réinstallation commencée ou terminée, avant la restauration** | Pas de retour. Poursuivre l'installation de la pile (section 3), qui a été répétée sur la VM. Si la distribution elle-même pose problème, la réinstaller (autre version ou autre distribution de la famille) en repartant de la section 3. | 1 à 4 h |
-| **Restauration ou premier déploiement en échec** (migrations, démarrage, smoke test) | Pas d'image précédente. Lire les journaux, corriger, relancer `deploy/update.sh`. Si la base est partiellement migrée : supprimer et recréer la base `lexpage`, puis refaire la restauration du dump (section 4.1). | 15 à 60 min |
+| **Restauration ou premier déploiement en échec** (migrations, démarrage, smoke test) | Pas d'image précédente. Lire les journaux, corriger, relancer `deploy/update.sh`. Si la base est partiellement migrée : repartir d'un volume neuf (`docker compose -f compose.prod.yaml down`, **sans** `-v`, puis `docker volume rm lexpage_pgdata`) et refaire la restauration du dump (section 4.1). | 15 à 60 min |
 | **Défaut découvert après la mise en ligne** | Défaut mineur : correctif et nouveau tag (`deploy/update.sh`). Défaut bloquant : si les données sont saines, corriger et redéployer un tag corrigé (`deploy/update.sh --rollback` n'est utile qu'à partir de la seconde version déployée, et ne défait pas les migrations) ; si les données sont corrompues, restaurer le dump d'avant migration (`backups/` du serveur, ou le dump final hors serveur) et redéployer le tag corrigé. | 30 à 90 min |
 
 **Critères de décision** (à valider avant la fenêtre) :
@@ -682,22 +618,19 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 
 `rehearse-migration.yml` (ou `scripts/rehearse_migration.sh`) : ancien schéma de `master` (Python 3.6, Django 2.0) sur
 PostgreSQL 9.6 avec plusieurs milliers d'utilisateurs, billets, sujets et messages de board, conversations, messages de
-minichat, notifications et slogans (`generate_fake_data`) ; `pg_dump -Fc` 9.6 ; `pg_restore` dans PostgreSQL 19 et 17 ;
-`deploy/update.sh` (sauvegarde par le service `pgtools` du compose, build, `migrate` via `host.docker.internal`,
-démarrage, smoke test) ; **PostgreSQL configuré comme en production** (dans le réseau de l'hôte, `listen_addresses`
-sur localhost et l'adresse du pont Docker, `pg_hba.conf` n'acceptant le rôle applicatif que depuis le sous-réseau fixe du
-compose : une connexion depuis le pont par défaut est refusée, ce qui détecte toute sauvegarde ou commande lancée hors
-du réseau du compose) ; `deploy/backup.sh` lancé seul (sans `LEXPAGE_IMAGE`, comme le timer) ; `deploy/check.sh` ;
+minichat, notifications et slogans (`generate_fake_data`) ; `pg_dump -Fc` 9.6 ; **service `db` de `compose.prod.yaml`**
+démarré sur un volume neuf (base et rôle créés par l'image à partir de `lexpage.env`, comme en production) ;
+`pg_restore` dans PostgreSQL 19 ; `deploy/update.sh` (démarrage de `db` et Redis, sauvegarde dans le conteneur `db`,
+build, `migrate`, démarrage, smoke test) ; port de PostgreSQL non publié, mot de passe correct accepté et mauvais
+refusé (SCRAM) ; `deploy/backup.sh` lancé seul (sans `LEXPAGE_IMAGE`, comme le timer) ; `deploy/check.sh` ;
 `manage.py https_avatars` (dry-run, réécriture, idempotence, avatars externes intacts) ; `deploy/prune-static.sh`
-(dry-run, suppression, `images/avatars/` intact) ; sous-réseau fixe du réseau compose ; comptages avant et après ;
-encodage UTF8 ; SCRAM ; `migrate --check`,
+(dry-run, suppression, `images/avatars/` intact) ; comptages avant et après ; encodage UTF8 ; SCRAM ; `migrate --check`,
 `makemigrations --check` (réglages de build **et** `settings_production`, zéro différence), `check --deploy` ; second
 passage idempotent ; smoke test HTTP complet (pages, RSS, API, statique haché, avatar, connexion, déconnexion POST).
-Rapports : artefacts `rapport-repetition-pg19` et `rapport-repetition-pg17` du workflow.
+Rapport : artefact `rapport-repetition-pg19` du workflow.
 
-**Non vérifié par la CI** : l'ordre de démarrage PostgreSQL après Docker (systemd) et les règles de pare-feu (la
-répétition ne les simule que par `pg_hba.conf`), l'affichage réel des avatars `.upload` par nginx (type MIME), les
-e-mails d'erreur 500 envoyés par SMTP (testés seulement avec le backend de test), vos vraies données (d'où les répétitions de 1.1 et 1.5), la distribution cible (`dnf`, PGDG,
+**Non vérifié par la CI** : les règles de pare-feu, l'affichage réel des avatars `.upload` par nginx (type MIME), les
+e-mails d'erreur 500 envoyés par SMTP (testés seulement avec le backend de test), vos vraies données (d'où les répétitions de 1.1 et 1.5), la distribution cible (`dnf`,
 Docker CE), **`firewalld` et SELinux** (le runner de CI n'est ni sous SELinux ni sous firewalld : l'option `:z` y est
 sans effet), le reverse proxy et TLS, les e-mails sortants, reCAPTCHA, `noembed.com`, les vues qui exigent des données
 réelles spécifiques, les 4 thèmes visuellement, et les durées sur le matériel réel.

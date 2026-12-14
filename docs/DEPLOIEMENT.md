@@ -5,7 +5,8 @@ GitHub. À chaque version, le mainteneur se connecte au serveur, met à jour un 
 et lance **un seul script**, `deploy/update.sh`. Ce script sauvegarde la base, construit l'image `prod` du `Dockerfile`
 en local (les assets frontend, `collectstatic` et `DJANGO_SETTINGS_MODULE=settings_production` sont intégrés à
 l'image : le serveur n'a besoin ni de Node ni de Python), applique les migrations, démarre les conteneurs et vérifie
-que le site répond. Voir aussi le runbook de la première mise en production :
+que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
+(`postgres:19`). Voir aussi le runbook de la première mise en production :
 [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
 
 > Tous les noms d'hôte, chemins et valeurs ci-dessous sont des **placeholders**. Les vraies valeurs vont dans les
@@ -15,14 +16,15 @@ que le site répond. Voir aussi le runbook de la première mise en production :
 
 ```
 serveur
-├── nginx (HTTPS, statiques)  ──►  127.0.0.1:8000  ──►  conteneur « web » (gunicorn)  ──►  PostgreSQL (hôte)
+├── nginx (HTTPS, statiques)  ──►  127.0.0.1:8000  ──►  conteneur « web » (gunicorn)  ──►  conteneur « db » (PostgreSQL 19)
 │                                                         └──►  conteneur « redis »
+├── volume Docker lexpage_pgdata  (données de PostgreSQL)
 └── /srv/lexpage/repo  (clone Git)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
-s'arrête), `web` (gunicorn, port local 8000), `redis:7` et `pgtools` (outils `pg_dump`/`pg_restore`/`psql`, profil `tools`,
-lancé à la demande par `backup.sh` et `check.sh`, jamais par `up`). **PostgreSQL n'est pas dans Docker** : il tourne sur l'hôte.
+s'arrête), `web` (gunicorn, port local 8000), `db` (`postgres:19`, données dans le volume `pgdata`, **aucun port publié**
+sur l'hôte) et `redis:7`.
 
 ## Prérequis serveur
 
@@ -30,67 +32,78 @@ lancé à la demande par `backup.sh` et `check.sh`, jamais par `up`). **PostgreS
   `git`. Sur CentOS Stream / Fedora Server (famille RHEL, `dnf`), Podman est souvent installé : ne pas installer
   `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
   [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile). Debian et Ubuntu restent
-  possibles (dépôt apt de Docker, dépôt apt de PGDG).
+  possibles (dépôt apt de Docker).
 - Un utilisateur de déploiement membre du groupe `docker`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
   l'image (npm, PyPI) lors du build.
-- Une base PostgreSQL sur l'hôte (**19** visée, depuis le dépôt PGDG ; 17 testée aussi), voir plus bas.
 - Sous SELinux (CentOS, Fedora, RHEL) et `firewalld` : voir plus bas (« SELinux et firewalld »).
 - Un reverse proxy qui termine HTTPS (voir plus bas).
-- Aucun client PostgreSQL requis sur l'hôte : `pg_dump` s'exécute dans un conteneur `postgres` éphémère (service
-  `pgtools` de `compose.prod.yaml`).
+- **Ni serveur ni client PostgreSQL sur l'hôte** : PostgreSQL est le service `db`, et `pg_dump`, `pg_restore` et `psql`
+  s'exécutent dans son conteneur (`docker compose exec db ...`).
 
-## PostgreSQL sur l'hôte, joint depuis Docker
+## PostgreSQL : le service `db`
 
-Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_hosts: host.docker.internal:host-gateway`
-(dans `compose.prod.yaml`) fait pointer vers la passerelle du pont Docker (en général `172.17.0.1`). Dans
-`lexpage.env` : `POSTGRES_HOST=host.docker.internal`. Pour que cela fonctionne :
+PostgreSQL est le service `db` de `compose.prod.yaml` : image `postgres:19` (`LEXPAGE_PG_IMAGE`), **la même qu'en
+développement** (`compose.yaml`) **et qu'en CI**. Le conteneur `web` le joint par son nom de service
+(`POSTGRES_HOST=db`) sur le réseau du compose ; son port n'est **pas publié** sur l'hôte : aucun pare-feu,
+`pg_hba.conf` ou `listen_addresses` à configurer.
 
-1. **`listen_addresses`** doit inclure l'adresse du pont Docker (`postgresql.conf`, sur CentOS/Fedora avec PGDG :
-   `/var/lib/pgsql/19/data/postgresql.conf`) :
+- **Création** : au **premier** démarrage, sur un volume vide, l'image initialise le cluster (UTF8, sommes de contrôle
+  des pages, mots de passe en SCRAM) et crée la base `POSTGRES_DB` et le rôle `POSTGRES_USER` avec le mot de passe
+  `POSTGRES_PASSWORD`, lus dans `lexpage.env` comme pour l'application. Ce rôle est superutilisateur de **ce cluster
+  dédié**, qui ne contient que Lexpage et n'est joignable que par les conteneurs du compose.
+- **Données** : volume Docker nommé `lexpage_pgdata`, monté sur `/var/lib/postgresql` (les données sont dans le
+  sous-répertoire `19/docker`). Il survit à `docker compose down`, aux mises à jour et aux redémarrages, mais **pas à
+  `docker compose down -v`** : ne **jamais** utiliser `-v` avec `compose.prod.yaml`.
+- **Changer le mot de passe** : modifier `POSTGRES_PASSWORD` dans `lexpage.env` ne suffit pas (il ne sert qu'à la
+  création). Changer d'abord le mot de passe du rôle, puis `lexpage.env`, puis relancer `deploy/update.sh` :
+  ```sh
+  cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+  docker compose -f compose.prod.yaml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\password $POSTGRES_USER"'
+  ```
+- **Versions correctives** (19.x) : `deploy/update.sh` met à jour l'image `postgres:19` à chaque déploiement et recrée le
+  conteneur ; les données restent dans le volume.
+- **Console SQL** : `docker compose -f compose.prod.yaml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
+  (avec `LEXPAGE_IMAGE` exporté comme ci-dessus).
+
+### Changer de version majeure de PostgreSQL
+
+Une nouvelle version majeure (par exemple `postgres:20`) cherche ses données dans un **autre** sous-répertoire du volume
+(`20/docker`) : elle démarrerait sur une base **vide**. `deploy/update.sh` le détecte et s'arrête (base sans table
+`django_migrations` alors qu'une version est déployée), mais la migration des données se fait à la main, par sauvegarde
+et restauration, dans une fenêtre de maintenance :
+
+1. Mettre à jour le dépôt (version de Lexpage dont `compose.yaml`, `compose.prod.yaml` et la CI passent à la nouvelle
+   majeure, voir `CONTRIBUTING.md`), ou fixer `LEXPAGE_PG_IMAGE=docker.io/library/postgres:20` dans `deploy/.env`.
+2. Sauvegarder avec l'**ancienne** version, encore en service, puis arrêter l'application :
+   ```sh
+   cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+   LEXPAGE_PG_IMAGE=docker.io/library/postgres:19 ./backup.sh               # affiche le chemin de la sauvegarde
+   docker compose -f compose.prod.yaml stop web
    ```
-   listen_addresses = 'localhost,172.17.0.1'
+3. Démarrer la nouvelle version (le cluster `20/docker` est créé, avec la base et le rôle de `lexpage.env`) et y
+   restaurer la sauvegarde :
+   ```sh
+   docker compose -f compose.prod.yaml up -d --wait db
+   docker compose -f compose.prod.yaml exec -T db sh -c \
+     'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exit-on-error' < backups/lexpage-<horodatage>.dump
    ```
-   Vérifier l'adresse avec `docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'`. Cette adresse
-   n'existe qu'une fois Docker démarré : faire démarrer PostgreSQL après `docker.service` (`systemctl edit
-   postgresql-19` avec `[Unit] After=docker.service` ; le nom de l'unité dépend de la distribution : `postgresql-19`
-   avec PGDG sur la famille RHEL, `postgresql@19-main` sur Debian/Ubuntu), ou utiliser `listen_addresses = '*'` **à
-   condition** que le pare-feu bloque le port 5432 depuis l'extérieur.
-2. **`pg_hba.conf`** : une entrée `scram-sha-256` limitée au **sous-réseau fixe** du réseau compose, avant toute règle
-   plus large. Le sous-réseau est **fixé** par `compose.prod.yaml` (`networks.default.ipam`, variable
-   `LEXPAGE_DOCKER_SUBNET`, `172.30.249.0/24` par défaut) : pas besoin de deviner la plage choisie par Docker.
-   ```
-   host  lexpage  lexpage  172.30.249.0/24  scram-sha-256
-   ```
-   **Toutes** les connexions à PostgreSQL doivent venir de ce sous-réseau : l'application (`web`, `compose run web
-   migrate`) **et la sauvegarde**, qui passe par le service `pgtools` du même compose (voir « Sauvegardes »). Un conteneur
-   lancé par un simple `docker run` utiliserait le pont par défaut (`172.17.0.0/16`) et serait refusé par cette règle.
-   Si `LEXPAGE_DOCKER_SUBNET` est modifié (par exemple parce que `172.30.249.0/24` chevauche un réseau existant), adapter
-   cette règle et celle du pare-feu. Recharger avec `systemctl reload postgresql-19` (ou `postgresql`). Les mots de
-   passe doivent être stockés en SCRAM (`password_encryption = 'scram-sha-256'`, valeur par défaut des versions
-   récentes) : l'authentification `md5` est dépréciée (PostgreSQL 19 l'accepte encore mais émet un avertissement) et ne
-   doit plus être utilisée.
-3. **Rôle et base** (en UTF8) :
-   ```sql
-   CREATE ROLE lexpage LOGIN PASSWORD '<mot de passe>';
-   CREATE DATABASE lexpage OWNER lexpage ENCODING 'UTF8' TEMPLATE template0;
-   ```
-4. Le pare-feu de l'hôte ne doit pas exposer le port 5432 publiquement, **mais doit l'ouvrir au sous-réseau Docker**
-   (section suivante).
+4. `deploy/update.sh`, puis les vérifications habituelles. Les anciennes données restent dans le sous-répertoire
+   `19/docker` du volume tant qu'on ne les supprime pas
+   (`docker compose -f compose.prod.yaml exec db rm -rf /var/lib/postgresql/19`), ce qui permet de revenir en arrière
+   en remettant `postgres:19`.
 
 ### SELinux et firewalld (CentOS Stream, Fedora Server)
 
 À valider sur le serveur réel (ni la CI ni la répétition ne tournent sous SELinux ni `firewalld`) :
 
-- **`firewalld`** : ouvrir `ssh`, `http`, `https` (`firewall-cmd --permanent --add-service=...`), et autoriser le
-  sous-réseau Docker (`172.30.249.0/24`) à joindre le port **5432** de l'hôte : règle riche limitée à ce sous-réseau
-  dans la zone de l'interface du pont du réseau compose, ou interface du pont dans la zone `trusted`. Le détail
-  est dans [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.5). Docker
-  et firewalld interagissent (règles écrites par Docker, zone `docker`) : après un changement de pare-feu, vérifier que
-  les conteneurs sortent toujours sur le réseau, au besoin `systemctl restart docker`.
+- **`firewalld`** : ouvrir `ssh`, `http`, `https` (`firewall-cmd --permanent --add-service=...`), rien d'autre :
+  PostgreSQL et Redis ne publient aucun port, et gunicorn n'écoute que sur `127.0.0.1`. Docker et firewalld
+  interagissent (règles écrites par Docker, zone `docker`) : après un changement de pare-feu, vérifier que les
+  conteneurs sortent toujours sur le réseau, au besoin `systemctl restart docker`.
 - **Montages `:z`** : les trois montages de répertoires de l'hôte de `compose.prod.yaml` portent l'option `:z`
   (étiquette SELinux partagée `container_file_t`, pour que les conteneurs puissent y écrire) ; elle est sans effet sans
-  SELinux. Le démon Docker doit avoir le support SELinux actif (`docker info --format '{{.SecurityOptions}}'` contient
+  SELinux. Le volume nommé `pgdata` est étiqueté par Docker lui-même. Le démon Docker doit avoir le support SELinux actif (`docker info --format '{{.SecurityOptions}}'` contient
   `name=selinux`, sinon `"selinux-enabled": true` dans `/etc/docker/daemon.json`).
 - **Reverse proxy** : nginx (`httpd_t`) doit pouvoir se connecter à gunicorn (`setsebool -P httpd_can_network_connect 1`)
   et **lire** les statiques et les avatars étiquetés `container_file_t` : module local généré avec `audit2allow` après
@@ -99,28 +112,21 @@ Le conteneur `web` joint la base par le nom `host.docker.internal`, que `extra_h
 
 ### Diagnostic : `deploy/check.sh`
 
-Quand une sauvegarde ou une mise à jour échoue, ou après tout changement de pare-feu, de `pg_hba.conf` ou de
-`postgresql.conf` (et après un redémarrage de la machine), **`deploy/check.sh`** vérifie en une fois, sans rien modifier,
-tout ce dont dépend l'accès à PostgreSQL, avec des messages `[ OK ]`, `[AVERT.]`, `[ÉCHEC]` et une indication de la
-cause probable :
+Quand une sauvegarde ou une mise à jour échoue, et après un redémarrage de la machine, **`deploy/check.sh`** vérifie en
+une fois, sans rien modifier, avec des messages `[ OK ]`, `[AVERT.]`, `[ÉCHEC]` et une indication de la cause probable :
 
-1. **la connexion de la sauvegarde** : le service `pgtools` (réseau du compose) exécute `SELECT 1` avec les `POSTGRES_*`
-   de `lexpage.env` ; les refus de `pg_hba.conf`, de mot de passe, de nom d'hôte et les délais dépassés (pare-feu) sont
-   reconnus ;
-2. **le sous-réseau du réseau compose** : doit être `LEXPAGE_DOCKER_SUBNET` (celui de `pg_hba.conf` et du pare-feu) ;
-3. **`listen_addresses`** (lu par `SHOW listen_addresses`) : doit inclure l'adresse du pont Docker (`172.17.0.1` en
-   général), `*` ou `0.0.0.0` ;
-4. **la connexion de l'application** : `manage.py check --database default` puis une connexion Django, dans l'image
-   courante (`--image <image>` pour en tester une autre, ou avant le premier déploiement) ;
-5. **l'ordre de démarrage** : l'unité systemd `postgresql*` doit déclarer `After=docker.service`, et avoir démarré après
-   Docker (sinon, après un redémarrage de la machine, l'adresse du pont n'existe pas encore et PostgreSQL n'y écoute pas).
+1. **le service `db`** : conteneur démarré et healthcheck, image ;
+2. **la base** : version du serveur, base et rôle de `lexpage.env`, encodage UTF8, mot de passe stocké en SCRAM, taille ;
+3. **l'exposition** : le conteneur `db` ne publie aucun port sur l'hôte ;
+4. **Redis** répond ;
+5. **la connexion de l'application** : `manage.py check --database default` puis une connexion Django, dans l'image
+   courante (`--image <image>` pour en tester une autre, ou avant le premier déploiement).
 
 ```sh
 deploy/check.sh                  # code de sortie 1 s'il y a au moins un [ÉCHEC]
 ```
 
-Le contrôle 5 ne fonctionne que si PostgreSQL tourne sur la machine sous systemd ; sinon il demande une vérification à la
-main (avertissement). Le script n'envoie rien au réseau en dehors de l'hôte et n'affiche jamais le mot de passe.
+Le script n'affiche jamais le mot de passe.
 
 ## Premier déploiement
 
@@ -146,8 +152,9 @@ main (avertissement). Le script n'envoie rien au réseau en dehors de l'hôte et
    puis remplacer toutes les valeurs `CHANGE_ME...` et adapter le reste (tableau ci-dessous). `ANALYTICS=false` y figure.
 4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas) : `cp deploy/env.example deploy/.env`.
 5. Configurer le reverse proxy et le certificat.
-6. Vérifier sans rien modifier, puis lancer : `deploy/check.sh` (accès à PostgreSQL ; le contrôle 4 est ignoré tant
-   qu'aucune image n'est construite), `deploy/update.sh --dry-run`, puis `deploy/update.sh`.
+6. Vérifier sans rien modifier, puis lancer : `deploy/update.sh --dry-run`, puis `deploy/update.sh` (qui crée la base
+   au premier démarrage du service `db`), puis `deploy/check.sh`. Pour reprendre les données de l'ancien site, les
+   restaurer **avant** `deploy/update.sh` (runbook, section 4).
    Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, il n'y a pas de retour automatique ;
    corriger la cause et relancer le script.
 7. Augmenter `DJANGO_SECURE_HSTS_SECONDS` progressivement une fois HTTPS validé.
@@ -170,13 +177,17 @@ deploy/update.sh             # confirmation demandée ; --yes pour s'en passer
 1. **Vérifications** : Docker et `docker compose` disponibles, `lexpage.env` présent avec les droits `600`, arbre Git
    propre, répertoire des avatars présent. Il affiche la version à déployer (`git describe`), la version actuellement
    déployée, les commits et les migrations nouvelles, puis demande confirmation.
-2. **Sauvegarde** `pg_dump -Fc` horodatée dans `backups/` (`deploy/backup.sh`), contrôlée par `pg_restore --list`.
-3. **Construction** de l'image locale `lexpage:<commit>` (`docker compose build`, cible `prod`).
-4. **Migrations** : `migrate -v 2` dans un conteneur éphémère (la durée de chaque migration est affichée).
-5. **Démarrage** : copie des statiques (`static-sync`) puis `up -d`.
-6. **Smoke test** : `/` répond 200, les archives de blog du mois répondent 200, et le `css/style.css` haché listé dans
+2. **PostgreSQL et Redis** : démarrés s'ils ne tournent pas, et attendus jusqu'à leur healthcheck. **Garde-fou** : si
+   une version est déjà déployée mais que la base est vide (volume perdu, version majeure changée), le script
+   s'arrête sans rien modifier.
+3. **Sauvegarde** `pg_dump -Fc` horodatée dans `backups/` (`deploy/backup.sh`), contrôlée par `pg_restore --list`.
+4. **Construction** de l'image locale `lexpage:<commit>` (`docker compose build`, cible `prod`), et mise à jour des
+   images `postgres:19` et `redis:7` (versions correctives).
+5. **Migrations** : `migrate -v 2` dans un conteneur éphémère (la durée de chaque migration est affichée).
+6. **Démarrage** : copie des statiques (`static-sync`) puis `up -d`.
+7. **Smoke test** : `/` répond 200, les archives de blog du mois répondent 200, et le `css/style.css` haché listé dans
    `staticfiles.json` existe dans le répertoire des statiques.
-7. Si le démarrage ou le smoke test échoue, l'image précédente (`.previous-image`) est relancée **sans reconstruction**.
+8. Si le démarrage ou le smoke test échoue, l'image précédente (`.previous-image`) est relancée **sans reconstruction**.
    Les migrations déjà appliquées ne sont pas annulées.
 
 Options : `--dry-run` (vérifie et affiche le plan, ne modifie rien), `--yes`, `--skip-backup` (**déconseillé**),
@@ -192,13 +203,11 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
   cd /srv/lexpage/repo/deploy
   export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"      # exigée par compose pour tout le fichier
   docker compose -f compose.prod.yaml stop web
-  export PGHOST=host.docker.internal PGPORT=5432 PGUSER=lexpage PGDATABASE=lexpage
-  read -rs -p 'Mot de passe du rôle lexpage : ' PGPASSWORD; export PGPASSWORD
-  docker compose -f compose.prod.yaml run --rm -T --no-deps pgtools \
-    pg_restore --clean --if-exists --no-owner --no-acl < backups/lexpage-<horodatage>.dump
+  docker compose -f compose.prod.yaml exec -T db sh -c \
+    'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < backups/lexpage-<horodatage>.dump
   ```
-  La restauration passe par le service `pgtools` (réseau du compose, seul accepté par `pg_hba.conf`), le dump arrivant
-  sur l'entrée standard ; puis `deploy/update.sh --rollback`.
+  `pg_restore` s'exécute dans le conteneur `db`, le dump arrivant sur l'entrée standard ; puis
+  `deploy/update.sh --rollback`.
 - Ou revenir à un tag précédent : `git checkout vX.Y.Z-précédent && deploy/update.sh` (reconstruit l'image).
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
   sauvegardes de `backups/` **et** leur copie hors serveur. Depuis la réinstallation du serveur, l'ancien site ne peut
@@ -207,26 +216,18 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
 ## Sauvegardes : `deploy/backup.sh`
 
 `deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]` écrit `backups/lexpage-<horodatage>.dump` (droits 600) et affiche son
-chemin. **Choix pour `pg_dump`** : il s'exécute dans un conteneur `postgres:19` éphémère (`LEXPAGE_PG_IMAGE`, dont la
-version majeure doit être >= celle du serveur) qui se connecte comme l'application (`POSTGRES_HOST=host.docker.internal`,
-résolu par `extra_hosts`). L'hôte, lui, ne sait pas résoudre ce nom, et un `pg_dump` installé sur l'hôte devrait avoir la
-bonne version majeure.
-
-**Par le réseau du compose, pas par `docker run`** : le conteneur est le service **`pgtools`** de `compose.prod.yaml`
-(profil `tools`, jamais démarré par `up`), lancé par `docker compose run --rm -T --no-deps pgtools pg_dump ...`. Il rejoint
-ainsi le réseau du compose, dont le sous-réseau fixe (`LEXPAGE_DOCKER_SUBNET`) est le **seul** que `pg_hba.conf` et le
-pare-feu autorisent ; un `docker run` aurait utilisé le pont par défaut (`172.17.0.0/16`) et aurait été refusé.
-`compose run` crée le réseau s'il n'existe pas encore (premier déploiement). Les variables `PG*` sont dérivées des
-`POSTGRES_*` de `lexpage.env` et transmises par l'environnement : le mot de passe n'apparaît ni dans les journaux ni dans
-une ligne de commande. `compose.prod.yaml` exige `LEXPAGE_IMAGE` pour tout le fichier : `backup.sh`, lancé seul (timer),
-y met une valeur factice (`lexpage:backup-unused`), le service `pgtools` n'utilisant pas l'image de l'application. Cette
-sauvegarde est lancée à chaque mise à jour ; pour une sauvegarde **quotidienne hors serveur**, un timer systemd :
+chemin. `pg_dump` s'exécute **dans le conteneur du service `db`** (`docker compose exec -T db pg_dump ...`), par le socket
+local : sa version est toujours celle du serveur, et aucun mot de passe ne circule (ni dans une ligne de commande, ni
+dans les journaux). Le service `db` doit tourner : `deploy/update.sh` le démarre. `compose.prod.yaml` exige
+`LEXPAGE_IMAGE` pour tout le fichier : `backup.sh`, lancé seul (timer), y met une valeur factice
+(`lexpage:backup-unused`), le service `db` n'utilisant pas l'image de l'application. Cette sauvegarde est lancée à
+chaque mise à jour ; pour une sauvegarde **quotidienne hors serveur**, un timer systemd :
 
 ```ini
 # /etc/systemd/system/lexpage-backup.service
 [Unit]
 Description=Sauvegarde PostgreSQL de Lexpage
-After=docker.service postgresql-19.service
+After=docker.service
 
 [Service]
 Type=oneshot
@@ -247,8 +248,7 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-Activer avec `systemctl enable --now lexpage-backup.timer` (sur Debian/Ubuntu, `postgresql.service` à la place de
-`postgresql-19.service`). Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en
+Activer avec `systemctl enable --now lexpage-backup.timer`. Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en
 garder une copie ailleurs, et **vérifier** cette copie (`sha256sum -c`, `pg_restore --list`, restauration test dans un
 conteneur `postgres:19` jetable : voir la section 2 du runbook).
 
@@ -265,7 +265,7 @@ factices, aucun secret ; un test vérifie que chaque variable lue par les régla
 | `DJANGO_SECRET_KEY` | oui | Clé secrète Django (longue et aléatoire), **nouvelle** pour la nouvelle installation : `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. La changer invalide toutes les sessions (tout le monde doit se reconnecter). |
 | `DJANGO_ALLOWED_HOSTS` | oui | Noms d'hôte séparés par des virgules (le premier sert aussi de `SITE_DOMAIN` et au smoke test). |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | oui | Origines avec schéma, par exemple `https://www.example.org`. |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | oui en pratique | Connexion PostgreSQL (`POSTGRES_HOST=host.docker.internal`). Lues aussi par `backup.sh`. |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | oui en pratique | Connexion PostgreSQL (`POSTGRES_HOST=db`, `POSTGRES_PORT=5432`). Les trois premières servent aussi au service `db`, qui crée la base et le rôle au premier démarrage de son volume (voir « PostgreSQL : le service `db` »). |
 | `REDIS_LOCATION` | non | `hôte:port` de Redis (`redis:6379` avec ce compose). |
 | `DJANGO_CONN_MAX_AGE` | non | Durée de vie des connexions en secondes (défaut 60). `CONN_HEALTH_CHECKS` est actif. |
 | `SITE_DOMAIN` | non | Domaine public, si différent du premier hôte autorisé. |
@@ -294,9 +294,8 @@ Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh` et `docker compo
 | `LEXPAGE_STATIC_DIR` | `./static_pub` | Statiques collectés (servis par le proxy) et avatars (`images/avatars`). |
 | `LEXPAGE_MEDIA_DIR` | `./media_pub` | Répertoire `media_pub` monté dans l'image (non utilisé aujourd'hui). |
 | `LEXPAGE_BACKUP_DIR` | `./backups` | Sauvegardes `pg_dump`. |
-| `LEXPAGE_PG_IMAGE` | `postgres:19` | Image fournissant `pg_dump` (version majeure >= celle du serveur). |
+| `LEXPAGE_PG_IMAGE` | `postgres:19` | Image du service `db`. Ne changer que le tag correctif : une autre version majeure démarre sur une base vide (voir « Changer de version majeure de PostgreSQL »). |
 | `LEXPAGE_STATE_DIR` | `.` | Fichiers `.current-image` et `.previous-image`. |
-| `LEXPAGE_DOCKER_SUBNET` | `172.30.249.0/24` | Sous-réseau **fixe** du réseau compose, à autoriser dans `pg_hba.conf` et le pare-feu. À changer s'il chevauche un réseau existant (puis adapter `pg_hba.conf`). |
 
 ## Reverse proxy
 
@@ -378,7 +377,7 @@ est enregistrée mais a disparu, le script s'arrête sans rien supprimer. Le scr
 ## Répétition
 
 `scripts/rehearse_migration.sh` (et le workflow `rehearse-migration.yml`) rejoue tout ceci, `deploy/update.sh` compris,
-sur un ancien schéma PostgreSQL 9.6 migré vers PostgreSQL 19 et 17. Voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
+sur un ancien schéma PostgreSQL 9.6 restauré dans le service `db` (PostgreSQL 19) puis migré. Voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
 
 Le serveur actuel (ancien site) utilise un `settings_prod.py` local non versionné : il disparaît avec la réinstallation
 (le mainteneur en reporte les réglages dans `lexpage.env`, voir la section 1.3 du runbook). La répétition ne couvre ni

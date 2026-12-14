@@ -6,7 +6,7 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 
 - Travaillez sur une branche dédiée et ouvrez une Pull Request.
   Tant que la modernisation est en cours, les PR visent `update/modernisation`, jamais `master` directement.
-- Avant de pousser : `uv run ruff check`, `uv run ruff format --check`, `uv run python app/manage.py test --settings=settings_dev`
+- Avant de pousser : `uv run ruff check`, `uv run ruff format --check`, `scripts/dev.sh test`
   (après `npm run build`) et, si possible, `pre-commit run --all-files`.
 - Renseignez le modèle de PR : tests, migrations, impact sur `settings_production` et sur les variables d'environnement.
 
@@ -18,8 +18,8 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 | --- | --- |
 | `lint` | ruff, pre-commit, migrations à jour, `check`, actionlint |
 | `frontend` | `npm ci`, `npm run build`, `npm audit --audit-level=high`, artefact des assets |
-| `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`) |
-| `test (3.14, 6.x)`, `test (3.15, 5.2)`, `test (3.14, 5.2, postgres 19)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
+| `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`, PostgreSQL 19 comme en production) |
+| `test (3.14, 6.x)`, `test (3.15, 5.2)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
 | `selenium` | tests Selenium avec Firefox ESR |
 | `docker` | construit l'image `prod` et lance un smoke test (migrations, HTTP 200, statique haché) |
 
@@ -55,11 +55,16 @@ Python (par exemple 3.14 vers 3.15) :
 Node (par exemple 26 vers 27) :
 - `package.json` : `engines.node`, puis `npm install` pour régénérer `package-lock.json` ;
 - `Dockerfile` : `ARG NODE_MAJOR` ;
-- `compose.yaml` : image `node:<version>-trixie-slim` du service `assets` ;
 - `.github/workflows/ci.yml` et `audit.yml` : `node-version` ;
 - `README.md` : version annoncée.
 
-Debian (trixie vers la suivante) : `Dockerfile` (`ARG DEBIAN_RELEASE`), `compose.yaml` et les images
-`python:<version>-<debian>` de la CI.
+Debian (trixie vers la suivante) : `Dockerfile` (`ARG DEBIAN_RELEASE`) et les images `python:<version>-<debian>` de la
+CI.
+
+PostgreSQL : la même image partout. Version corrective : rien à faire (`deploy/update.sh` met l'image à jour). Version
+majeure (par exemple 19 vers 20) : `compose.yaml`, `deploy/compose.prod.yaml` (`LEXPAGE_PG_IMAGE`) et
+`deploy/env.example`, `.github/workflows/ci.yml` (matrice `test` et job `selenium`), `.github/scripts/smoke-test-docker.sh`
+et `rehearse-migration.yml` ; en production, la procédure de [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) (« Changer de
+version majeure de PostgreSQL »), les données ne suivant pas d'elles-mêmes.
 
 Django : changer la contrainte dans `pyproject.toml`, `uv lock`, et vérifier d'abord l'entrée expérimentale de la CI.
