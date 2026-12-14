@@ -10,11 +10,65 @@ Certains fichiers (avatars, configuration en prod, flatpages, sniffer de la NSA,
 le dépôt pour des raisons évidentes qu'il ne faut bien entendu pas vous détailler.
 
 La suite de ce README s'organise ainsi :
+ - Un démarrage rapide pour faire tourner le site sur votre machine en quelques minutes.
  - Une description rapide de ce que contient le dépôt.
  - Des explications pour pouvoir builder et tester ce qui s'y trouve.
  - Des informations sur la manière de contribuer.
 
 Bonne lecture !
+
+
+## Démarrage rapide
+
+Le site tourne directement sur votre machine ; PostgreSQL 19 et Redis 7 tournent dans des conteneurs, avec **la même
+image PostgreSQL qu'en production et qu'en CI**. Tout passe par un seul script, `scripts/dev.sh`.
+
+### 1. Installer les prérequis (une fois)
+
+| Outil | Rôle | Installation |
+| --- | --- | --- |
+| Docker (avec `docker compose`) **ou** Podman | PostgreSQL et Redis | Fedora : Podman est déjà installé ; ailleurs : [Docker](https://docs.docker.com/get-docker/) |
+| [uv](https://docs.astral.sh/uv/) | Python 3.14 et dépendances (uv télécharge Python lui-même) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Node.js **26** et npm | CSS, templates JavaScript, bibliothèques | Fedora : `sudo dnf install nodejs26-bin nodejs26-npm-bin` ; ailleurs, le paquet de la distribution s'il est en version 26, sinon [fnm](https://github.com/Schniz/fnm) : `fnm install 26`. Vérifier avec `node --version` |
+| Firefox | tests Selenium uniquement | paquet de la distribution |
+
+Le script utilise Docker s'il est présent, sinon Podman (avec `podman-compose` s'il est installé, sinon lancé par uv,
+sans installation). Les ports `5432` (PostgreSQL) et `6379` (Redis) doivent être
+libres : arrêtez un éventuel PostgreSQL ou Redis déjà installé sur la machine.
+
+### 2. Installer et lancer Lexpage
+
+```sh
+git clone https://github.com/AlexandreDecan/lexpage.git
+cd lexpage
+scripts/dev.sh setup     # dépendances Python et npm, construction du frontend   (une fois)
+scripts/dev.sh init      # base de données, données de test, compte administrateur (une fois)
+scripts/dev.sh run       # le site, sur http://localhost:8000
+```
+
+`init` vous demande un nom d'utilisateur, une adresse e-mail et un mot de passe : c'est le compte avec lequel vous vous
+connectez au site et à l'administration ([http://localhost:8000/admin/](http://localhost:8000/admin/)). La base contient
+déjà des billets, des discussions, des messages et les pages statiques (édito, aide) de démonstration.
+
+### 3. Lancer les tests
+
+```sh
+scripts/dev.sh test      # tests unitaires, avec les mêmes réglages que la CI
+scripts/dev.sh selenium  # tests dans le navigateur (Firefox, sans fenêtre)
+```
+
+### Au quotidien
+
+- `scripts/dev.sh run` suffit : il redémarre PostgreSQL et Redis si besoin. Les données sont conservées d'une fois sur
+  l'autre.
+- Après une modification des styles Sass, des templates Nunjucks ou des bibliothèques npm : `npm run build` (ou
+  `npm run watch` dans un second terminal). Les modifications Python et des templates Django sont prises en compte
+  automatiquement par le serveur.
+- `scripts/dev.sh down` arrête PostgreSQL et Redis ; `scripts/dev.sh reset` repart d'une base vide (puis `init`) ;
+  `scripts/dev.sh --help` liste toutes les commandes.
+
+En cas de souci, voir [Les problèmes fréquents](#les-problèmes-fréquents-et-leurs-solutions-connues) ; le détail des
+commandes est dans [Comment tester localement ?](#comment-tester-localement-).
 
 
 ## Que contient le dépôt ?
@@ -31,9 +85,11 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
    à chaque application.
  - Le fichier *settings_common.py* contient les paramètres de base, quelque soit l'environnement.
  - Le fichier *settings_dev.py* contient les paramètres de développement, et doivent être utilisés en local.
-   Il charge automatiquement tout ce qui se trouve dans *settings_common.py*.
- - Le fichier *settings_ci.py* contient les paramètres de l'intégration continue.
- - Le fichier *settings_docker.py* configure l'environnement Docker de développement.
+   Il charge automatiquement tout ce qui se trouve dans *settings_common.py*. Il utilise PostgreSQL et Redis, comme
+   la production : ceux de *compose.yaml* par défaut, ou ceux indiqués par les variables `POSTGRES_*` et
+   `REDIS_LOCATION`.
+ - Le fichier *settings_ci.py* contient les paramètres des tests (CI et `scripts/dev.sh test`) : ceux de
+   développement, avec les fichiers statiques minifiés comme en production.
  - Le fichier *settings_production.py* configure la production à partir de variables d'environnement
    (voir `docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
  - Le reste est classique pour du Django.
@@ -41,7 +97,8 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
 La racine du dépôt contient notamment :
  - *pyproject.toml* décrit les dépendances et les groupes de dépendances.
  - *uv.lock* verrouille les versions utilisées.
- - *scripts/* contient les scripts de construction du frontend.
+ - *compose.yaml* décrit PostgreSQL et Redis pour le développement, dans les mêmes versions qu'en production.
+ - *scripts/* contient `dev.sh` (commandes de développement) et les scripts de construction du frontend.
 
 
 ## Build frontend et intégration continue
@@ -82,108 +139,60 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ## Comment tester localement ?
 
-Tester localement le site se fait de manière assez simple, pour peu que vous sachiez suivre une documentation :-)
+Cette section détaille ce que fait `scripts/dev.sh` ; les prérequis et le parcours le plus court sont dans le
+[Démarrage rapide](#démarrage-rapide). PostgreSQL 19 et Redis 7 sont décrits dans `compose.yaml` ; leur image PostgreSQL
+est celle de la production (`deploy/compose.prod.yaml`) et de la CI.
 
-### Démarrer avec Docker
-
-Depuis la racine du dépôt, lancez les services :
-
-```sh
-docker compose up --build
-```
-
-Dans un autre terminal, initialisez la base de données et les données de développement :
+### Première installation
 
 ```sh
-docker compose exec web uv run python app/manage.py migrate --settings=settings_docker
-docker compose exec web uv run python app/manage.py loaddata devel --settings=settings_docker
-docker compose exec web uv run python app/manage.py createsuperuser --settings=settings_docker
+scripts/dev.sh setup     # uv sync --python 3.14, npm ci, npm run build
+scripts/dev.sh init      # démarre PostgreSQL et Redis, migrate, loaddata devel, createsuperuser
 ```
 
-Le site est accessible sur [http://localhost:8000](http://localhost:8000). Les ressources CSS sont
-reconstruites et servies directement par le serveur de développement.
+`init` charge les données de test de `app/fixtures/` (`loaddata devel`) puis crée un compte administrateur, nécessaire
+pour se connecter au site et créer d'autres utilisateurs.
 
-### Installer les dépendances
-
-Lexpage nécessite Python 3.14. Depuis la racine du dépôt, `uv` crée l'environnement
-virtuel et installe les dépendances verrouillées. Les ressources frontend doivent aussi
-être construites avec Node.js 26 avant la collecte des fichiers statiques :
+### Lancer le site
 
 ```sh
-uv sync
-npm ci
-npm run build
+scripts/dev.sh run
 ```
 
-Vous pouvez utiliser le serveur de développement de Django pour tester le site:
-`uv run python app/manage.py runserver --settings=settings_dev`
+Le site est accessible sur [http://localhost:8000](http://localhost:8000). Le serveur de développement sert les
+fichiers statiques depuis leurs répertoires d'origine : pas besoin de `collectstatic`. Après une modification des
+templates Nunjucks, des styles Sass ou des bibliothèques npm, relancez `npm run build`, ou laissez `npm run watch`
+tourner dans un autre terminal.
 
 ### Tests
 
-Construisez d'abord les ressources frontend avec `npm ci` puis `npm run build`, avant de lancer les tests.
-Dans un terminal local, sélectionnez les paramètres de développement (la CI configure `settings_ci`) :
-
 ```sh
-export DJANGO_SETTINGS_MODULE=settings_dev
+scripts/dev.sh test                      # tests unitaires (réglages de la CI : settings_ci)
+scripts/dev.sh test --parallel           # les arguments sont transmis à « manage.py test »
+scripts/dev.sh test blog.tests           # une application ou un module
+scripts/dev.sh selenium                  # tests Selenium (Firefox sans interface ; MOZ_HEADLESS=0 pour le voir)
 ```
 
-Les tests unitaires s'exécutent avec :
+Django crée et supprime lui-même une base `test_appdb` sur le PostgreSQL de développement. Pour mesurer la couverture :
 
 ```sh
-uv run python app/manage.py test
+scripts/dev.sh up
+DJANGO_SETTINGS_MODULE=settings_ci uv run coverage run app/manage.py test --parallel
+uv run coverage combine && uv run coverage report
 ```
 
-Les tests Selenium nécessitent Firefox et se lancent avec :
+### Autres commandes
 
 ```sh
-SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver MOZ_HEADLESS=1 uv run python app/manage.py test -p 'tests_selenium*.py'
+scripts/dev.sh manage shell              # n'importe quelle commande manage.py (settings_dev)
+scripts/dev.sh psql                      # console SQL sur la base de développement
+scripts/dev.sh down                      # arrête PostgreSQL et Redis (données conservées)
+scripts/dev.sh reset                     # supprime la base de développement (puis « scripts/dev.sh init »)
 ```
 
-Pour mesurer et afficher la couverture :
-
-```sh
-uv run coverage run app/manage.py test --parallel
-uv run coverage combine
-uv run coverage report
-```
-
-### Configurer et utiliser Django pour servir Lexpage
-
-Avant de pouvoir tester le site, il y a quelques opérations à faire :
-
-#### Mettre en place la base de données
-
-Par défaut, la configuration de développement travaille avec SQLite. En production, nous tournons avec Postgresql.
-Si vous n'aimez pas SQLite ou que vous voulez utiliser autre chose, pensez à adapter le fichier de configuration.
-Dans tous les cas, si c'est la première fois que vous lancez le site, il faudra créer la base de données :
-`uv run python app/manage.py migrate --settings=settings_dev`
-
-Cette commande va simplement exécuter les requêtes nécessaires à la création des tables.
-Si vous avez déjà une base de données pré-remplies, elle devrait normalement (et sous réserve de toute bonne volonté
-de la part de l'ORM) être mise à jour automatiquement. Croisez les doigts pour vos données.
-
-A ce stade, une base va être créée et contiendra les différents modèles. La base est globalement vide.
-Des données de test sont fournies dans le répertoire `app/fixtures/`.
-Vous pouvez notamment charger ces données automatiquement dans la base de données via :
-`uv run python app/manage.py loaddata devel --settings=settings_dev`
-
-Si vous ne souhaitez pas utiliser ces données, mais que vous voulez tester l'authentification et ces machins-là sur
-le site, il vous faudra au moins un compte administrateur. Utilisez donc Django pour ça :
-`uv run python app/manage.py createsuperuser --settings=settings_dev`
-Cette commande va vous permettre de créer un compte administrateur, étape indispensable pour pouvoir vous logguer et,
-si nécessaire, créer d'autres utilisateurs, et ainsi de suite.
-
-#### Mettre en place les fichiers statiques
-
-Enfin, afin que le site puisse fournir les fichiers statiques nécessaires à son affichage et à son fonctionnement,
-il convient d'indiquer à Django de collecter ces fichiers statiques depuis les différentes applications qui sont
-utilisées, et de les réunir dans un répertoire qui sert à... regrouper les fichiers statiques. Magie !
-La commande `uv run python app/manage.py collectstatic --settings=settings_dev` fera cela pour vous.
-
-Bien entendu, c'est une commande à répéter à chaque fois que vous faites des modifications dans les fichiers statiques.
-Fastidieux ? Pas tellement : si vous utilisez le serveur de développement de Django (le truc que vous avez lancé
-avec `uv run python app/manage.py runserver`), vous n'aurez pas à vous en soucier : le serveur de développement de Django
-est prévu pour aller rechercher les fichiers statiques directement dans leur répertoire d'origine.
+PostgreSQL écoute sur `127.0.0.1:5432` (base `appdb`, utilisateur et mot de passe `postgres`) et Redis sur
+`127.0.0.1:6379`. Les variables `POSTGRES_*` et `REDIS_LOCATION` permettent d'utiliser d'autres serveurs (c'est ce que
+fait la CI) ; `scripts/dev.sh up` est alors inutile.
 
 ### Compiler les ressources frontend
 
@@ -199,16 +208,16 @@ des styles Sass ou des bibliothèques. Le fichier précompilé est
 
 #### Django retourne une erreur à propos de la base de données
 
-Pensez à créer la base de données localement si ce n'est pas encore fait,
-via `uv run python app/manage.py migrate --settings=settings_dev`
-
-N'oubliez pas de vous créer un superuser pour accéder au site via `uv run python app/manage.py createsuperuser --settings=settings_dev`
+`connection refused` : PostgreSQL ne tourne pas, lancez `scripts/dev.sh up` (`run`, `test` et `manage` le font
+d'eux-mêmes). `relation ... does not exist` : la base n'est pas initialisée, lancez `scripts/dev.sh init`. Si le port
+5432 ou 6379 est déjà pris par un autre serveur de la machine, arrêtez celui-ci, ou indiquez ses coordonnées avec
+`POSTGRES_*` et `REDIS_LOCATION`.
 
 
 #### Aucune ressource statique ne semble s'afficher correctement
 
-Les fichiers statiques doivent être collectés et placés dans le répertoire *static_pub/*.
-Django peut le faire pour vous : `uv run python app/manage.py collectstatic --settings=settings_dev`.
+Les CSS, les templates Nunjucks précompilés et les bibliothèques ne sont pas dans Git : construisez-les avec
+`npm run build` (ou `scripts/dev.sh setup`). `scripts/dev.sh run` et `test` refusent de démarrer sans eux.
 
 
 #### L'édito ne s'affiche pas, mais il y a une barre bleue à la place

@@ -6,7 +6,6 @@ __pycache__/
 *.log
 
 # Lexpage-specific
-app/db
 app/settings_prod.py
 
 # Bower

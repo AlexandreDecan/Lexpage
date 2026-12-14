@@ -5,7 +5,7 @@
 ## Tests
 
 - [ ] `npm run build` exécuté (requis avant les tests : les assets frontend ne sont pas dans Git)
-- [ ] `uv run python app/manage.py test --settings=settings_dev`
+- [ ] `scripts/dev.sh test` (PostgreSQL 19 et Redis de `compose.yaml`)
 - [ ] `uv run ruff check` et `uv run ruff format --check`
 - [ ] Nouveaux tests ajoutés ou justification de leur absence :
 

@@ -1,6 +1,7 @@
 import os
 
 from settings_common import *
+from settings_env import cache_from_env, database_from_env
 
 # General
 DEBUG = True
@@ -20,22 +21,11 @@ STORAGES = {
 }
 
 
-# Database
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.path.join(BASE_DIR, "db"),
-    }
-}
-
-
-# Cache
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "lexpage",
-    }
-}
+# Database & cache: PostgreSQL 19 and Redis, as in production, from compose.yaml (scripts/dev.sh up).
+# The defaults match compose.yaml; POSTGRES_* and REDIS_LOCATION point elsewhere (CI services).
+DATABASES = database_from_env()
+DATABASES["default"]["PASSWORD"] = os.environ.get("POSTGRES_PASSWORD", "postgres")
+CACHES = cache_from_env()
 
 
 # Email & admin

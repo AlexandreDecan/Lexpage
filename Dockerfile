@@ -58,17 +58,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 
 # ------------------------------------------------------------------------------
-# Development image (used by compose.yaml, source is bind-mounted).
-# ------------------------------------------------------------------------------
-FROM builder AS dev
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --all-groups
-
-COPY --from=frontend /app/app ./app
-
-
-# ------------------------------------------------------------------------------
 # Production image: no build tooling, unprivileged user, gunicorn.
 # ------------------------------------------------------------------------------
 FROM python-base AS prod

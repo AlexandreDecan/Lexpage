@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 
 [[package]]
@@ -223,7 +223,9 @@ dependencies = [
     { name = "django-widget-tweaks" },
     { name = "djangorestframework" },
     { name = "markdown" },
+    { name = "psycopg", extra = ["binary"] },
     { name = "rcssmin" },
+    { name = "redis" },
     { name = "rjsmin" },
 ]
 
@@ -235,8 +237,6 @@ dev = [
 ]
 prod = [
     { name = "gunicorn" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "redis" },
 ]
 
 [package.metadata]
@@ -246,7 +246,9 @@ requires-dist = [
     { name = "django-widget-tweaks", specifier = ">=1.5,<2" },
     { name = "djangorestframework", specifier = ">=3.18.2,<4" },
     { name = "markdown", specifier = ">=3,<4" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<4" },
     { name = "rcssmin", specifier = ">=1.2,<2" },
+    { name = "redis", specifier = ">=5.3,<6" },
     { name = "rjsmin", specifier = ">=1.2,<2" },
 ]
 
@@ -256,11 +258,7 @@ dev = [
     { name = "ruff", specifier = ">=0.14,<0.15" },
     { name = "selenium", specifier = ">=4.54,<5" },
 ]
-prod = [
-    { name = "gunicorn", specifier = ">=23,<24" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<4" },
-    { name = "redis", specifier = ">=5.3,<6" },
-]
+prod = [{ name = "gunicorn", specifier = ">=23,<24" }]
 
 [[package]]
 name = "markdown"
