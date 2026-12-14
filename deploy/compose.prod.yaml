@@ -6,21 +6,21 @@
 #
 # Variables d'interpolation (toutes optionnelles sauf LEXPAGE_IMAGE, positionnée par update.sh) :
 #   LEXPAGE_IMAGE      nom de l'image locale, par exemple lexpage:3f2a9c1d4e5b. Compose l'exige pour TOUT le fichier,
-#                      même pour `run pgtools` qui ne s'en sert pas : deploy/backup.sh et deploy/check.sh, lancés
+#                      même pour `exec db` qui ne s'en sert pas : deploy/backup.sh et deploy/check.sh, lancés
 #                      seuls (timer systemd), y mettent donc une valeur factice.
-#   LEXPAGE_PG_IMAGE   image du service `pgtools` (pg_dump, pg_restore, psql ; défaut : postgres:19)
+#   LEXPAGE_PG_IMAGE   image du service `db` (défaut : docker.io/library/postgres:19). NE PAS changer de version MAJEURE par cette
+#                      variable : une autre majeure démarrerait sur un répertoire de données vide (voir
+#                      docs/DEPLOIEMENT.md, « Changer de version majeure de PostgreSQL »).
 #   LEXPAGE_ENV_FILE   chemin du fichier d'environnement (défaut : ./lexpage.env)
 #   LEXPAGE_STATIC_DIR répertoire hôte qui reçoit les statiques collectés (défaut : ./static_pub)
 #   LEXPAGE_MEDIA_DIR  répertoire hôte des avatars envoyés par les utilisateurs (défaut : ./media_pub)
 #   LEXPAGE_PORT       port local d'écoute du reverse proxy (défaut : 8000)
-#   LEXPAGE_DOCKER_SUBNET sous-réseau FIXE du réseau compose (défaut : 172.30.249.0/24), pour que pg_hba.conf et le
-#                      pare-feu puissent le cibler précisément. À changer s'il chevauche un réseau existant.
 #
-# PostgreSQL n'est PAS défini ici : la base est supposée hébergée hors Docker, sur l'hôte
-# (POSTGRES_HOST, etc. dans le fichier d'environnement). Pour qu'un conteneur la joigne, mettre
-# POSTGRES_HOST=host.docker.internal : le nom est résolu par `extra_hosts` ci-dessous (passerelle
-# du pont Docker). PostgreSQL doit alors écouter sur cette interface et l'accepter dans
-# pg_hba.conf (voir docs/DEPLOIEMENT.md).
+# PostgreSQL est le service `db` : la même image que compose.yaml (développement) et que la CI. Ses données sont dans
+# le volume nommé `pgdata` (lexpage_pgdata), qui survit à `down` mais PAS à `down -v` : ne jamais utiliser `-v` ici.
+# Son port n'est pas publié sur l'hôte : seuls les conteneurs du compose le joignent (POSTGRES_HOST=db). Au premier
+# démarrage, l'image crée la base POSTGRES_DB et le rôle POSTGRES_USER (mot de passe POSTGRES_PASSWORD, en SCRAM),
+# lus dans le même fichier d'environnement que l'application.
 #
 # Volumes de l'hôte : l'option `:z` (étiquette SELinux partagée) est sans effet sur un système sans SELinux ; sur
 # CentOS/Fedora/RHEL avec SELinux actif, elle permet aux conteneurs d'écrire dans les répertoires de l'hôte
@@ -50,9 +50,6 @@ services:
       context: ..
       target: prod
     env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
-    # Accès à PostgreSQL sur l'hôte. Hérité par `compose run web ...` (migrate).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${LEXPAGE_PORT:-8000}:8000"
     volumes:
@@ -65,6 +62,8 @@ services:
     depends_on:
       static-sync:
         condition: service_completed_successfully
+      db:
+        condition: service_healthy
       redis:
         condition: service_healthy
     restart: unless-stopped
@@ -76,30 +75,25 @@ services:
       retries: 5
       start_period: 20s
 
-  # Outils PostgreSQL (pg_dump, pg_restore, psql) pour deploy/backup.sh et deploy/check.sh. Ce service est lancé à la
-  # demande (`docker compose run --rm -T --no-deps pgtools pg_dump ...`, profil « tools » : jamais démarré par `up`).
-  # IL DOIT SE CONNECTER PAR LE RÉSEAU DU COMPOSE (sous-réseau fixe LEXPAGE_DOCKER_SUBNET), comme `web` : c'est le seul
-  # sous-réseau que pg_hba.conf et le pare-feu autorisent à joindre PostgreSQL. Un `docker run` hors compose utiliserait
-  # le pont par défaut (172.17.0.0/16), refusé. Les variables PG* (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE, PGCONNECT_TIMEOUT) sont
-  # transmises depuis l'environnement du script appelant, sans valeur ici : le mot de passe n'apparaît ni dans ce
-  # fichier, ni dans une ligne de commande, ni dans les journaux. `compose run` crée le réseau s'il n'existe pas encore
-  # (premier déploiement).
-  pgtools:
-    image: ${LEXPAGE_PG_IMAGE:-postgres:19}
-    profiles: ["tools"]
-    environment:
-      - PGHOST
-      - PGPORT
-      - PGUSER
-      - PGPASSWORD
-      - PGDATABASE
-      - PGCONNECT_TIMEOUT
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: "no"
+  db:
+    image: ${LEXPAGE_PG_IMAGE:-docker.io/library/postgres:19}
+    # POSTGRES_DB, POSTGRES_USER et POSTGRES_PASSWORD : utilisés à la création de la base (premier démarrage).
+    env_file: ${LEXPAGE_ENV_FILE:-./lexpage.env}
+    # Depuis la 18, les images officielles placent les données dans un sous-répertoire versionné de
+    # /var/lib/postgresql (19/docker) : c'est ce répertoire qu'il faut monter.
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      # Par TCP : pendant l'initialisation, le serveur temporaire n'écoute que sur le socket local.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
   redis:
-    image: redis:7
+    image: docker.io/library/redis:7
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -107,10 +101,5 @@ services:
       timeout: 3s
       retries: 10
 
-# Réseau par défaut du projet avec un sous-réseau FIXE : sans cela Docker en choisit un au hasard dans 172.16.0.0/12
-# (ou 192.168.0.0/16) au premier démarrage, et pg_hba.conf / le pare-feu ne pourraient viser qu'une plage large.
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: ${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}
+volumes:
+  pgdata:

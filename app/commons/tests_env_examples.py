@@ -98,7 +98,7 @@ class EnvExamplesTests(SimpleTestCase):
         self.assertEqual(module.ALLOWED_HOSTS, ["www.example.org"])
         self.assertEqual(module.CSRF_TRUSTED_ORIGINS, ["https://www.example.org"])
         self.assertFalse(module.ANALYTICS)
-        self.assertEqual(module.DATABASES["default"]["HOST"], "host.docker.internal")
+        self.assertEqual(module.DATABASES["default"]["HOST"], "db")
         self.assertEqual(module.CACHES["default"]["LOCATION"], "redis://redis:6379")
 
     def test_optional_lines_are_valid_when_uncommented(self):
@@ -124,6 +124,12 @@ class EnvExamplesTests(SimpleTestCase):
         self.assertEqual(sorted(documented - used), [])
         # Les valeurs par défaut du modèle sont celles de compose.prod.yaml.
         compose = (DEPLOY / "compose.prod.yaml").read_text(encoding="utf-8")
-        self.assertIn("${LEXPAGE_DOCKER_SUBNET:-172.30.249.0/24}", compose)
-        self.assertIn("LEXPAGE_DOCKER_SUBNET=172.30.249.0/24", example)
-        self.assertIn("LEXPAGE_PG_IMAGE=postgres:19", example)
+        self.assertIn("${LEXPAGE_PG_IMAGE:-docker.io/library/postgres:19}", compose)
+        self.assertIn("LEXPAGE_PG_IMAGE=docker.io/library/postgres:19", example)
+
+    def test_development_and_production_use_the_same_postgresql(self):
+        # PostgreSQL de développement (compose.yaml) et de production (service db) : même image.
+        development = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        production = (DEPLOY / "compose.prod.yaml").read_text(encoding="utf-8")
+        image = re.search(r"\$\{LEXPAGE_PG_IMAGE:-([^}]+)\}", production).group(1)
+        self.assertIn(f"image: {image}\n", development)

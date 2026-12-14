@@ -12,13 +12,13 @@
 #   --allow-dirty  accepte un arbre Git modifié (répétitions seulement : la version déployée n'est plus
 #                  celle d'un commit identifiable)
 #
-# Étapes : vérifications, sauvegarde pg_dump (deploy/backup.sh), construction de l'image locale
-# lexpage:<commit>, migrations, démarrage (copie des statiques puis web), smoke test HTTP. Si le démarrage
-# ou le smoke test échoue, l'image précédente est relancée automatiquement (sans reconstruction).
+# Étapes : vérifications, démarrage de PostgreSQL (service db) et de Redis, sauvegarde pg_dump (deploy/backup.sh),
+# construction de l'image locale lexpage:<commit>, migrations, démarrage (copie des statiques puis web), smoke test
+# HTTP. Si le démarrage ou le smoke test échoue, l'image précédente est relancée automatiquement (sans reconstruction).
 #
 # Réglages facultatifs du serveur, dans deploy/.env ou dans l'environnement (voir docs/DEPLOIEMENT.md) :
 # LEXPAGE_ENV_FILE, LEXPAGE_PORT, LEXPAGE_STATIC_DIR, LEXPAGE_MEDIA_DIR, LEXPAGE_BACKUP_DIR,
-# LEXPAGE_PG_IMAGE, LEXPAGE_STATE_DIR, LEXPAGE_DOCKER_SUBNET.
+# LEXPAGE_PG_IMAGE, LEXPAGE_STATE_DIR.
 #
 # Idempotent : relancer le script sur le même commit reconstruit (depuis le cache), rejoue des migrations
 # déjà appliquées (sans effet) et redémarre proprement.
@@ -100,6 +100,24 @@ preflight() {
   [ -n "$SITE_HOST" ] || die "DJANGO_ALLOWED_HOSTS manque dans $ENV_FILE."
 }
 
+# PostgreSQL et Redis : démarrés (sans effet s'ils tournent déjà) et attendus jusqu'à leur healthcheck.
+start_services() {
+  compose up -d --wait db redis \
+    || die "PostgreSQL ou Redis ne démarre pas (« docker compose -f deploy/compose.prod.yaml logs db redis »)."
+}
+
+# Garde-fou : une base sans table django_migrations alors qu'une version est déjà déployée signale un volume
+# perdu, ou une version majeure de PostgreSQL changée par LEXPAGE_PG_IMAGE (nouveau répertoire de données, vide).
+check_not_empty() {
+  [ -f "$CURRENT_FILE" ] || return 0
+  local present
+  present="$(compose exec -T db sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -XAt' \
+    <<< "SELECT to_regclass('public.django_migrations') IS NOT NULL;")" || die "impossible d'interroger PostgreSQL."
+  [ "$present" = "t" ] || die "la base est VIDE alors qu'une version est déjà déployée ($(cut -d' ' -f3 "$CURRENT_FILE")) :
+volume pgdata perdu, ou version majeure de PostgreSQL changée (LEXPAGE_PG_IMAGE) ? Rien n'a été modifié. Voir
+docs/DEPLOIEMENT.md (« Changer de version majeure de PostgreSQL ») ou restaurer une sauvegarde."
+}
+
 smoke_test() {
   local url="http://127.0.0.1:${LEXPAGE_PORT}"
   local code hashed static_dir
@@ -167,7 +185,7 @@ if [ "$ROLLBACK" = 1 ]; then
   echo "Version actuelle : ${CUR_VERSION}"
   echo "Version relancée : ${PREV_VERSION} (${PREV_COMMIT}), image ${PREV_IMAGE}"
   echo "Les migrations déjà appliquées ne sont PAS annulées. Si l'ancienne version est incompatible avec la"
-  echo "base migrée, restaurer d'abord une sauvegarde de ${LEXPAGE_BACKUP_DIR:-./backups} (pg_restore --clean --if-exists)."
+  echo "base migrée, restaurer d'abord une sauvegarde de ${LEXPAGE_BACKUP_DIR:-./backups} (docs/DEPLOIEMENT.md, « Retour arrière »)."
   if [ "$DRY_RUN" = 1 ]; then echo "(--dry-run : rien n'est modifié)"; exit 0; fi
   confirm
   IMAGE="$PREV_IMAGE"
@@ -220,13 +238,18 @@ if [ "$SKIP_BACKUP" = 1 ]; then echo "ATTENTION : --skip-backup, la base ne sera
 
 if [ "$DRY_RUN" = 1 ]; then
   step "Plan (--dry-run : rien n'est modifié)"
-  [ "$SKIP_BACKUP" = 1 ] || echo "1. sauvegarde pg_dump dans ${LEXPAGE_BACKUP_DIR:-./backups}"
-  echo "2. construction de l'image ${IMAGE}"
-  echo "3. migrate, puis copie des statiques et démarrage (docker compose up -d)"
-  echo "4. smoke test HTTP sur http://127.0.0.1:${LEXPAGE_PORT} (Host: ${SITE_HOST})"
+  echo "1. démarrage de PostgreSQL (service db) et de Redis, s'ils ne tournent pas"
+  [ "$SKIP_BACKUP" = 1 ] || echo "2. sauvegarde pg_dump dans ${LEXPAGE_BACKUP_DIR:-./backups}"
+  echo "3. construction de l'image ${IMAGE}"
+  echo "4. migrate, puis copie des statiques et démarrage (docker compose up -d)"
+  echo "5. smoke test HTTP sur http://127.0.0.1:${LEXPAGE_PORT} (Host: ${SITE_HOST})"
   exit 0
 fi
 confirm
+
+step "PostgreSQL et Redis"
+start_services
+check_not_empty
 
 BACKUP_FILE=""
 if [ "$SKIP_BACKUP" = 1 ]; then
@@ -239,15 +262,17 @@ fi
 step "Construction de l'image ${IMAGE}"
 compose build web
 
-step "Mise à jour de l'image Redis"
-compose pull redis || log "Avertissement : image Redis non mise à jour (réseau ?), l'image locale est conservée."
+# Versions correctives seulement : le tag de LEXPAGE_PG_IMAGE fixe la version majeure. Les conteneurs sont recréés
+# sur les nouvelles images par le `up` du démarrage (les données restent dans le volume pgdata).
+step "Mise à jour des images PostgreSQL et Redis"
+compose pull db redis || log "Avertissement : images non mises à jour (réseau ?), les images locales sont conservées."
 
 step "Migrations"
 if ! compose run --rm -T --no-deps web python manage.py migrate --noinput -v 2; then
   log ""
   log "ÉCHEC des migrations. Les conteneurs en cours n'ont pas été modifiés."
   log "Si la base est partiellement migrée, la restaurer depuis la sauvegarde : ${BACKUP_FILE:-aucune}"
-  log "(pg_restore --clean --if-exists --no-owner --role=<rôle lexpage> -d <base> <fichier>)."
+  log "(docs/DEPLOIEMENT.md, « Retour arrière » : pg_restore --clean --if-exists dans le service db)."
   exit 1
 fi
 
