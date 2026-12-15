@@ -99,9 +99,11 @@ case "$command" in
     up
     # LiveServerTestCase sert les fichiers statiques collectés (STATIC_ROOT), comme la CI.
     DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage collectstatic --noinput -v 0
+    # Firefox passe en mode sans interface dès que MOZ_HEADLESS est non vide, même « 0 » :
+    # MOZ_HEADLESS=0 retire donc la variable pour afficher la fenêtre.
+    if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; fi
     DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 \
       SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver \
-      MOZ_HEADLESS="${MOZ_HEADLESS:-1}" \
       manage test -p 'tests_selenium*.py' "$@"
     ;;
   manage)
