@@ -1,44 +1,37 @@
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 
-# Django stuff:
+# Node
+node_modules/
+
+# Éditeurs
+.idea/
+.vscode/
+
+# Django
 *.log
+app/db/
+app/media_pub/*
+!app/media_pub/README
+app/static_pub/
 
-# Lexpage-specific
+# Configuration locale du serveur actuel (voir app/settings_production.py)
 app/settings_prod.py
 
-# Bower
-bower_components
-
-# Sass cache
-*.sass-cache
-
-# Misc
-.bundle
-
-# node modules
-node_modules/*
-
-# IDE
-.idea
-.vscode
-.pytest_cache
-
-# Python
-env_lexpage*
-venv*
-.mypy_cache
-
-# Gunicorn
-gunicorn.pid
-
-# Static files
-app/static_pub/*
+# Fichiers frontend générés (npm run build)
 app/commons/static/css/*.css
 app/commons/static/js/nunjucks.templates.js
 app/commons/static/libs/
-vendor/
+
+# Répétition de la migration (scripts/rehearse_migration.sh)
 artifacts/
 
 # Serveur de production : configuration et état locaux de deploy/ (voir docs/DEPLOIEMENT.md)
