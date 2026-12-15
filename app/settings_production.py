@@ -13,7 +13,6 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 from settings_common import *
-from settings_env import cache_from_env, database_from_env
 
 
 def _required(name):
@@ -63,12 +62,14 @@ SITE_DOMAIN = os.environ.get("SITE_DOMAIN") or ALLOWED_HOSTS[0]
 ANALYTICS = _bool("ANALYTICS")
 
 
-# Database & cache
-DATABASES = database_from_env(
-    conn_max_age=int(os.environ.get("DJANGO_CONN_MAX_AGE", "60")),
-    conn_health_checks=True,
-)
-CACHES = cache_from_env()
+# Database & cache: those of settings_common (POSTGRES_* and REDIS_LOCATION), with persistent connections.
+DATABASES = {
+    "default": {
+        **DATABASES["default"],
+        "CONN_MAX_AGE": int(os.environ.get("DJANGO_CONN_MAX_AGE", "60")),
+        "CONN_HEALTH_CHECKS": True,
+    }
+}
 
 
 # Email & admin

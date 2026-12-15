@@ -26,13 +26,21 @@ FAKE_ENV = {
 
 
 def load_settings_production(env):
-    """Import a fresh copy of settings_production with exactly the given environment."""
+    """
+    Import a fresh copy of settings_production with exactly the given environment. settings_common reads the
+    environment too (database and cache): it is imported again as well, then the original module is put back.
+    """
+    common = sys.modules.get("settings_common")
     with mock.patch.dict(os.environ, env, clear=True):
         sys.modules.pop("settings_production", None)
+        sys.modules.pop("settings_common", None)
         try:
             return importlib.import_module("settings_production")
         finally:
             sys.modules.pop("settings_production", None)
+            sys.modules.pop("settings_common", None)
+            if common is not None:
+                sys.modules["settings_common"] = common
 
 
 def boom(request):

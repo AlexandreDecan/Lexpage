@@ -1,7 +1,6 @@
 import os
 
 from settings_common import *
-from settings_env import cache_from_env, database_from_env
 
 # General
 DEBUG = True
@@ -10,8 +9,8 @@ SITE_NAME = "Lexpage-devel"
 SITE_DEMONYM = "Lexpagiens"
 
 
-# Static
-MINIFY_JS = MINIFY_CSS = False
+# Static: not minified, unless DJANGO_MINIFY is set (e.g. to run the Selenium tests on minified files).
+MINIFY_JS = MINIFY_CSS = os.environ.get("DJANGO_MINIFY", "").strip().lower() in ("1", "true", "yes", "on")
 # Development servers serve source files, so they cannot serve manifest-hashed URLs.
 STORAGES = {
     **STORAGES,
@@ -21,11 +20,9 @@ STORAGES = {
 }
 
 
-# Database & cache: PostgreSQL 19 and Redis, as in production, from compose.yaml (scripts/dev.sh up).
-# The defaults match compose.yaml; POSTGRES_* and REDIS_LOCATION point elsewhere (CI services).
-DATABASES = database_from_env()
-DATABASES["default"]["PASSWORD"] = os.environ.get("POSTGRES_PASSWORD", "postgres")
-CACHES = cache_from_env()
+# Database & cache: those of settings_common (PostgreSQL 19 and Redis from compose.yaml, scripts/dev.sh up, or
+# elsewhere through POSTGRES_* and REDIS_LOCATION, e.g. CI services), with the password of compose.yaml by default.
+DATABASES = {"default": {**DATABASES["default"], "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "postgres")}}
 
 
 # Email & admin

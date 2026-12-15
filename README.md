@@ -87,11 +87,12 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le fichier *settings_dev.py* contient les paramètres de développement, et doivent être utilisés en local.
    Il charge automatiquement tout ce qui se trouve dans *settings_common.py*. Il utilise PostgreSQL et Redis, comme
    la production : ceux de *compose.yaml* par défaut, ou ceux indiqués par les variables `POSTGRES_*` et
-   `REDIS_LOCATION`.
- - Le fichier *settings_ci.py* contient les paramètres des tests (CI et `scripts/dev.sh test`) : ceux de
-   développement, avec les fichiers statiques minifiés comme en production.
+   `REDIS_LOCATION`. Il sert aussi aux tests (CI et `scripts/dev.sh test`), avec `DJANGO_MINIFY=1` pour minifier
+   les fichiers statiques comme en production.
  - Le fichier *settings_production.py* configure la production à partir de variables d'environnement
    (voir `docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
+ - Le fichier *settings_build.py* sert à la construction de l'image Docker (`collectstatic`) et à la vérification des
+   migrations en CI : stockage des fichiers statiques de la production, sans secret ni base de données.
  - Le reste est classique pour du Django.
 
 La racine du dépôt contient notamment :
@@ -167,7 +168,7 @@ tourner dans un autre terminal.
 ### Tests
 
 ```sh
-scripts/dev.sh test                      # tests unitaires (réglages de la CI : settings_ci)
+scripts/dev.sh test                      # tests unitaires (réglages de la CI : settings_dev, DJANGO_MINIFY=1)
 scripts/dev.sh test --parallel           # les arguments sont transmis à « manage.py test »
 scripts/dev.sh test blog.tests           # une application ou un module
 scripts/dev.sh selenium                  # tests Selenium (Firefox sans interface ; MOZ_HEADLESS=0 pour le voir)
@@ -177,7 +178,7 @@ Django crée et supprime lui-même une base `test_appdb` sur le PostgreSQL de d�
 
 ```sh
 scripts/dev.sh up
-DJANGO_SETTINGS_MODULE=settings_ci uv run coverage run app/manage.py test --parallel
+DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 uv run coverage run app/manage.py test --parallel
 uv run coverage combine && uv run coverage report
 ```
 

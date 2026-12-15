@@ -18,7 +18,9 @@ defaults:
     shell: bash
 
 env:
-  DJANGO_SETTINGS_MODULE: settings_ci
+  DJANGO_SETTINGS_MODULE: settings_dev
+  # Fichiers statiques minifiés comme en production (collectstatic et tests).
+  DJANGO_MINIFY: '1'
   POSTGRES_DB: appdb
   POSTGRES_USER: postgres
   POSTGRES_PASSWORD: ci-password

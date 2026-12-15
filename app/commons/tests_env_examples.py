@@ -48,7 +48,7 @@ class EnvExamplesTests(SimpleTestCase):
         example = (DEPLOY / "lexpage.env.example").read_text(encoding="utf-8")
         documented = {name for name, _value in ENV_LINE.findall(example)}
         read = variables_read_by(ROOT / "app" / "settings_production.py") | variables_read_by(
-            ROOT / "app" / "settings_env.py"
+            ROOT / "app" / "settings_common.py"
         )
         # Garde-fou : l'analyse doit bien trouver les variables connues.
         self.assertGreaterEqual(len(read), 20, sorted(read))
@@ -73,7 +73,7 @@ class EnvExamplesTests(SimpleTestCase):
         documented = {name for name, _value in ENV_LINE.findall(example)}
         known = (
             variables_read_by(ROOT / "app" / "settings_production.py")
-            | variables_read_by(ROOT / "app" / "settings_env.py")
+            | variables_read_by(ROOT / "app" / "settings_common.py")
             | {"GUNICORN_WORKERS", "GUNICORN_TIMEOUT", "PORT"}
         )
         self.assertEqual(sorted(documented - known), [])

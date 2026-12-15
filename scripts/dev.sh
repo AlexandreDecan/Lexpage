@@ -6,8 +6,8 @@
 #   up                 démarre PostgreSQL et Redis et attend qu'ils soient prêts (sans effet s'ils tournent déjà)
 #   init               migrate, loaddata devel et createsuperuser (première utilisation)
 #   run [args]         serveur de développement sur http://localhost:8000 (manage.py runserver)
-#   test [args]        tests unitaires, avec les réglages de la CI (settings_ci)
-#   selenium [args]    tests Selenium dans Firefox sans interface (settings_ci)
+#   test [args]        tests unitaires, avec les réglages de la CI (settings_dev, fichiers minifiés)
+#   selenium [args]    tests Selenium dans Firefox sans interface (settings_dev, fichiers minifiés)
 #   manage args...     n'importe quelle commande manage.py (settings_dev)
 #   psql               console psql sur la base de développement
 #   down               arrête les conteneurs (les données sont conservées)
@@ -92,14 +92,14 @@ case "$command" in
   test)
     need_frontend
     up
-    DJANGO_SETTINGS_MODULE=settings_ci manage test "$@"
+    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage test "$@"
     ;;
   selenium)
     need_frontend
     up
     # LiveServerTestCase sert les fichiers statiques collectés (STATIC_ROOT), comme la CI.
-    DJANGO_SETTINGS_MODULE=settings_ci manage collectstatic --noinput -v 0
-    DJANGO_SETTINGS_MODULE=settings_ci \
+    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage collectstatic --noinput -v 0
+    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 \
       SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver \
       MOZ_HEADLESS="${MOZ_HEADLESS:-1}" \
       manage test -p 'tests_selenium*.py' "$@"

@@ -257,7 +257,7 @@ voir la section 4 du runbook.
 
 ## Variables d'environnement (`lexpage.env`)
 
-Lues par `app/settings_production.py` et `app/settings_env.py`. **Modèle commenté : `deploy/lexpage.env.example`** (valeurs
+Lues par `app/settings_production.py` et `app/settings_common.py`. **Modèle commenté : `deploy/lexpage.env.example`** (valeurs
 factices, aucun secret ; un test vérifie que chaque variable lue par les réglages y figure) :
 
 | Variable | Obligatoire | Description |
