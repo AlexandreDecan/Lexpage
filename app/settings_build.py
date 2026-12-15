@@ -7,3 +7,6 @@ DATABASES = {
         "NAME": ":memory:",
     }
 }
+
+# Neither secret nor reCAPTCHA key here: this module never serves a page (collectstatic, makemigrations --check).
+SILENCED_SYSTEM_CHECKS = ["django_recaptcha.recaptcha_test_key_error"]
