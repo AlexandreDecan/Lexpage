@@ -1,0 +1,85 @@
+//
+// Bootstrap 3 components that Bootstrap 5 dropped and that Lexpage still uses
+// --------------------------------------------------
+
+// Headings had a top margin in Bootstrap 3 (Bootstrap 5's reboot removes it).
+h1, h2, h3 {
+  margin-top: 20px;
+}
+
+h4, h5, h6 {
+  margin-top: 10px;
+}
+
+.dropdown-header {
+  margin-top: 0;
+}
+
+// Wells
+.well {
+  min-height: 20px;
+  padding: 19px;
+  margin-bottom: 20px;
+  background-color: $well-bg;
+  border: 1px solid $well-border;
+  border-radius: $border-radius;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .05);
+
+  blockquote {
+    border-color: rgba(0, 0, 0, .15);
+  }
+}
+
+// Default button: white, with a gray border
+.btn-default {
+  @include button-variant(
+    $btn-default-bg,
+    $btn-default-border,
+    $btn-default-color,
+    $hover-background: shade-color($btn-default-bg, 10%),
+    $hover-border: shade-color($btn-default-border, 20%),
+    $hover-color: $gray-dark,
+    $active-background: shade-color($btn-default-bg, 10%),
+    $active-border: shade-color($btn-default-border, 20%),
+    $active-color: $gray-dark
+  );
+}
+
+// Extra small button
+.btn-xs {
+  @include button-size($padding-xs-vertical, $padding-xs-horizontal, $font-size-sm, $border-radius-sm);
+}
+
+// Badges have a gray background unless a text-bg-* utility sets one.
+.badge {
+  background-color: $gray-light;
+}
+
+// Pagination was an inline block, which its parent could center.
+.pagination {
+  display: inline-flex;
+  margin: 20px 0;
+}
+
+// Horizontal description lists
+.dl-horizontal {
+  dd {
+    margin-bottom: 0;
+  }
+
+  @include media-breakpoint-up(md) {
+    dt {
+      float: left;
+      width: 160px;
+      clear: left;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    dd {
+      margin-left: 180px;
+    }
+  }
+}

@@ -18,8 +18,7 @@
   "devDependencies": {
     "@fortawesome/fontawesome-free": "7.3.1",
     "autoprefixer": "10.7.1",
-    "bootstrap-autohidingnavbar": "4.0.0",
-    "bootstrap-sass": "3.4.3",
+    "bootstrap": "5.3.9",
     "dayjs": "1.11.23",
     "devbridge-autocomplete": "2.0.7",
     "jquery": "3.7.1",

@@ -4,32 +4,38 @@
     {{ field }}
 {% else %}
 
-    <div class="form-group {{ field.css_classes }}{% if field.errors %} has-error{% endif %}">
+    <div class="mb-3 {{ field.css_classes }}">
         {% if field|widget_type == 'checkboxinput' %}
-            <div class="checkbox {{ field.css_classes }}">
-                <label class="control-label {% if field.field.required %}required-field{% endif %}"
-                    for="{{ field.id_for_label }}">
-                {{ field }} {{ field.label }}</label>
+            <div class="form-check {{ field.css_classes }}">
+                {% if field.errors %}{{ field|add_class:"form-check-input is-invalid" }}{% else %}{{ field|add_class:"form-check-input" }}{% endif %}
+                <label class="form-check-label {% if field.field.required %}required-field{% endif %}"
+                    for="{{ field.id_for_label }}">{{ field.label }}</label>
             </div>
         {% else %}
-            <label class="control-label {% if field.field.required %}required-field{% endif %}"
+            <label class="form-label {% if field.field.required %}required-field{% endif %}"
                     for="{{ field.id_for_label }}">
                 {{ field.label }}{% if field.field.required %} *{% endif %}
             </label>
 
-            {{ field|add_class:"form-control" }}
+            {% if field|widget_type == 'select' %}
+                {% if field.errors %}{{ field|add_class:"form-select is-invalid" }}{% else %}{{ field|add_class:"form-select" }}{% endif %}
+            {% elif field.errors %}
+                {{ field|add_class:"form-control is-invalid" }}
+            {% else %}
+                {{ field|add_class:"form-control" }}
+            {% endif %}
         {% endif %}
 
         {% if field.errors %}
             {% for error in field.errors %}
-                <span class="label label-danger">
+                <span class="badge text-bg-danger">
                     {{ error }}
                 </span>
             {% endfor %}
         {% endif %}
 
         {% if field.help_text %}
-            <p class="help-block">{{ field.help_text|safe|linebreaksbr }}</p>
+            <p class="form-text">{{ field.help_text|safe|linebreaksbr }}</p>
         {% endif %}
 
     </div>

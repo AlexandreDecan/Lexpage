@@ -4,7 +4,7 @@
 h2 {
   font-family: "Frijole", Helvetica, sans-serif;
   border: 0;
-  font-size: $font-size-h2 * 0.9;
+  font-size: $h2-font-size * 0.9;
   text-shadow: 0 4px 5px color.adjust(color.adjust($brand-primary, $lightness: 30%), $alpha: 0.6);
   .btn {
     text-shadow: none;
@@ -16,7 +16,7 @@ h2 {
 
   .navbar-brand {
     font-family: "Frijole", Helvetica, sans-serif;
-    font-size: $font-size-large * 1.4;
+    font-size: $font-size-lg * 1.4;
     white-space: nowrap;
   }
 }
@@ -28,7 +28,7 @@ h2 {
 
   @include z-depth(4);
 
-  border-radius: 0px 0px $border-radius-base $border-radius-base;
+  border-radius: 0px 0px $border-radius $border-radius;
   border-top: 6px solid $brand-primary;
   background-image: linear-gradient(color.adjust($brand-primary-alt, $lightness: 50%), white 45px);
 }

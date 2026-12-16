@@ -1,5 +1,7 @@
 //
 // Variables
+// Loaded after the brand colors of the theme and before the Bootstrap variables:
+// the Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
 // --------------------------------------------------
 
 
@@ -9,74 +11,131 @@
 $gray-base:              #000 !default;
 $gray-darker:            color.adjust($gray-base, $lightness: 13.5%) !default; // #222
 $gray-dark:              color.adjust($gray-base, $lightness: 20%) !default;   // #333
-$gray:                   color.adjust($gray-base, $lightness: 33.5%) !default; // #555
 $gray-light:             color.adjust($gray-base, $lightness: 46.7%) !default; // #777
 $gray-lighter:           color.adjust($gray-base, $lightness: 93.5%) !default; // #eee
 
 $mutedColor:            lightgray;
 
+$primary:               $brand-primary;
+$info:                  $brand-info;
+$success:               #5cb85c;
+$warning:               #f0ad4e;
+$danger:                #d9534f;
+
+// Bootstrap 3 chose white or black text on its buttons, regardless of contrast.
+$min-contrast-ratio:    2.5;
+
 
 //== Scaffolding
 //
 
-$body-bg:               fff; //lighten($brand-info, 35%);
-$link-color:            $brand-primary-alt; //$brand-info;
+$body-bg:               #fff;
+$body-color:            $gray-dark;
+$link-color:            $brand-primary-alt;
 $link-hover-color:      $brand-primary;
+$link-decoration:       none;
+$link-hover-decoration: underline;
 
 
 //== Typography
 //
 
-$font-family-sans-serif:  "Helvetica Neue",Helvetica,Arial,sans-serif;
-$font-family-serif:  serif;
-$font-family-base: $font-family-sans-serif;
+$font-family-sans-serif:  "Helvetica Neue", Helvetica, Arial, sans-serif;
+$font-family-serif:       serif;
+$font-family-base:        $font-family-sans-serif;
 
+// 14px, as with Bootstrap 3 (Bootstrap 5 uses 16px)
+$font-size-base:          .875rem;
+$line-height-base:        1.428571429;
+$paragraph-margin-bottom: 10px;
+
+$h1-font-size:            2.25rem;   // 36px
+$h2-font-size:            1.875rem;  // 30px
+$h3-font-size:            1.5rem;    // 24px
+$h4-font-size:            1.125rem;  // 18px
+$h5-font-size:            .875rem;   // 14px
+$h6-font-size:            .75rem;    // 12px
+$headings-font-weight:    500;
+$headings-line-height:    1.1;
+$headings-margin-bottom:  10px;
 $headings-color:          $brand-primary;
+
+
+//== Spacing
+// Bootstrap 3 paddings, used by the Lexpage styles
+
+$padding-xs-vertical:       1px;
+$padding-xs-horizontal:     5px;
+$padding-small-vertical:    5px;
+$padding-small-horizontal:  10px;
+$padding-base-vertical:     6px;
+$padding-base-horizontal:   12px;
+$padding-large-vertical:    10px;
+$padding-large-horizontal:  16px;
+
+
+//== Grid
+// Bootstrap 3 gutters and container widths. Its breakpoints were 768px (sm), 992px (md) and 1200px (lg):
+// they are Bootstrap 5's md, lg and xl.
+
+$grid-gutter-width:       30px;
+$container-max-widths: (
+  sm: 100%,
+  md: 750px,
+  lg: 970px,
+  xl: 1170px
+);
+
 
 //== Components
 //
 
-$border-radius-small:       3px; //6px;
-$border-radius-base:        5px; //10px;
-$border-radius-large:       8px; //14px;
+$border-radius-sm:          3px;
+$border-radius:             5px;
+$border-radius-lg:          8px;
 
 
 //== Buttons
 //
 
 $btn-default-color:              $gray-light;
+$btn-default-bg:                 #fff;
+$btn-default-border:             #ccc;
+
+
+//== Forms
+//
+
+$form-label-font-weight:         bold;
+$form-label-margin-bottom:        5px;
 
 
 //== Dropdowns
 //
 
+$dropdown-padding-y:             5px;
+$dropdown-item-padding-y:        3px;
+$dropdown-item-padding-x:        20px;
+$dropdown-header-padding-y:      3px;
+$dropdown-header-padding-x:      20px;
 $dropdown-link-color:            $brand-primary-alt;
 $dropdown-link-hover-color:      #fff;
 $dropdown-link-hover-bg:         $brand-primary-alt;
+$dropdown-link-active-color:     #fff;
+$dropdown-link-active-bg:        $brand-primary-alt;
+
 
 //== Navbar
 //
 
-// Basics of a navbar
+$navbar-height:                  50px;
+// The navbar toggles have no caret, as with Bootstrap 3
+$enable-caret:                   false;
+$navbar-padding-y:               0;
+
 $navbar-default-color:             white;
 $navbar-default-bg:                $brand-primary-alt;
-$navbar-default-border:            $brand-primary-alt;
-
-// Navbar links
-$navbar-default-link-color:                $navbar-default-color;
-$navbar-default-link-hover-color:          $navbar-default-color;
-$navbar-default-link-hover-bg:             color.adjust($navbar-default-bg, $lightness: -30%);
-$navbar-default-link-active-bg:            $navbar-default-color;
-$navbar-default-brand-color:               $navbar-default-color;
-
-// Navbar brand label
-$navbar-default-brand-hover-color:         color.adjust($navbar-default-brand-color, $lightness: 20%);
-
-
-//== Navs
-//
-
-$nav-link-hover-bg:                         $navbar-default-bg;
+$navbar-default-link-hover-bg:     color.adjust($navbar-default-bg, $lightness: -30%);
 
 
 //== Pagination
@@ -84,24 +143,33 @@ $nav-link-hover-bg:                         $navbar-default-bg;
 
 $pagination-color:                     $brand-info;
 $pagination-bg:                        transparent;
-$pagination-border:                    $mutedColor;
+$pagination-border-color:              $mutedColor;
 
 $pagination-hover-color:               white;
 $pagination-hover-bg:                  $brand-info;
-$pagination-hover-border:              $brand-info;
+$pagination-hover-border-color:        $brand-info;
+
+$pagination-focus-color:               white;
+$pagination-focus-bg:                  $brand-info;
 
 $pagination-active-color:              white;
 $pagination-active-bg:                 $brand-info;
-$pagination-active-border:             transparent;
+$pagination-active-border-color:       transparent;
 
 $pagination-disabled-color:            $gray-light;
 $pagination-disabled-bg:               transparent;
-$pagination-disabled-border:           $mutedColor;
+$pagination-disabled-border-color:     $mutedColor;
 
 
-//== Wells
+//== Badges
 //
-//##
+
+$badge-font-size:                      .75em;
+$badge-border-radius:                  10px;
+
+
+//== Wells (not part of Bootstrap 5, see _components.scss)
+//
 
 $well-bg:                     color.adjust($brand-primary-alt, $lightness: 60%);
 $well-border:                 color.adjust($well-bg, $lightness: -20%);

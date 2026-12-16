@@ -68,12 +68,12 @@
             <span>
             {% if user.is_authenticated %}
                 {% if thread.flag.message.date >= message.date %}
-                    <a data-toggle="tooltip" class="btn btn-info btn-xs btn-circle"
+                    <a data-bs-toggle="tooltip" class="btn btn-info btn-xs btn-circle"
                     title="Marquer ce message comme non-lu"
                     href="{% url 'board_message_mark_unread' message.pk %}">
                     <span class="fa-regular fa-eye-slash"></span></a>
                 {% else %}
-                    <a data-toggle="tooltip" class="btn btn-danger btn-xs btn-circle"
+                    <a data-bs-toggle="tooltip" class="btn btn-danger btn-xs btn-circle"
                         href="{% url 'board_message_mark_unread' message.pk %}"
                         title="Marquer à nouveau ce message comme non-lu">
                          <span class="fa-regular fa-eye-slash"></span></a>
@@ -115,14 +115,14 @@
             <div class="message-actions">
                 <a class="btn btn-sm btn-primary btn-circle"
                     href="#reply"
-                    data-toggle="tooltip"
+                    data-bs-toggle="tooltip"
                     data-messageid="board-message-{{ message.pk }}"
                     data-quote="{% url 'board_api_message-detail' message.pk %}"
                     title="Citer le message">
                     <span class="fa-solid fa-reply"></span></a>
                 <a class="btn btn-xs btn-info btn-circle"
                     href="#reply"
-                    data-toggle="tooltip"
+                    data-bs-toggle="tooltip"
                     data-messageid="board-message-{{ message.pk }}"
                     data-addquote="{% url 'board_api_message-detail' message.pk %}"
                     title="Ajouter aux messages cités">
@@ -130,18 +130,18 @@
                 {% if message.author == user and not message.moderated %}
                     <a class="btn btn-xs btn-default btn-circle"
                         href="{% url 'board_message_edit' message.pk %}"
-                        data-toggle="tooltip"
+                        data-bs-toggle="tooltip"
                         title="Éditer le message"><span class="fa-regular fa-pen-to-square"></span></a>
                 {% elif perms.board.can_moderate %}
                     <a class="btn btn-xs btn-warning btn-circle"
                         href="{% url 'board_message_edit' message.pk %}"
-                        data-toggle="tooltip"
+                        data-bs-toggle="tooltip"
                         title="Modérer le message"><span class="fa-regular fa-pen-to-square"></span></a>
                 {% endif %}
                 {% if perms.board.can_destroy or message.author == user and message.is_time_to_delete %}
                     <a class="confirm-action btn btn-xs btn-danger btn-circle"
                         href="{% url 'board_message_delete' message.pk %}"
-                        data-toggle="tooltip"
+                        data-bs-toggle="tooltip"
                         title="Supprimer le message"><span class="fa-regular fa-trash-can"></span></a>
                 {% endif %}
             </div>

@@ -2,11 +2,11 @@
 h2 {
   border-bottom: none;
   font-family: Damion, sans serif;
-  font-size: $font-size-h2 * 1.1;
+  font-size: $h2-font-size * 1.1;
 }
 
 .navbar {
-  @include gradient-vertical($brand-primary, $brand-primary-alt, 50%, 90%);
+  background-image: linear-gradient(to bottom, $brand-primary 50%, $brand-primary-alt 90%);
 
   .navbar-brand {
     &:after {

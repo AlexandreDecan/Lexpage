@@ -1,0 +1,59 @@
+// Bootstrap 5 and the Lexpage styles, shared by every theme.
+// A theme imports its brand colors first, then this file, then its background and overrides.
+
+// Configuration
+@import "bootstrap/scss/functions";
+@import "lexpage/variables";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+@import "lexpage/mixins";
+
+// Layout and content
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/type";
+@import "bootstrap/scss/images";
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/grid";
+@import "bootstrap/scss/tables";
+@import "bootstrap/scss/forms";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/transitions";
+
+// Components
+@import "bootstrap/scss/dropdown";
+@import "bootstrap/scss/button-group";
+@import "bootstrap/scss/nav";
+@import "bootstrap/scss/navbar";
+@import "bootstrap/scss/card";
+@import "bootstrap/scss/pagination";
+@import "bootstrap/scss/badge";
+@import "bootstrap/scss/alert";
+@import "bootstrap/scss/list-group";
+@import "bootstrap/scss/close";
+@import "bootstrap/scss/modal";
+@import "bootstrap/scss/tooltip";
+@import "bootstrap/scss/popover";
+@import "bootstrap/scss/spinners";
+
+// Helpers and utilities
+@import "bootstrap/scss/helpers";
+@import "bootstrap/scss/utilities/api";
+
+// Lexpage specifics
+@import "lexpage/components";
+@import "lexpage/alerts";
+@import "lexpage/avatars";
+@import "lexpage/intensity";
+@import "lexpage/blog";
+@import "lexpage/board";
+@import "lexpage/footer";
+@import "lexpage/layout";
+@import "lexpage/markup";
+@import "lexpage/messaging";
+@import "lexpage/misc";
+@import "lexpage/navbar";
+@import "lexpage/sidebar";

@@ -20,11 +20,11 @@
   }
 
   &.board-threadlist-unread {
-    /* border-left-color: $alert-danger-bg; */
+    /* border-left-color: $danger-bg-subtle; */
   }
 
   &.board-threadlist-updated {
-    border-left-color: $brand-danger;
+    border-left-color: $danger;
   }
 
   .board-threadlist-title {
@@ -38,7 +38,7 @@
 
   .board-threadlist-metadata {
     color: $text-muted;
-    font-size: $font-size-small;
+    font-size: $font-size-sm;
     margin-left: $padding-base-horizontal;
   }
 
@@ -87,10 +87,10 @@
     float: left;
 
     .message-number, .message-level {
-      font-size: $font-size-small;
+      font-size: $font-size-sm;
     }
 
-    @media (max-width: $screen-sm) {
+    @include media-breakpoint-down(md) {
       text-align: left;
       width: 100%;
       margin-bottom: 3px;
@@ -105,7 +105,7 @@
       }
     }
 
-    @media (min-width: $screen-sm) {
+    @include media-breakpoint-up(md) {
       .message-level {
         display: block;
       }
@@ -118,7 +118,7 @@
 
 
   &.message-unread .message-content {
-    border-color: color.adjust($brand-danger, $lightness: 5%);
+    border-color: color.adjust($danger, $lightness: 5%);
   }
   &.message-read .message-content {
     border-color: $brand-primary;
@@ -142,7 +142,7 @@
       min-height: 90px;
     }
 
-    @media (max-width: $screen-sm) {
+    @include media-breakpoint-down(md) {
       clear: both;
       border-left-width: 4px;
 
@@ -153,13 +153,13 @@
   }
 
   // On large screen, bubble effect
-  @media (min-width: $screen-sm) {
+  @include media-breakpoint-up(md) {
     &.self-author {
       .message-content {
         margin-left: 10px;
         margin-right: 100px;
         border-right-width: 4px;
-        border-radius: $border-radius-base 0 0 $border-radius-base;
+        border-radius: $border-radius 0 0 $border-radius;
       }
 
       .message-side {
@@ -172,7 +172,7 @@
         margin-left: 100px;
         margin-right: 10px;
         border-left-width: 4px;
-        border-radius: 0 $border-radius-small $border-radius-small 0;
+        border-radius: 0 $border-radius-sm $border-radius-sm 0;
       }
     }
 
@@ -181,7 +181,7 @@
   .message-date {
     float: right;
     margin-top: -24px;
-    font-size: $font-size-small;
+    font-size: $font-size-sm;
 
     &, a {
       color: $text-muted !important;

@@ -1,9 +1,44 @@
 function activate_tooltips(target) {
     // Tooltips need a pointer that can hover (not a touch screen).
     if (window.matchMedia("(hover: hover)").matches) {
-        $(target).find("[data-toggle='tooltip']").tooltip();
-        $(target).find(".avatar[title]").tooltip();
+        $(target).find("[data-bs-toggle='tooltip'], .avatar[title]").each(function () {
+            bootstrap.Tooltip.getOrCreateInstance(this);
+        });
     }
+}
+
+// Hide the navbar when scrolling down, show it again when scrolling up.
+function autohide_navbar(navbar) {
+    var previous = window.scrollY;
+    var pending = false;
+
+    window.addEventListener('scroll', function () {
+        if (pending) {
+            return;
+        }
+        pending = true;
+        window.requestAnimationFrame(function () {
+            var current = window.scrollY;
+            var height = navbar.offsetHeight;
+
+            if (current > previous && current >= height && !navbar.classList.contains('navbar-hidden')) {
+                navbar.classList.add('navbar-hidden');
+                navbar.style.top = -height + 'px';
+                navbar.querySelectorAll('.dropdown-toggle.show').forEach(function (toggle) {
+                    bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+                });
+                // The notifications open on hover, see notifications.js
+                navbar.querySelectorAll('.dropdown.open').forEach(function (dropdown) {
+                    dropdown.classList.remove('open');
+                });
+            } else if (current < previous && navbar.classList.contains('navbar-hidden')) {
+                navbar.classList.remove('navbar-hidden');
+                navbar.style.top = '';
+            }
+            previous = current;
+            pending = false;
+        });
+    }, {passive: true});
 }
 
 function refresh_embeds(target) {
@@ -77,11 +112,15 @@ $(document).ready(function() {
 
     // Open navbar menu when hover, only if navbar is not collapsed
     $('#navbarA-collapse .dropdown-toggle').closest('li').on('mouseenter', function(){
-        if (! $('#navbarA-collapse').hasClass('in'))                
-            $(this).addClass('open');
+        if (! $('#navbarA-collapse').hasClass('show'))
+            bootstrap.Dropdown.getOrCreateInstance($(this).children('.dropdown-toggle')[0]).show();
     }).on('mouseleave', function() {
-        if (! $('#navbarA-collapse').hasClass('in')) 
-            $(this).removeClass('open');
+        if (! $('#navbarA-collapse').hasClass('show')) {
+            var toggle = $(this).children('.dropdown-toggle')[0];
+            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+            // show() gives the focus to the toggle: do not leave it highlighted.
+            toggle.blur();
+        }
     });
 
     var confirmActionForm = null;
@@ -103,10 +142,10 @@ $(document).ready(function() {
         } else {
             confirmButton.attr('href', $(this).attr('href'));
         }
-        $('#confirm-action').modal('show');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('confirm-action')).show();
     });
 
     // Auto-hide navbar on scroll
-    $(".navbar-fixed-top").autoHidingNavbar({showOnBottom: false});
+    autohide_navbar(document.getElementById('navbar'));
 });
 

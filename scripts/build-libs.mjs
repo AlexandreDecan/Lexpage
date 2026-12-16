@@ -5,10 +5,9 @@ const libraryDirectory = path.resolve('app/commons/static/libs');
 const packageDirectory = path.resolve('node_modules');
 const copies = [
   ['jquery/dist/jquery.min.js', 'jquery/dist/jquery.js'],
-  ['bootstrap-sass/assets/javascripts/bootstrap.js', 'bootstrap/js/bootstrap.js'],
+  ['bootstrap/dist/js/bootstrap.bundle.min.js', 'bootstrap/bootstrap.bundle.js'],
   ['nunjucks/browser/nunjucks-slim.min.js', 'nunjucks/nunjucks-slim.js'],
   ['devbridge-autocomplete/dist/jquery.autocomplete.min.js', 'autocomplete.js'],
-  ['bootstrap-autohidingnavbar/dist/jquery.bootstrap-autohidingnavbar.min.js', 'jquery.bootstrap-autohidingnavbar.js'],
   ['@fortawesome/fontawesome-free/css/all.min.css', 'fontawesome/css/all.css'],
 ];
 
@@ -25,12 +24,6 @@ for (const [source, destination] of copies) {
 for (const [, destination] of copies.filter(([, target]) => /\.(js|css)$/.test(target))) {
   const destinationPath = path.join(libraryDirectory, destination);
   let content = await readFile(destinationPath, 'utf8');
-  if (destination === 'bootstrap/js/bootstrap.js') {
-    content = content.replace(
-      '$.isFunction(this.options.viewport)',
-      'typeof this.options.viewport === "function"',
-    );
-  }
   await writeFile(
     destinationPath,
     content.replace(/(?:\/\/[#@]\s*sourceMappingURL=.*|\/\*[#@]\s*sourceMappingURL=.*?\*\/)/g, ''),

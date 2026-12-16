@@ -1,38 +1,83 @@
 .navbar {
-  border: none;
-  // @include gradient-vertical(lighten($navbar-default-bg, 15%), $navbar-default-bg, $navbar-height/3, 2*$navbar-height/3);
+  // Colors of the Bootstrap 3 "navbar-default", as Lexpage customized it
+  --#{$prefix}navbar-color: #{$navbar-default-color};
+  --#{$prefix}navbar-hover-color: #{$navbar-default-color};
+  --#{$prefix}navbar-active-color: #{$navbar-default-color};
+  --#{$prefix}navbar-brand-color: #{$navbar-default-color};
+  --#{$prefix}navbar-brand-hover-color: #{$navbar-default-color};
+  --#{$prefix}navbar-toggler-border-color: #{$navbar-default-color};
 
+  min-height: $navbar-height;
+  background-color: $navbar-default-bg;
+  border: none;
   @include z-depth(5);
+  // Hidden when scrolling down, see scripts.js
+  transition: top .2s ease-in-out, box-shadow .3s ease-out;
 
   .navbar-brand {
-    font-size: $font-size-large;
+    padding-top: 15px;
+    padding-bottom: 15px;
+    line-height: 20px;
+    font-size: $font-size-lg;
     font-weight: bold;
   }
 
-  .navbar-toggle {
+  .navbar-toggler {
     padding: $padding-small-vertical $padding-small-horizontal;
-    border: 1px solid $navbar-default-color!important;
+    border: 1px solid $navbar-default-color !important;
     color: $navbar-default-color;
   }
 
-  @media (max-width: $screen-sm) {
+  .navbar-nav .nav-link {
+    padding: 10px 15px;
+    line-height: 20px;
+
+    @include media-breakpoint-up(md) {
+      padding-top: 15px;
+      padding-bottom: 15px;
+    }
+
+    &:hover, &:focus-visible {
+      background-color: $navbar-default-link-hover-bg;
+    }
+
+    &.show {
+      color: #555;
+      background-color: white;
+    }
+  }
+
+  @include media-breakpoint-down(md) {
     .dropdown-header {
       display: none;
     }
   }
 
   .badge {
-    color: $btn-danger-color;
-    background-color: $btn-danger-bg;
+    color: $white;
+    background-color: $danger;
   }
 
   .dropdown-menu {
     border: none;
     padding-top: $padding-large-vertical;
     padding-bottom: $padding-large-vertical;
-    // border-bottom: 4px solid $brand-primary;
-    border-radius: $border-radius-base;
+    border-radius: $border-radius;
     @include z-depth(4);
+  }
+
+  // The notifications open on hover (see notifications.js)
+  #notifications_container.open {
+    > .nav-link {
+      color: #555;
+      background-color: white;
+    }
+
+    > .dropdown-menu {
+      display: block;
+      right: 0;
+      left: auto;
+    }
   }
 
   .navbar-right {
@@ -47,25 +92,25 @@
       width: 60px;
       height: 60px;
 
-      @include transition(opacity 0.5s linear);
+      transition: opacity 0.5s linear;
       @include z-depth(3);
 
       &:hover {
         border-radius: 50%;
       }
 
-      @media (max-width: $screen-sm) {
+      @include media-breakpoint-down(md) {
         width: 40px;
         height: 40px;
       }
     }
 
     .badge {
-      color: $btn-danger-color;
-      background-color: $btn-danger-bg;
+      color: $white;
+      background-color: $danger;
 
       &:hover {
-        background-color: color.adjust($btn-danger-bg, $lightness: 20%);
+        background-color: color.adjust($danger, $lightness: 20%);
       }
     }
   }
@@ -84,7 +129,6 @@
 
 .notification_list {
   width: 350px;
-  @extend .dropdown-menu;
   background-color: $dropdown-bg !important;
 }
 
@@ -109,7 +153,7 @@
 
   .notification_descr {
     margin-left: 30px;
-    font-size: $font-size-small;
+    font-size: $font-size-sm;
   }
 
   .notification_descr em:before {
@@ -131,6 +175,17 @@
     a {
       padding: $padding-small-horizontal;
       margin: -$padding-small-horizontal;
+    }
+
+    // Was styled by Bootstrap 3's .close
+    .close {
+      color: #000;
+      opacity: .2;
+
+      &:hover, &:focus {
+        opacity: .5;
+        text-decoration: none;
+      }
     }
   }
 }

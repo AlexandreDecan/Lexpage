@@ -22,7 +22,7 @@
   .post-date, .post-tags, .post-share, .post-comment {
     display: inline;
     color: $text-muted;
-    font-size: $font-size-small;
+    font-size: $font-size-sm;
     margin-right:10px;
     a {
       text-decoration: none;
@@ -102,14 +102,14 @@
     border-left: 0.4em solid transparent;
 
     &.quickshare-recent {
-      border-left-color: $brand-danger;
+      border-left-color: $danger;
     }
 
     .post-metadata {
       clear: both;
       text-align: left;
       margin-top: $padding-small-vertical;
-      font-size: $font-size-small;
+      font-size: $font-size-sm;
 
       .post-date {
         display: inline;
@@ -142,7 +142,7 @@
         }
 
         &.with-comment a {
-          background-color: $btn-info-bg;
+          background-color: $info;
         }
 
         &.without-comment a {
@@ -180,7 +180,7 @@
     }
 
     &.quickshare-small {
-      font-size: $font-size-small;
+      font-size: $font-size-sm;
       margin: $padding-small-vertical 0 2 * $padding-small-vertical 0;
       padding: $padding-small-vertical $padding-small-horizontal;
 
@@ -188,7 +188,7 @@
         @extend .verysmallavatar;
       }
 
-      @media (max-width: $screen-sm) {
+      @include media-breakpoint-down(md) {
         .post-metadata {
           display: none;
         }
@@ -266,7 +266,7 @@
     .post-abstract .markdown,
     .post-abstract .markdown p {
       display: inline;
-      font-size: $font-size-small;
+      font-size: $font-size-sm;
     }
 
     .post-title {
@@ -305,11 +305,11 @@
       a {
         margin-right: $padding-base-horizontal;
         img {
-          @media (max-width: $screen-sm) {
+          @include media-breakpoint-down(md) {
             max-width: 12em;
             max-height: 6em;
           }
-          @media (min-width: $screen-sm) {
+          @include media-breakpoint-up(md) {
             max-width: 16em;
             max-height: 8em;
           }
@@ -362,7 +362,7 @@
 
       &, a {
         color: $text-muted;
-        font-size: $font-size-small;
+        font-size: $font-size-sm;
       }
     }
     .post-abstract {

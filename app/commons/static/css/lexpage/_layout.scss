@@ -1,17 +1,12 @@
-/* IE10 W8, WP8 hack */
-@-ms-viewport       { width: extend-to-zoom; zoom: 1.0; }
-@viewport           { width: extend-to-zoom; zoom: 1.0; }
-
-
 /*********** Transitions */
 a, .btn, button, .navbar .badge {
-  @include transition(color 0.3s ease 0.3s);
-  @include transition(background-color 0.3s ease-out 0.3s);
-  @include transition(border-radius 0.3s ease-out 0.3s);
+  transition: color 0.3s ease 0.3s;
+  transition: background-color 0.3s ease-out 0.3s;
+  transition: border-radius 0.3s ease-out 0.3s;
 }
 
 * {
-  @include transition(box-shadow 0.3s ease-out);
+  transition: box-shadow 0.3s ease-out;
 }
 
 /*********** General layout */
@@ -22,7 +17,7 @@ a[name] {
 }
 
 .tooltip-inner {
-  border-radius: $border-radius-small;
+  border-radius: $border-radius-sm;
   padding: $padding-small-vertical $padding-small-horizontal;
   white-space: pre-wrap;
 }
@@ -45,12 +40,12 @@ a[name] {
 
   @include z-depth(4);
 
-  border-radius: 0px 0px $border-radius-base $border-radius-base;
+  border-radius: 0px 0px $border-radius $border-radius;
   border-top: 6px solid $brand-primary-alt;
 }
 
-.help-block {
-  font-size: $font-size-small;
+.form-text {
+  font-size: $font-size-sm;
 }
 
 .table.table-unbordered th, .table.table-unbordered td {
@@ -66,18 +61,18 @@ a[name] {
 }
 
 h2 {
-  font-size: $font-size-h2;
+  font-size: $h2-font-size;
   color: $brand-primary;
   border-bottom: 2px dotted $brand-primary;
   padding-bottom: $padding-base-vertical;
 }
 
 h3 {
-  font-size: $font-size-h3;
+  font-size: $h3-font-size;
 
   small, small a {
     color: $text-muted;
-    font-size: $font-size-small;
+    font-size: $font-size-sm;
   }
 }
 
@@ -93,11 +88,11 @@ input[type="file"] {
 
 // /////// Buttons
 .btn,
-.pagination li a {
+.pagination .page-link {
   text-align: center;
 
   &:hover {
-    @include box-shadow(0 2px 4px 2px rgba(0, 0, 0, 0.25));
+    box-shadow: 0 2px 4px 2px rgba(0, 0, 0, 0.25);
 
     margin-top: -2px;
     margin-bottom: 2px;
@@ -105,7 +100,7 @@ input[type="file"] {
 }
 
 // Disable for pagination
-.pagination li.disabled a:hover {
+.pagination .disabled .page-link:hover {
   box-shadow: none;
   margin-top: 0px;
   margin-bottom: 0px;

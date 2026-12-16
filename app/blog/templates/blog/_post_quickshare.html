@@ -42,7 +42,7 @@
         {% comment %}Remind that `and` has higher priority{% endcomment %}
         {% if perms.blog.can_approve or user == post.author and post.is_quickshare %}
             <div class="post-edit">
-                <a data-toggle="tooltip" title="Modifier le billet" href="{% url 'blog_post_edit' post.pk %}"><span class="fa-regular fa-pen-to-square"></span></a>
+                <a data-bs-toggle="tooltip" title="Modifier le billet" href="{% url 'blog_post_edit' post.pk %}"><span class="fa-regular fa-pen-to-square"></span></a>
             </div>
         {% endif %}
 

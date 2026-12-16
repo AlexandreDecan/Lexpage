@@ -5,17 +5,17 @@
 
 {% block content %}
 
-    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="pull-right btn btn-xs btn-info"
-            data-toggle="tooltip"
+    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="float-end btn btn-xs btn-info"
+            data-bs-toggle="tooltip"
             href="{% url 'messaging_create' profile.username %}">
             <span class="fa-solid fa-envelope"></span> envoyer un message</a>{% endif %}</h3>
 
-    <div class="media">
-        <span class="pull-left">
+    <div class="d-flex">
+        <span class="flex-shrink-0">
         <img src="{{ profile.profile.avatar }}" title="{{ profile.username }}" class="avatar"/>
         </span>
 
-    <div class="media-body">
+    <div class="flex-grow-1 ms-3">
         <dl class="dl-horizontal">
             <dt>Prénom</dt>
             <dd>{{ profile.first_name|default:'-' }}</dd>
@@ -71,8 +71,9 @@
         </dl>
     {% endif %}
     </div>
+    </div>
 
-    <div class="pull-left">
+    <div class="float-start">
         {% with profile_previous=profile.get_previous_by_date_joined %}
         {% if profile_previous %}
             <a class="btn btn-primary btn-sm" href="{% url 'profile_show' profile_previous %}"> <span class="fa-solid fa-arrow-left"></span> {{ profile_previous.username }}</a>
@@ -82,7 +83,7 @@
         {% endwith %}
     </div>
 
-    <div class="pull-right">
+    <div class="float-end">
         {% with profile_next=profile.get_next_by_date_joined %}
         {% if profile_next %}
             <a class="btn btn-primary btn-sm" href="{% url 'profile_show' profile_next %}">{{ profile_next.username }} <span class="fa-solid fa-arrow-right"></span></a>
@@ -91,6 +92,5 @@
         {% endif %}
         {% endwith %}
     </div>
-</div>
 
 {% endblock content %}

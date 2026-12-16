@@ -5,7 +5,6 @@ import postcss from 'postcss';
 import * as sass from 'sass';
 
 const cssDirectory = path.resolve('app/commons/static/css');
-const bootstrapStylesheets = path.resolve('node_modules/bootstrap-sass/assets/stylesheets');
 const themes = [
   'style',
   'style_nowel',
@@ -19,8 +18,11 @@ for (const theme of themes) {
   const source = path.join(cssDirectory, `${theme}.scss`);
   const destination = path.join(cssDirectory, `${theme}.css`);
   const compiled = sass.compile(source, {
-    loadPaths: [bootstrapStylesheets],
+    // Bootstrap is imported as "bootstrap/scss/...".
+    loadPaths: [path.resolve('node_modules')],
     quietDeps: true,
+    // Bootstrap 5.3 cannot be loaded with @use: its themes still rely on @import.
+    silenceDeprecations: ['import'],
     style: 'expanded',
   });
   const prefixed = await postcss([autoprefixer]).process(compiled.css, {

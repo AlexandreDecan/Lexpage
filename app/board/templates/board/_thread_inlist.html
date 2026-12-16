@@ -6,11 +6,11 @@
 
     {% if action and user.is_authenticated %}
         <div class="board-threadlist-actions">
-            <a class="btn btn-info btn-sm confirm-action btn-circle" data-toggle="tooltip"
+            <a class="btn btn-info btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
                 title="Marquer la discussion comme non-lue" href="{% url 'board_thread_mark_unread' thread.pk thread.slug %}">
                 <span class="fa-regular fa-eye-slash"></span></a>
             {% if perms.board.can_destroy %}
-                <a class="btn btn-danger btn-sm confirm-action btn-circle" data-toggle="tooltip"
+                <a class="btn btn-danger btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
                     title="Supprimer la conversation" href="{% url 'board_thread_delete' thread.pk thread.slug %}">
                     <span class="fa-regular fa-trash-can"></span></a>
             {% endif %}
@@ -24,19 +24,19 @@
                 <a href="{% url 'profile_show' user.username %}"><img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
             {% endwith %}
             {% for user in most_active|slice:'1:6' %}
-                <a class="hidden-xs" href="{% url 'profile_show' user.username %}"><img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
+                <a class="d-none d-md-inline" href="{% url 'profile_show' user.username %}"><img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
             {% endfor %}
             {% if most_active|length > 1 %}
-                <span class="board-threadlist-avatar-extra visible-xs-inline-block">+{{ most_active|length|add:-1 }}</span>
+                <span class="board-threadlist-avatar-extra d-inline-block d-md-none">+{{ most_active|length|add:-1 }}</span>
                 {% if most_active|length > 6 %}
-                    <span class="board-threadlist-avatar-extra hidden-xs" data-toggle="tooltip" title="{% for user in most_active|slice:'6:' %}{{ user.username }} {% endfor %}">+{{ most_active|length|add:-6 }}</span>
+                    <span class="board-threadlist-avatar-extra d-none d-md-inline" data-bs-toggle="tooltip" title="{% for user in most_active|slice:'6:' %}{{ user.username }} {% endfor %}">+{{ most_active|length|add:-6 }}</span>
                 {% endif %}
             {% endif %}
         {% endwith %}
     </div>
 
    <div class="board-threadlist-title">
-        <span class="badge intensity-{{ thread.number|scaled:50 }}-bg" data-toggle="tooltip" title="{{ thread.number }} message{{ thread.number|pluralize }}">{{ thread.number }}</span>
+        <span class="badge intensity-{{ thread.number|scaled:50 }}-bg" data-bs-toggle="tooltip" title="{{ thread.number }} message{{ thread.number|pluralize }}">{{ thread.number }}</span>
 
         {% if thread.status == thread.STATUS_READ %}
             <a href="{% url 'board_thread_show_last' thread.pk thread.slug %}#last">{{ thread.title }}</a>

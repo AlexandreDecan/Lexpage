@@ -17,7 +17,7 @@
   overflow:auto;
   margin-bottom: $padding-large-vertical;
 
-  @media (max-width: $screen-sm) {
+  @include media-breakpoint-down(md) {
     max-height: 20em;
   }
 }
@@ -30,7 +30,7 @@
 
 /* Full minichat, internal div */
 .minichat-content {
-  font-size: $font-size-small;
+  font-size: $font-size-sm;
   padding: $padding-xs-vertical $padding-xs-horizontal;
 
   .minichat-date {
@@ -76,7 +76,7 @@
       .minichat-group {
         margin-right: 35px;
         border-right: 2px solid $brand-primary;
-        border-radius: $border-radius-small 0 0 $border-radius-small;
+        border-radius: $border-radius-sm 0 0 $border-radius-sm;
       }
     }
 
@@ -88,12 +88,12 @@
         border-left: 0px;
         position: relative;
         margin-left: 35px;
-        border-radius: 0 $border-radius-small $border-radius-small 0;
+        border-radius: 0 $border-radius-sm $border-radius-sm 0;
       }
       .minichat-text {
         border-left: 2px solid $brand-primary;
         &.new{
-          border-left-color: color.adjust($brand-danger, $lightness: 5%);
+          border-left-color: color.adjust($danger, $lightness: 5%);
         }
       }
     }
@@ -104,7 +104,7 @@
 
     /* For archives */
     .minichat-text:target {
-      background-color: $alert-danger-bg;
+      background-color: $danger-bg-subtle;
     }
 
     /* Time (HH:MM) */
@@ -121,7 +121,7 @@
 .minichat-remainingChars {
   margin-top: $padding-large-vertical;
   text-align: center;
-  font-size: $font-size-small;
+  font-size: $font-size-sm;
   color: $text-muted;
 }
 
@@ -134,6 +134,6 @@
 
 .birthday .birthday_date {
   display: block;
-  font-size: $font-size-small;
+  font-size: $font-size-sm;
   color: $text-muted;
 }

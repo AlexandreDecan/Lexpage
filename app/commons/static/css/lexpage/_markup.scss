@@ -1,7 +1,7 @@
 /* ************* Markup **/
 
 form textarea.markup-input {
-  @media (max-width: $screen-sm) {
+  @include media-breakpoint-down(md) {
     height: 8em;
   }
 }
@@ -42,9 +42,9 @@ form .markup-toolbar {
 .smiley-popup {
   background-color: #ffffff;
   border:1px solid $mutedColor;
-  border-radius: $border-radius-small;
+  border-radius: $border-radius-sm;
 
-  @include box-shadow(rgba(0, 0, 0, 0.5) 5px 5px 10px);
+  box-shadow: rgba(0, 0, 0, 0.5) 5px 5px 10px;
 
   padding: $padding-base-vertical $padding-base-horizontal;
 
@@ -54,12 +54,12 @@ form .markup-toolbar {
   text-align: center;
   z-index: 9999;
 
-  @media(max-width: $screen-sm) {
+  @include media-breakpoint-down(md) {
     max-width: 100%;
     max-height: 100px;
     margin-top: -150px;
   }
-  @media(min-width: $screen-sm) {
+  @include media-breakpoint-up(md) {
     max-width: 550px;
     max-height: 200px;
     margin-top: -250px;
@@ -106,7 +106,7 @@ form .markup-toolbar {
     border-top: 1px solid $mutedColor;
     border-right: 1px solid $mutedColor;
     border-bottom: 1px solid $mutedColor;
-    @include box-shadow(rgba(0, 0, 0, 0.1) 2px 2px 3px);
+    box-shadow: rgba(0, 0, 0, 0.1) 2px 2px 3px;
 
     margin-top: 25px;
     margin-bottom: 10px;

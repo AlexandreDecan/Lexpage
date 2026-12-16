@@ -47,16 +47,14 @@
     {% csrf_token %}
     {% if form.tags.errors %}
         {% for error in form.tags.errors %}
-            <span class="label label-danger">
+            <span class="badge text-bg-danger">
                 {{ error }}
             </span>
         {% endfor %}
     {% endif %}
     <div class="input-group">
         {{ form.tags|add_class:"form-control" }}
-        <span class="input-group-btn">
             <button class="btn btn-primary" type="submit">Chercher</button>
-        </span>
     </div>
     </form>
 

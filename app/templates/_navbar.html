@@ -6,95 +6,94 @@
     {% notifications as notifications_list %}
 {% endif %}
 
-<nav class="navbar navbar-default navbar-fixed-top" role="navigation">
+<nav class="navbar navbar-expand-md fixed-top" id="navbar">
   <div class="container">
-    <div class="navbar-header col-sm-2">
-      <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbarA-collapse">
-        <span class="sr-only">Menu</span>
+    <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
+    <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
+            aria-controls="navbarA-collapse" aria-expanded="false">
+      <span class="visually-hidden">Menu</span>
 
-        {% if user.is_authenticated %}
-            <span id="notifications_button"></span>
-        {% else %}
-            <span class="fa-solid fa-right-to-bracket"></span>
-        {% endif %}
+      {% if user.is_authenticated %}
+          <span id="notifications_button"></span>
+      {% else %}
+          <span class="fa-solid fa-right-to-bracket"></span>
+      {% endif %}
 
-      </button>
-      <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
-    </div><!-- header -->
+    </button>
 
     <div class="collapse navbar-collapse" id="navbarA-collapse">
-      <ul class="nav navbar-nav">
+      <ul class="navbar-nav me-auto">
 
-        <li class="dropdown">
-            <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+        <li class="nav-item dropdown">
+            <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="fa-regular fa-copy"></span> Billets
             </a>
           <ul class="dropdown-menu">
-            <li class="dropdown-header">Contribuer</li>
-            <li{% if not user.is_authenticated %} class="disabled"{% endif %}><a href="{% url 'blog_draft_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouveau billet</a></li>
-            <li{% if not user.is_authenticated %} class="disabled"{% endif %}><a href="{% url 'blog_draft_list' %}"> <span class="fa-solid fa-fw fa-paste"></span> Mes brouillons</a></li>
+            <li><h6 class="dropdown-header">Contribuer</h6></li>
+            <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'blog_draft_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouveau billet</a></li>
+            <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'blog_draft_list' %}"> <span class="fa-solid fa-fw fa-paste"></span> Mes brouillons</a></li>
 
-            <li class="dropdown-header">Archives</li>
-            <li><a href="{% url 'blog_archives' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des billets</a></li>
-            <li><a href="{% url 'blog_tags' %}"><span class="fa-solid fa-fw fa-tags"></span> Liste des étiquettes</a></li>
+            <li><h6 class="dropdown-header">Archives</h6></li>
+            <li><a class="dropdown-item" href="{% url 'blog_archives' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des billets</a></li>
+            <li><a class="dropdown-item" href="{% url 'blog_tags' %}"><span class="fa-solid fa-fw fa-tags"></span> Liste des étiquettes</a></li>
             {% if user.is_authenticated %}
               {% if perms.blog.can_approve %}
-                <li class="dropdown-header">Administrer</li>
-                <li><a href="{% url 'blog_pending_list' %}"> <span class="fa-regular fa-fw fa-clock"></span>Billets en attente</a></li>
+                <li><h6 class="dropdown-header">Administrer</h6></li>
+                <li><a class="dropdown-item" href="{% url 'blog_pending_list' %}"> <span class="fa-regular fa-fw fa-clock"></span>Billets en attente</a></li>
               {% endif %}
             {% endif %}
           </ul><!-- menu -->
         </li><!-- billets -->
 
 
-        <li class="dropdown">
-          <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+        <li class="nav-item dropdown">
+          <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <span class="fa-regular fa-comments"></span> Discussions
           </a>
           <ul class="dropdown-menu">
-            <li class="dropdown-header">Participer</li>
-            <li{% if not user.is_authenticated %} class="disabled"{% endif %}><a href="{% url 'board_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouvelle discussion</a></li>
+            <li><h6 class="dropdown-header">Participer</h6></li>
+            <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouvelle discussion</a></li>
 
-            <li class="dropdown-header">Discussions</li>
-            <li><a href="{% url 'board_latests' %}"><span class="fa-solid fa-fw fa-play"></span> Discussions récentes</a></li>
-            <li{% if not user.is_authenticated %} class="disabled"{% endif %}><a href="{% url 'board_followed' %}"><span class="fa-regular fa-fw fa-eye"></span> Discussions suivies</a></li>
-            <li{% if not user.is_authenticated %} class="disabled"{% endif %}><a href="{% url 'board_followed_unread' %}"><span class="fa-regular fa-fw fa-eye-slash"></span> Nouveaux messages</a></li>
+            <li><h6 class="dropdown-header">Discussions</h6></li>
+            <li><a class="dropdown-item" href="{% url 'board_latests' %}"><span class="fa-solid fa-fw fa-play"></span> Discussions récentes</a></li>
+            <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed' %}"><span class="fa-regular fa-fw fa-eye"></span> Discussions suivies</a></li>
+            <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed_unread' %}"><span class="fa-regular fa-fw fa-eye-slash"></span> Nouveaux messages</a></li>
 
-            <li class="dropdown-header">Archives</li>
-            <li><a href="{% url 'board_archives' %}"><span class="fa-regular fa-fw fa-comments"></span> Liste des discussions</a></li>
-            <li><a href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des messages</a></li>
-            <li><a href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Messages du minichat</a></li>
+            <li><h6 class="dropdown-header">Archives</h6></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives' %}"><span class="fa-regular fa-fw fa-comments"></span> Liste des discussions</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des messages</a></li>
+            <li><a class="dropdown-item" href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Messages du minichat</a></li>
           </ul><!-- menu -->
         </li><!-- discussions -->
 
 
 
 
-        <li class="dropdown">
-          <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+        <li class="nav-item dropdown">
+          <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <span class="fa-solid fa-users"></span> {{ SITE_DEMONYM }}
           </a>
           <ul class="dropdown-menu">
-            <li class="dropdown-header">Profils</li>
-            <li><a href="{% url 'profile_list' %}"><span class="fa-solid fa-fw fa-users"></span> Liste des profils</a></li>
+            <li><h6 class="dropdown-header">Profils</h6></li>
+            <li><a class="dropdown-item" href="{% url 'profile_list' %}"><span class="fa-solid fa-fw fa-users"></span> Liste des profils</a></li>
 
-            <li class="dropdown-header">Compte</li>
+            <li><h6 class="dropdown-header">Compte</h6></li>
             {% if user.is_authenticated %}
-              <li class="disabled"><a href="#"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li class="disabled"><a href="#"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
               <li>
                 <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
                   {% csrf_token %}
-                  <button type="submit" class="btn btn-link" style="padding:3px 20px; width:100%; text-align:left;"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
+                  <button type="submit" class="dropdown-item"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
                 </form>
               </li>
             {% else %}
-              <li><a href="{% url 'auth_login' %}"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li><a href="{% url 'registration_register' %}"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
-              <li class="disabled">
+              <li><a class="dropdown-item" href="{% url 'auth_login' %}"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
+              <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
+              <li>
                 <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
                   {% csrf_token %}
-                  <button type="submit" class="btn btn-link" disabled style="padding:3px 20px; width:100%; text-align:left;"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
+                  <button type="submit" class="dropdown-item" disabled><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
                 </form>
               </li>
             {% endif %}
@@ -103,24 +102,24 @@
         </li><!-- compte -->
 
 
-        <li class="dropdown">
-          <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+        <li class="nav-item dropdown">
+          <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
           <span class="fa-solid fa-magnifying-glass"></span> Autres
           </a>
           <ul class="dropdown-menu">
-            <li class="dropdown-header">Recherche</li>
-            <li><a href="{% url 'search' %}"><span class="fa-solid fa-fw fa-magnifying-glass"></span> Rechercher sur le site</a></li>
+            <li><h6 class="dropdown-header">Recherche</h6></li>
+            <li><a class="dropdown-item" href="{% url 'search' %}"><span class="fa-solid fa-fw fa-magnifying-glass"></span> Rechercher sur le site</a></li>
 
-            <li class="dropdown-header">À propos</li>
-            <li><a href="{% url 'about' %}"><span class="fa-solid fa-fw fa-info"></span> À propos/contact</a></li>
-            <li><a href="https://www.github.com/AlexandreDecan/Lexpage"><span class="fa-solid fa-fw fa-code"></span> Code source</a></li>
-            <li><a href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Liste des slogans</a></li>
+            <li><h6 class="dropdown-header">À propos</h6></li>
+            <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-info"></span> À propos/contact</a></li>
+            <li><a class="dropdown-item" href="https://www.github.com/AlexandreDecan/Lexpage"><span class="fa-solid fa-fw fa-code"></span> Code source</a></li>
+            <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Liste des slogans</a></li>
 
             {% if user.is_staff %}
-              <li class="dropdown-header">Administrer</li>
-              <li><a href="{% url 'admin:index' %}"><span class="fa-solid fa-fw fa-gears"></span> Administration</a></li>
+              <li><h6 class="dropdown-header">Administrer</h6></li>
+              <li><a class="dropdown-item" href="{% url 'admin:index' %}"><span class="fa-solid fa-fw fa-gears"></span> Administration</a></li>
               {% if ANALYTICS %}
-                <li><a href="https://analytics.lexpage.net/"><span class="fa-solid fa-fw fa-chart-column"></span> Statistiques</a></li>
+                <li><a class="dropdown-item" href="https://analytics.lexpage.net/"><span class="fa-solid fa-fw fa-chart-column"></span> Statistiques</a></li>
               {% endif %}
             {% endif %}
           </ul><!-- menu -->
@@ -130,32 +129,32 @@
 
 
     {% if user.is_authenticated %}
-        <ul class="nav navbar-nav navbar-right">
-            <li class="dropdown" id="notifications_container">
+        <ul class="navbar-nav navbar-right ms-auto">
+            <li class="nav-item dropdown" id="notifications_container">
                 <!-- Content dynamically set -->
             </li>
 
-            <li class="dropdown">
-                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+            <li class="nav-item dropdown" id="account_menu">
+                <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fa-solid fa-chevron-down"></span>
                     <img src="{{ user.profile.avatar }}" class="avatar"/>
                     {% if request.session.incognito %}
-                        <img src="{% static 'images/avatars/incognito.png' %}" data-toggle="tooltip" data-placement="left" class="avatar incognito" title="Mode incognito">
+                        <img src="{% static 'images/avatars/incognito.png' %}" data-bs-toggle="tooltip" data-bs-placement="left" class="avatar incognito" title="Mode incognito">
                     {% endif %}
                 </a>
-                <ul class="dropdown-menu">
-                    <li class="dropdown-header">Ma messagerie</li>
-                    <li><a href="{% url 'messaging_create' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Nouvelle conversation</a></li>
-                    <li><a href="{% url 'messaging_inbox' %}"><span class="fa-solid fa-fw fa-inbox"></span> Boîte de réception</a></li>
-                    <li class="dropdown-header">Mon {{ SITE_NAME }}</li>
-                    <li><a href="{% url 'profile_show' user %}"><span class="fa-solid fa-fw fa-user"></span> Voir mon profil</a></li>
-                    <li><a href="{% url 'profile_edit' %}"><span class="fa-solid fa-fw fa-gear"></span> Éditer mon profil</a></li>
-                    <li class="dropdown-header">Mon compte</li>
-                    <li><a href="{% url 'auth_password_change' %}"><span class="fa-solid fa-fw fa-lock"></span> Changer le mot de passe</a></li>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><h6 class="dropdown-header">Ma messagerie</h6></li>
+                    <li><a class="dropdown-item" href="{% url 'messaging_create' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Nouvelle conversation</a></li>
+                    <li><a class="dropdown-item" href="{% url 'messaging_inbox' %}"><span class="fa-solid fa-fw fa-inbox"></span> Boîte de réception</a></li>
+                    <li><h6 class="dropdown-header">Mon {{ SITE_NAME }}</h6></li>
+                    <li><a class="dropdown-item" href="{% url 'profile_show' user %}"><span class="fa-solid fa-fw fa-user"></span> Voir mon profil</a></li>
+                    <li><a class="dropdown-item" href="{% url 'profile_edit' %}"><span class="fa-solid fa-fw fa-gear"></span> Éditer mon profil</a></li>
+                    <li><h6 class="dropdown-header">Mon compte</h6></li>
+                    <li><a class="dropdown-item" href="{% url 'auth_password_change' %}"><span class="fa-solid fa-fw fa-lock"></span> Changer le mot de passe</a></li>
                     <li>
                         <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-link confirm-action" style="padding:3px 20px; width:100%; text-align:left;"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Me déconnecter</button>
+                            <button type="submit" class="dropdown-item confirm-action"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Me déconnecter</button>
                         </form>
                     </li>
 
@@ -163,9 +162,9 @@
             </li>
         </ul>
     {% else %}
-        <ul class="nav navbar-nav navbar-right">
-            <li>
-                <a href="{% url 'auth_login' %}" title="S'identifier"><span class="fa-solid fa-right-to-bracket fa-lg"></span></a>
+        <ul class="navbar-nav navbar-right ms-auto">
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'auth_login' %}" title="S'identifier"><span class="fa-solid fa-right-to-bracket fa-lg"></span></a>
             </li>
         </ul>
     {% endif %}

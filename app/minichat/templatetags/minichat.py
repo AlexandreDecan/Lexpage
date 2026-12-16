@@ -61,7 +61,7 @@ def urlize3(value, autoescape=True):
 
     value = esc(value)
     substitute = (
-        r'<a href="\1" title="\1" data-toggle="tooltip" data-placement="top" data-container="body" '
+        r'<a href="\1" title="\1" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-container="body" '
         r'class="fa-solid fa-up-right-from-square" rel="nofollow"></a>'
     )
     return mark_safe(lazy_simple_url_re().sub(substitute, value))

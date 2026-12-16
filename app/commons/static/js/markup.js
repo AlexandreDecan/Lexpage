@@ -158,7 +158,7 @@ function board_add_quote(messageid, url, target) {
 function preview_markup(url, source_text, target_element) {
     var text=source_text;
 
-    $(target_element).html("<p class='text-center'><span class='fa-solid fa-spinner fa-spin'/></p>");
+    $(target_element).html("<p class='text-center'><span class='fa-solid fa-spinner fa-spin'></span></p>");
 
     $.post(url, {content: text})
         .done(function(data) {
@@ -231,10 +231,10 @@ function get_markup_toolbar(markup, target) {
     }
 
     function add_tooltip(link, text) {
-        link.attr("data-toggle", "tooltip");
-        link.attr("data-placement", "top");
+        link.attr("data-bs-toggle", "tooltip");
+        link.attr("data-bs-placement", "top");
         link.attr("title", text);
-        link.tooltip({container: 'body'});
+        bootstrap.Tooltip.getOrCreateInstance(link[0], {container: 'body'});
     }
 
     function get_button(target, markup, action) {
@@ -321,14 +321,14 @@ function get_markup_toolbar(markup, target) {
         if (preview) {
             // Remove preview and display target
             $(preview).remove();
-            e.data.target.removeClass("hidden");
+            e.data.target.removeClass("d-none");
         } else {
             // Hide target and add preview div
             var div = $("<div>", {"class": "markup-preview"});
             div.css('min-height', target.css("height"));
             div.css('max-height', target.css('height'));
             div.css('overflow', 'auto');
-            e.data.target.addClass("hidden");
+            e.data.target.addClass("d-none");
             e.data.target.after(div);
             preview_markup(MARKUP_URL.preview[e.data.markup], e.data.target.val(), div);
         }

@@ -73,7 +73,7 @@
         {% endif %}
     </p>
 
-    <div class="pull-left">
+    <div class="float-start">
         {% with post_previous=post.get_previous %}
             {% if post_previous %}
                 <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_previous.pk post_previous.slug %}"> <span class="fa-solid fa-arrow-left"></span> {{ post_previous.title }}</a>
@@ -83,7 +83,7 @@
         {% endwith %}
     </div>
 
-    <div class="pull-right">
+    <div class="float-end">
         {% with post_next=post.get_next %}
             {% if post_next %}
                 <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_next.pk post_next.slug %}">{{ post_next.title }} <span class="fa-solid fa-arrow-right"></span></a>

@@ -3,41 +3,41 @@
 {# Receive page_obj and page_url page_param1 #}
 
     {% load sliced_pagination %}
-    <div class="pagination pagination-sm">
-        <li><a href="{% url page_url page_param1 1 %}"><span class="fa-solid fa-backward-fast"/></a></li>
+    <ul class="pagination pagination-sm">
+        <li class="page-item"><a class="page-link" href="{% url page_url page_param1 1 %}"><span class="fa-solid fa-backward-fast"></span></a></li>
         {% if page_obj.has_previous %}
-            <li><a href="{% url page_url page_param1 page_obj.previous_page_number %}"><span class="fa-solid fa-backward"/></a></li>
+            <li class="page-item"><a class="page-link" href="{% url page_url page_param1 page_obj.previous_page_number %}"><span class="fa-solid fa-backward"></span></a></li>
         {% else %}
-            <li class="disabled"><a href="#"><span class="fa-solid fa-backward"/></a></li>
+            <li class="page-item disabled"><a class="page-link" href="#"><span class="fa-solid fa-backward"></span></a></li>
         {% endif %}
 
 
         {% sliced_pagination page_obj 9 as sliced_paginator %}
 
         {% if sliced_paginator.hidden_prev_pages %}
-            <li class="disabled hidden-xs"><a href="#">...</a></li>
+            <li class="page-item disabled d-none d-md-block"><a class="page-link" href="#">...</a></li>
         {% endif %}
         {% for page_n in sliced_paginator.prev_pages %}
-            <li class="hidden-xs"><a href="{% url page_url page_param1 page_n %}">{{ page_n }}</a></li>
+            <li class="page-item d-none d-md-block"><a class="page-link" href="{% url page_url page_param1 page_n %}">{{ page_n }}</a></li>
         {% endfor %}
 
-        <li class="active hidden-xs"><a href="{% url page_url page_param1 page_obj.number %}">{{ page_obj.number }}</a></li>
-        <li class="visible-xs-inline"><a href="{% url page_url page_param1 page_obj.number %}">page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</a></li>
+        <li class="page-item active d-none d-md-block"><a class="page-link" href="{% url page_url page_param1 page_obj.number %}">{{ page_obj.number }}</a></li>
+        <li class="page-item d-inline d-md-none"><a class="page-link" href="{% url page_url page_param1 page_obj.number %}">page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</a></li>
 
         {% for page_n in sliced_paginator.next_pages %}
-            <li class="hidden-xs"><a href="{% url page_url page_param1 page_n %}">{{ page_n }}</a></li>
+            <li class="page-item d-none d-md-block"><a class="page-link" href="{% url page_url page_param1 page_n %}">{{ page_n }}</a></li>
         {% endfor %}
         {% if sliced_paginator.hidden_next_pages %}
-            <li class="disabled hidden-xs"><a href="#">...</a></li>
+            <li class="page-item disabled d-none d-md-block"><a class="page-link" href="#">...</a></li>
         {% endif %}
 
 
 
         {% if page_obj.has_next %}
-            <li><a href="{% url page_url page_param1 page_obj.next_page_number %}"><span class="fa-solid fa-forward"></span></a></li>
+            <li class="page-item"><a class="page-link" href="{% url page_url page_param1 page_obj.next_page_number %}"><span class="fa-solid fa-forward"></span></a></li>
         {% else %}
-            <li class="disabled"><a href="#"><span class="fa-solid fa-forward"></span></a></li>
+            <li class="page-item disabled"><a class="page-link" href="#"><span class="fa-solid fa-forward"></span></a></li>
         {% endif %}
-        <li><a href="{% url page_url page_param1 page_obj.paginator.num_pages %}"><span class="fa-solid fa-forward-fast"></span></a></li>
-    </div>
+        <li class="page-item"><a class="page-link" href="{% url page_url page_param1 page_obj.paginator.num_pages %}"><span class="fa-solid fa-forward-fast"></span></a></li>
+    </ul>
 {% endif %}

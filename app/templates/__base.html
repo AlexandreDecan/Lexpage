@@ -38,7 +38,7 @@
 
 <div class="container" id="wrap">
     <div class="row">
-        <div class="col-md-12">
+        <div class="col-lg-12">
             {% block navbar %}
                 {% include "_navbar.html" %}
             {% endblock navbar %}
@@ -46,7 +46,7 @@
     </div>
 
     <div class="row subheader">
-        <div class="col-md-12">
+        <div class="col-lg-12">
             {% block slogan %}
                 {% include "_slogan.html" %}
             {% endblock slogan %}
@@ -54,7 +54,7 @@
     </div> <!-- row -->
 
     <div class="row">
-        <div class="col-md-9">
+        <div class="col-lg-9">
             <div class="page">
                 {% block messages %}
                     {% include "_messages.html" %}
@@ -66,7 +66,7 @@
                 </div>
             </div><!-- page -->
         </div>
-        <div class="col-md-3">
+        <div class="col-lg-3">
             <div class="sidebar">
                 {% include "_sidebar.html" %}
             </div><!-- sidebar -->
@@ -77,26 +77,25 @@
 {% include "_footer.html" %}
 
 
-<div class="modal fade" id="confirm-action" tabindex="-1" role="dialog" aria-hidden="true">
+<div class="modal fade" id="confirm-action" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
                 <h4 class="modal-title">Êtes-vous sûr ?</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
-            <div class="modal-body" align="center">
+            <div class="modal-body text-center">
                 <a id="confirm-action-yes" class="btn btn-primary">Oui</a>
-                <button type="button" class="btn btn-default" data-dismiss="modal">Non</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Non</button>
             </div>
         </div>
     </div>
 </div> <!-- modal -->
 
 {% block javascript_bottom %}
-    <script src="{% static "libs/bootstrap/js/bootstrap.js" %}"></script>
+    <script src="{% static "libs/bootstrap/bootstrap.bundle.js" %}"></script>
     <script src="{% static "libs/autocomplete.js" %}"></script>
     <script src="{% static "js/jquery.tagcloud.js" %}"></script>
-    <script src="{% static "libs/jquery.bootstrap-autohidingnavbar.js" %}"></script>
 {% endblock %}
 
 

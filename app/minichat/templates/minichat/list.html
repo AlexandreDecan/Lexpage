@@ -34,8 +34,8 @@
 
     {% if message_list %}
         <div class="row">
-        <div class="col-md-3"></div>
-        <div class="minichat-content col-md-6">
+        <div class="col-lg-3"></div>
+        <div class="minichat-content col-lg-6">
         {% regroup message_list by date|naturalday:'l j F Y' as message_groups %}
         {% for group in message_groups %}
             <div class="minichat-date">
@@ -73,7 +73,7 @@
 
     <hr/>
 
-    <div class="pull-left">
+    <div class="float-start">
         {% if previous_month %}
             <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' previous_month.year previous_month.month %}"> <span class="fa-solid fa-arrow-left"></span> {{ previous_month|date:"F Y"|capfirst }}</a>
         {% else %}
@@ -81,7 +81,7 @@
         {% endif %}
     </div>
 
-    <div class="pull-right">
+    <div class="float-end">
         {% if next_month %}
             <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' next_month.year next_month.month %}">{{ next_month|date:"F Y"|capfirst }}<span class="fa-solid fa-arrow-right"></span></a>
         {% else %}

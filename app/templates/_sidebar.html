@@ -9,11 +9,11 @@
     <div style="clearfix"></div>
     <div id="minichat" class="sidebar-block">
         <h2>Minichat
-            <div class="pull-right">
+            <div class="float-end">
                 <a class="btn"
                    href="{% url 'minichat_archives' %}"
-                   data-toggle="tooltip"
-                   data-placement="top"
+                   data-bs-toggle="tooltip"
+                   data-bs-placement="top"
                    title="Archives">
                     <span class="fa-solid fa-folder-open"></span>
                 </a>
@@ -25,7 +25,7 @@
                 {% load online %}
                 {% who_is_online as online_users %}
                 {% if online_users %}
-                    <div class="sidebar-online" data-toggle="tooltip" data-placement="left" title="Actuellement en ligne">
+                    <div class="sidebar-online" data-bs-toggle="tooltip" data-bs-placement="left" title="Actuellement en ligne">
                         {% for user in online_users %}
                             <a href="{% url 'profile_show' user %}">
                                 <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar smallavatar"/></a>
@@ -39,17 +39,13 @@
                     <span class="fa-solid fa-spinner fa-spin"></span> Chargement...</p>
             </div>
 
-            <form action="{% url 'minichat_post' %}" class="form-inline{% if not user.is_authenticated %} hidden{% endif %}" method="post" id="minichat_form">
+            <form action="{% url 'minichat_post' %}" class="{% if not user.is_authenticated %}d-none{% endif %}" method="post" id="minichat_form">
                 {% csrf_token %}
                 <div class="input-group">
                     <input name="text" maxlength="150" type="text" class="form-control" placeholder="Nouveau message"/>
-
-                    <span class="input-group-btn">
-
                     <button class="btn btn-default btn-circle" type="submit">
                         <span class="fa-solid fa-pencil"></span>
                     </button>
-                    </span>
                 </div>
                 <div class="minichat-remainingChars">
                     <span id="remainingChars"></span>
