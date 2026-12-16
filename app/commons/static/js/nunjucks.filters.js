@@ -1,17 +1,19 @@
-window.moment.locale('fr');
+window.dayjs.extend(window.dayjs_plugin_calendar);
+window.dayjs.extend(window.dayjs_plugin_relativeTime);
+window.dayjs.locale('fr');
 
 window.env = window.nunjucks.configure({autoescape: false});
 
 env.addFilter('relativeDate', function (value) {
-    return moment(value).fromNow();
+    return dayjs(value).fromNow();
 });
 
 env.addFilter('time', function (value) {
-    return moment(value).format('HH[h]mm');
+    return dayjs(value).format('HH[h]mm');
 });
 
 env.addFilter('isAfter', function (value, reference) {
-    return moment(value).isAfter(reference);
+    return dayjs(value).isAfter(reference);
 });
 
 env.addFilter('highlightAnchor', function (value, user) {
@@ -23,7 +25,10 @@ env.addFilter('highlightAnchor', function (value, user) {
 });
 
 env.addFilter('naturalDay', function (value) {
-    var date = moment(value);
+    var date = dayjs(value);
+    if (!date.isValid()) {
+        return 'Invalid date';
+    }
     var formatted = date.calendar(null, {
         sameDay: '[aujourd\'hui]',
         nextDay: '[demain]',

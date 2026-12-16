@@ -47,7 +47,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         // Group by date, keeping the order of the messages
         var date_groups = new Map();
         messages.forEach(function (e) {
-            var date = moment(e.date).format("YYYY-MM-DD");
+            var date = dayjs(e.date).format("YYYY-MM-DD");
             if (!date_groups.has(date))
                 date_groups.set(date, []);
             date_groups.get(date).push(e);
@@ -63,7 +63,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
                 var message = messages[i];
 
                 if (!last_message || (last_message.user.username != message.user.username) ||
-                    (moment(last_message.date).diff(moment(message.date), 'seconds') >= app_minichat.split_delay)) {
+                    (dayjs(last_message.date).diff(dayjs(message.date), 'seconds') >= app_minichat.split_delay)) {
                     if (group)
                         groups.push(group);
                     group = {'user': message.user, 'messages': []};

@@ -3,7 +3,7 @@ import datetime
 from django import forms
 
 from .search import SEARCH
-from .widgets import DateTimePicker
+from .widgets import DateInput
 
 
 class SearchForm(forms.Form):
@@ -20,13 +20,13 @@ class SearchForm(forms.Form):
         required=False,
         label="Filtrer par date, début de la période",
         help_text="Laissez vide si vous ne souhaitez pas ce critère.",
-        widget=DateTimePicker(options={"format": "DD/MM/YYYY", "pickTime": False}),
+        widget=DateInput(),
     )
     date_end = forms.DateField(
         required=False,
         label="Filtrer par date, fin de la période",
         help_text="Laissez vide si vous ne souhaitez pas ce critère.",
-        widget=DateTimePicker(options={"format": "DD/MM/YYYY", "pickTime": False}),
+        widget=DateInput(),
     )
 
     def __init__(self, *args, **kwargs):

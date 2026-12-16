@@ -1,6 +1,6 @@
 import datetime
 
-from commons.widgets import DateTimePicker
+from commons.widgets import DateInput
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
@@ -44,7 +44,7 @@ class ChangeProfileForm(forms.ModelForm):
     birthdate = forms.DateField(
         required=False,
         label="Date de naissance",
-        widget=DateTimePicker(options={"format": "DD/MM/YYYY", "pickTime": False}),
+        widget=DateInput(),
     )
 
     avatar_file = forms.FileField(

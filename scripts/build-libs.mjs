@@ -6,10 +6,6 @@ const packageDirectory = path.resolve('node_modules');
 const copies = [
   ['jquery/dist/jquery.min.js', 'jquery/dist/jquery.js'],
   ['bootstrap-sass/assets/javascripts/bootstrap.js', 'bootstrap/js/bootstrap.js'],
-  ['moment/min/moment.min.js', 'moment/moment.js'],
-  ['moment/locale/fr.js', 'moment/moment.fr.js'],
-  ['moment-datepicker/moment-datepicker/moment-datepicker.js', 'moment/moment-datepicker.js'],
-  ['moment-datepicker/moment-datepicker/moment-datepicker.min.css', 'moment/datepicker.css'],
   ['nunjucks/browser/nunjucks-slim.min.js', 'nunjucks/nunjucks-slim.js'],
   ['devbridge-autocomplete/dist/jquery.autocomplete.min.js', 'autocomplete.js'],
   ['bootstrap-autohidingnavbar/dist/jquery.bootstrap-autohidingnavbar.min.js', 'jquery.bootstrap-autohidingnavbar.js'],
@@ -34,12 +30,28 @@ for (const [, destination] of copies.filter(([, target]) => /\.(js|css)$/.test(t
       '$.isFunction(this.options.viewport)',
       'typeof this.options.viewport === "function"',
     );
-  } else if (destination === 'moment/moment-datepicker.js') {
-    content = content.replace(/\.change\(\)/g, ".trigger('change')");
   }
   await writeFile(
     destinationPath,
     content.replace(/(?:\/\/[#@]\s*sourceMappingURL=.*|\/\*[#@]\s*sourceMappingURL=.*?\*\/)/g, ''),
+  );
+}
+
+// Day.js, its French locale and the plugins used by nunjucks.filters.js, in a single file.
+const bundles = [
+  ['dayjs.js', [
+    'dayjs/dayjs.min.js',
+    'dayjs/locale/fr.js',
+    'dayjs/plugin/calendar.js',
+    'dayjs/plugin/relativeTime.js',
+  ]],
+];
+
+for (const [destination, sources] of bundles) {
+  const parts = await Promise.all(sources.map((source) => readFile(path.join(packageDirectory, source), 'utf8')));
+  await writeFile(
+    path.join(libraryDirectory, destination),
+    parts.map((part) => part.trim()).join(';\n') + '\n',
   );
 }
 
