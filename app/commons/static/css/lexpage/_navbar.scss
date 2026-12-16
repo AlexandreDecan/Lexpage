@@ -59,10 +59,12 @@
   }
 
   .dropdown-menu {
+    // Right below the tab of the menu, as with Bootstrap 3 (Bootstrap 5 leaves a 2px gap)
+    --#{$prefix}dropdown-spacer: 0;
     border: none;
     padding-top: $padding-large-vertical;
     padding-bottom: $padding-large-vertical;
-    border-radius: $border-radius;
+    border-radius: 0 0 $border-radius $border-radius;
     @include z-depth(4);
   }
 

@@ -83,3 +83,10 @@ h4, h5, h6 {
     }
   }
 }
+
+// In buttons, Font Awesome icons are drawn about 0.38em above the baseline, while the text of the button is centered
+// at a height that depends on the font (about 0.26em above the baseline with Helvetica): $btn-icon-vertical-align
+// moves them to the center. Icons with a size (fa-lg, fa-2x) keep the alignment Font Awesome gives them.
+.btn :is(.fa, .fa-solid, .fa-regular, .fa-brands):not(.fa-lg, .fa-2x) {
+  vertical-align: $btn-icon-vertical-align;
+}

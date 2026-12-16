@@ -114,7 +114,9 @@ class NavbarTests(FrontendSeleniumTests):
         menu = self.wait_for("#navbarA-collapse .dropdown-menu.show")
         self.assertIn("Liste des billets", menu.text)
 
-        ActionChains(self.selenium).move_to_element(self.selenium.find_element(By.CSS_SELECTOR, "h2")).perform()
+        # Leave the menu for an element far from it (the menu may cover the first title of the page)
+        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+        ActionChains(self.selenium).move_to_element(outside).perform()
         WebDriverWait(self.selenium, self.timeout).until(
             EC.invisibility_of_element_located((By.CSS_SELECTOR, "#navbarA-collapse .dropdown-menu.show"))
         )

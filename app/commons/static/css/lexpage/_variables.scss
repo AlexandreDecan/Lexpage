@@ -1,6 +1,7 @@
 //
 // Variables
-// Loaded after the brand colors of the theme and before the Bootstrap variables:
+// Loaded after the brand colors of the theme and before the Bootstrap variables. Variables with !default can be
+// set by a theme, in its _brandcolors.scss.
 // the Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
 // --------------------------------------------------
 
@@ -30,7 +31,7 @@ $min-contrast-ratio:    2.5;
 //
 
 $body-bg:               #fff;
-$body-color:            $gray-dark;
+$body-color:            $gray-dark !default;
 $link-color:            $brand-primary-alt;
 $link-hover-color:      $brand-primary;
 $link-decoration:       none;
@@ -40,13 +41,13 @@ $link-hover-decoration: underline;
 //== Typography
 //
 
-$font-family-sans-serif:  "Helvetica Neue", Helvetica, Arial, sans-serif;
+$font-family-sans-serif:  "Helvetica Neue", Helvetica, Arial, sans-serif !default;
 $font-family-serif:       serif;
 $font-family-base:        $font-family-sans-serif;
 
 // 14px, as with Bootstrap 3 (Bootstrap 5 uses 16px)
-$font-size-base:          .875rem;
-$line-height-base:        1.428571429;
+$font-size-base:          .875rem !default;
+$line-height-base:        1.428571429 !default;
 $paragraph-margin-bottom: 10px;
 
 $h1-font-size:            2.25rem;   // 36px
@@ -55,7 +56,7 @@ $h3-font-size:            1.5rem;    // 24px
 $h4-font-size:            1.125rem;  // 18px
 $h5-font-size:            .875rem;   // 14px
 $h6-font-size:            .75rem;    // 12px
-$headings-font-weight:    500;
+$headings-font-weight:    500 !default;
 $headings-line-height:    1.1;
 $headings-margin-bottom:  10px;
 $headings-color:          $brand-primary;
@@ -90,15 +91,17 @@ $container-max-widths: (
 //== Components
 //
 
-$border-radius-sm:          3px;
-$border-radius:             5px;
-$border-radius-lg:          8px;
+$border-radius-sm:          3px !default;
+$border-radius:             5px !default;
+$border-radius-lg:          8px !default;
 
 
 //== Buttons
 //
 
 $btn-default-color:              $gray-light;
+// Vertical position of the icons in the buttons, which depends on the font (see _components.scss)
+$btn-icon-vertical-align:        -0.125em !default;
 $btn-default-bg:                 #fff;
 $btn-default-border:             #ccc;
 
