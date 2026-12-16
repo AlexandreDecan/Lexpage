@@ -6,4 +6,3 @@ paths-ignore:
   - app/commons/static/js/jquery.tagcloud.js
   - app/commons/static/js/nunjucks.templates.js
   - app/commons/static/libs/**
-  - scripts/modernizr.json

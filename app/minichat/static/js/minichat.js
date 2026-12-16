@@ -44,13 +44,18 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this.group_messages = function(messages) {
         var _this = this;
 
-        // Group by date
-        var date_groups = _.groupBy(messages, function (e) {
-            return moment(e.date).format("YYYY-MM-DD");
+        // Group by date, keeping the order of the messages
+        var date_groups = new Map();
+        messages.forEach(function (e) {
+            var date = moment(e.date).format("YYYY-MM-DD");
+            if (!date_groups.has(date))
+                date_groups.set(date, []);
+            date_groups.get(date).push(e);
         });
 
         // Group by author inside each groups
-        return _.map(date_groups, function (messages, date) {
+        return Array.from(date_groups, function (entry) {
+            var date = entry[0], messages = entry[1];
             var last_message = null;
             var groups = [];
             var group;

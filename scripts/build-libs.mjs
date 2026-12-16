@@ -1,13 +1,11 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 
 const libraryDirectory = path.resolve('app/commons/static/libs');
 const packageDirectory = path.resolve('node_modules');
 const copies = [
   ['jquery/dist/jquery.min.js', 'jquery/dist/jquery.js'],
   ['bootstrap-sass/assets/javascripts/bootstrap.js', 'bootstrap/js/bootstrap.js'],
-  ['lodash/lodash.min.js', 'lodash.js'],
   ['moment/min/moment.min.js', 'moment/moment.js'],
   ['moment/locale/fr.js', 'moment/moment.fr.js'],
   ['moment-datepicker/moment-datepicker/moment-datepicker.js', 'moment/moment-datepicker.js'],
@@ -50,20 +48,5 @@ await cp(
   path.join(libraryDirectory, 'font-awesome/fonts'),
   { recursive: true },
 );
-
-const modernizr = spawnSync(process.execPath, [
-  path.join(packageDirectory, 'modernizr/bin/modernizr'),
-  '--config',
-  'scripts/modernizr.json',
-  '--dest',
-  path.join(libraryDirectory, 'modernizr.js'),
-], { stdio: 'inherit' });
-
-if (modernizr.error) {
-  throw modernizr.error;
-}
-if (modernizr.status !== 0) {
-  throw new Error(`Modernizr build failed with exit code ${modernizr.status}`);
-}
 
 console.log(`Built libraries in ${path.relative(process.cwd(), libraryDirectory)}`);

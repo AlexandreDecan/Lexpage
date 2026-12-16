@@ -1,16 +1,6 @@
-// Because MS sucks...
-if (navigator.userAgent.match(/IEMobile\/10\.0/)) {
-  var msViewportStyle = document.createElement('style')
-  msViewportStyle.appendChild(
-    document.createTextNode(
-      '@-ms-viewport{width:auto!important}'
-    )
-  )
-  document.querySelector('head').appendChild(msViewportStyle)
-}
-
 function activate_tooltips(target) {
-    if (!Modernizr.touchevents) {
+    // Tooltips need a pointer that can hover (not a touch screen).
+    if (window.matchMedia("(hover: hover)").matches) {
         $(target).find("[data-toggle='tooltip']").tooltip();
         $(target).find(".avatar[title]").tooltip();
     }
@@ -53,7 +43,7 @@ function getCookie(name) {
     if (document.cookie && document.cookie != '') {
         var cookies = document.cookie.split(';');
         for (var i = 0; i < cookies.length; i++) {
-            var cookie = jQuery.trim(cookies[i]);
+            var cookie = cookies[i].trim();
             // Does this cookie string begin with the name we want?
             if (cookie.substring(0, name.length + 1) == (name + '=')) {
                 cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
