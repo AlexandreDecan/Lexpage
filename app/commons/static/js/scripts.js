@@ -1,6 +1,6 @@
 function activate_tooltips(target) {
-    // Tooltips need a pointer that can hover (not a touch screen).
-    if (window.matchMedia("(hover: hover)").matches) {
+    // No tooltips on touch screens (the test Modernizr's "touchevents" used to do).
+    if (!('ontouchstart' in window)) {
         $(target).find("[data-bs-toggle='tooltip'], .avatar[title]").each(function () {
             bootstrap.Tooltip.getOrCreateInstance(this);
         });

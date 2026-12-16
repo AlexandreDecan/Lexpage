@@ -13,6 +13,7 @@ from . import markdown_extensions
 from .search import SEARCH
 from .templatetags import misc
 from .templatetags.markup_markdown import blogpost_markdown
+from .widgets import DateInput
 
 
 class MarkupViewsTests(TestCase):
@@ -245,3 +246,19 @@ class ShortTimeSinceTests(TestCase):
             with self.subTest():
                 result = misc.shorttimesince(self.date - datetime.timedelta(seconds=value), self.date)
                 self.assertEqual(result, expected, msg=f"Testing {value} seconds")
+
+
+class DateInputTests(TestCase):
+    """The native date picker exchanges ISO 8601 dates, whatever the language."""
+
+    def test_renders_a_date_input_with_an_iso_value(self):
+        html = DateInput().render("date", datetime.date(2024, 3, 5))
+        self.assertInHTML('<input type="date" name="date" value="2024-03-05">', html)
+
+    def test_iso_and_french_dates_are_accepted(self):
+        from .forms_search import SearchForm
+
+        form = SearchForm(data={"query_text": "x", "date_start": "2024-03-05", "date_end": "05/03/2024"})
+        form.is_valid()
+        self.assertEqual(form.cleaned_data["date_start"], datetime.date(2024, 3, 5))
+        self.assertEqual(form.cleaned_data["date_end"], datetime.date(2024, 3, 5))

@@ -1,0 +1,177 @@
+"""
+Selenium tests of the behaviours that rely on the frontend libraries (Bootstrap, jQuery and its plugins)
+and that the other Selenium tests do not cover.
+"""
+
+from blog.models import BlogPost
+from django.contrib.auth.models import User
+from django.urls import reverse
+from django.utils import timezone
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
+from selenium.webdriver.common.action_chains import ActionChains
+
+
+class FrontendSeleniumTests(LexpageSeleniumTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(username="user1", email="user1@example.com", password="user1")
+
+    def wait_for(self, css_selector):
+        return WebDriverWait(self.selenium, self.timeout).until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, css_selector))
+        )
+
+
+class AutocompleteTests(FrontendSeleniumTests):
+    """jQuery Autocomplete (devbridge-autocomplete) on the minichat input."""
+
+    def setUp(self):
+        super().setUp()
+        for username in ("alice", "albert", "bob"):
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
+        self.login()
+
+    def test_suggests_usernames_after_at_sign(self):
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field.send_keys("Salut @al")
+
+        self.wait_for(".autocomplete-suggestion")
+        suggestions = [e.text for e in self.selenium.find_elements(By.CSS_SELECTOR, ".autocomplete-suggestion")]
+        self.assertCountEqual(suggestions, ["@albert", "@alice"])
+
+    def test_selecting_a_suggestion_completes_the_message(self):
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field.send_keys("Salut @alic")
+
+        self.wait_for(".autocomplete-suggestion").click()
+        self.assertEqual(field.get_attribute("value"), "Salut @alice")
+
+    def test_no_suggestion_without_at_sign(self):
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field.send_keys("Salut ali")
+
+        self.sleep(1)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".autocomplete-suggestion")), 0)
+
+
+class TagCloudTests(FrontendSeleniumTests):
+    """jQuery tagcloud on the list of tags."""
+
+    def setUp(self):
+        super().setUp()
+        for i, tags in enumerate(["python django", "python", "python linux"]):
+            BlogPost.objects.create(
+                title=f"Billet {i}",
+                author=self.user,
+                tags=tags,
+                abstract="Résumé",
+                status=BlogPost.STATUS_PUBLISHED,
+                date_published=timezone.now(),
+            )
+        self.go(reverse("blog_tags"))
+
+    def test_tags_are_sized_by_popularity(self):
+        sizes = self.selenium.execute_script(
+            "var sizes = {};"
+            "document.querySelectorAll('#tag_list a[data-tag]').forEach(function (a) {"
+            "  sizes[a.dataset.tag] = parseFloat(a.style.fontSize);"
+            "});"
+            "return sizes;"
+        )
+        self.assertEqual(set(sizes), {"python", "django", "linux"})
+        self.assertGreater(sizes["python"], sizes["django"])
+        self.assertEqual(sizes["django"], sizes["linux"])
+
+    def test_clicking_a_tag_toggles_it_in_the_search_field(self):
+        tag = self.selenium.find_element(By.CSS_SELECTOR, "#tag_list a[data-tag='django']")
+        field = self.selenium.find_element(By.ID, "id_tags")
+
+        tag.click()
+        self.assertEqual(field.get_attribute("value").strip(), "django")
+        tag.click()
+        self.assertEqual(field.get_attribute("value").strip(), "")
+
+
+class TooltipTests(FrontendSeleniumTests):
+    """Bootstrap tooltips, activated by scripts.js."""
+
+    def test_tooltip_shown_on_hover(self):
+        self.go()
+        archives = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2 a[data-bs-toggle='tooltip']")
+        ActionChains(self.selenium).move_to_element(archives).perform()
+
+        tooltip = self.wait_for(".tooltip.show")
+        self.assertEqual(tooltip.text, "Archives")
+
+
+class NavbarTests(FrontendSeleniumTests):
+    """Bootstrap navbar: menus open on hover, and the navbar hides when scrolling down."""
+
+    def test_menu_opens_on_hover(self):
+        self.go()
+        toggle = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[0]
+        ActionChains(self.selenium).move_to_element(toggle).perform()
+        menu = self.wait_for("#navbarA-collapse .dropdown-menu.show")
+        self.assertIn("Liste des billets", menu.text)
+
+        ActionChains(self.selenium).move_to_element(self.selenium.find_element(By.CSS_SELECTOR, "h2")).perform()
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.invisibility_of_element_located((By.CSS_SELECTOR, "#navbarA-collapse .dropdown-menu.show"))
+        )
+
+    def test_navbar_hides_on_scroll_down_and_shows_on_scroll_up(self):
+        self.go()
+        self.selenium.execute_script("document.body.style.minHeight = '5000px';")
+        navbar = self.selenium.find_element(By.ID, "navbar")
+
+        self.selenium.execute_script("window.scrollTo(0, 1000);")
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: "navbar-hidden" in navbar.get_attribute("class"))
+
+        self.selenium.execute_script("window.scrollTo(0, 500);")
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: "navbar-hidden" not in navbar.get_attribute("class"))
+
+
+class ContribMessageTests(FrontendSeleniumTests):
+    """Bootstrap alerts, rendered by the contrib_message Nunjucks template."""
+
+    def test_message_can_be_dismissed(self):
+        self.go()
+        self.selenium.execute_script("contrib_message('info', 'Bonjour');")
+        alert = self.wait_for(".contrib-messages .alert-info")
+        self.assertIn("Bonjour", alert.text)
+
+        alert.find_element(By.CSS_SELECTOR, ".btn-close").click()
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.invisibility_of_element_located((By.CSS_SELECTOR, ".contrib-messages .alert-info"))
+        )
+
+
+class MarkupToolbarTests(FrontendSeleniumTests):
+    """Markup toolbar (markup.js) of the blog post form."""
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.go(reverse("blog_draft_create"))
+        self.textarea = self.selenium.find_element(By.ID, "id_abstract")
+        self.toolbar = self.textarea.find_element(
+            By.XPATH, "preceding-sibling::div[contains(@class, 'markup-toolbar')]"
+        )
+
+    def test_bold_button_inserts_markdown(self):
+        self.textarea.send_keys("Bonjour")
+        self.toolbar.find_element(By.CSS_SELECTOR, ".fa-bold").click()
+        self.assertIn("**", self.textarea.get_attribute("value"))
+
+    def test_preview_button_toggles_the_preview(self):
+        self.textarea.send_keys("**Bonjour**")
+        preview_button = self.toolbar.find_element(By.CSS_SELECTOR, ".fa-eye")
+
+        preview_button.click()
+        preview = self.wait_for(".markup-preview strong")
+        self.assertEqual(preview.text, "Bonjour")
+        self.assertFalse(self.textarea.is_displayed())
+
+        preview_button.click()
+        WebDriverWait(self.selenium, self.timeout).until(EC.visibility_of(self.textarea))
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".markup-preview")), 0)

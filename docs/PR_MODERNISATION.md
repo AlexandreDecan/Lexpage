@@ -65,13 +65,13 @@ L'étape 6 apporte notamment :
 | Tests | selenium 3.9, coverage 4.5, coveralls | selenium 4.55, coverage 7.18, Ruff 0.14 (lint et format) |
 | Gestion des dépendances | `requirements_*.txt` | `pyproject.toml` + `uv.lock` (uv) |
 | Node.js | 16 (CI uniquement, pour Grunt) | **26** |
-| Build CSS | Ruby 2.7 + Compass 1.0 + Sass 3.4 + Grunt | Dart Sass 1.79 + Autoprefixer + scripts npm |
+| Build CSS | Ruby 2.7 + Compass 1.0 + Sass 3.4 + Grunt | Dart Sass 1.109 + Autoprefixer + scripts npm |
 | Nunjucks | 3.0.1 | 3.2.4 |
-| jQuery | 2.1.4 | 3.7.1 |
-| Bootstrap | 3.3.5 | bootstrap-sass 3.4.3 |
-| Moment.js | 2.11 | 2.31 |
-| Font Awesome | 4.x ancien | 4.7.0 |
-| lodash | version vendored ancienne | 4.18 |
+| jQuery | 2.1.4 | 4.1 |
+| Bootstrap | 3.3.5 | 5.3 (apparence d'origine conservée) |
+| Dates (JS) | Moment.js 2.11, moment-datepicker | Day.js 1.11, champ de date natif du navigateur |
+| Font Awesome | 4.x ancien | 7.3 (Free) |
+| lodash, Modernizr, autohidingnavbar | versions vendored anciennes | retirés (JavaScript natif) |
 | Système (image) | Debian bullseye (CI) | Debian trixie |
 | CI | Travis puis GitHub Actions (Python 3.6) | GitHub Actions : lint, frontend, tests (3.14 / 5.2, expérimentaux 3.15, Django 6, PostgreSQL 19), Selenium, image Docker, CodeQL, audit, répétition de migration |
 | Déploiement | script manuel sur un serveur obsolète | image Docker construite sur le serveur par `deploy/update.sh`, sans déploiement automatique |
@@ -82,7 +82,8 @@ L'étape 6 apporte notamment :
 - **Sessions** : nouvelle `DJANGO_SECRET_KEY` pour la nouvelle installation, donc tout le monde doit se reconnecter une fois.
 - **Liens de réinitialisation de mot de passe** émis avant la migration : invalides.
 - **Mots de passe** : hachages mis à jour automatiquement à la connexion suivante (rien à faire).
-- **CSS et JS** rechargés par les navigateurs (noms de fichiers hachés) ; jQuery, Bootstrap et Moment mis à jour.
+- **CSS et JS** rechargés par les navigateurs (noms de fichiers hachés) ; jQuery 4, Bootstrap 5, Font Awesome 7 et Day.js (à la place de Moment) ; sélecteur de date natif du navigateur ;
+  bouton de partage Google+ (service fermé en 2019) retiré.
 - Thèmes, minichat, board, blog, messagerie : mêmes fonctionnalités, sur la nouvelle pile.
 - Les avatars déjà envoyés sont conservés si `static_pub/images/avatars` est restauré (voir le runbook).
 - **Avatars en production : adresse en `https://` uniquement.** Les avatars du site enregistrés en `http://` sont réécrits

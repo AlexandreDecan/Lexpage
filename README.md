@@ -244,12 +244,13 @@ utilise les clés de test de Google, aucun contournement manuel n'est donc néce
 
 Ce n'est absolument pas un pré-requis pour pouvoir tester localement le site, mais si vous êtes intéressé
 par la modification de la charte graphique du site, le dossier */static/css/* contient ce qu'il vous faut.
-En particulier, il contient le point d'entrée Sass dans le fichier *style.scss*.
-Les éléments partiels sont dans le dossier *lexpage* (ceux de Bootstrap sont, naturellement, dans le dossier *bootstrap*).
-Les éléments partiels sont décomposés en plusieurs fichiers dont la sémantique est assez facile à identifier.
-En particulier, le fichier *_variables.scss* contient les variables du thème. Les sources
-Bootstrap 3.4.1 viennent de `bootstrap-sass` dans `node_modules`; les surcharges Lexpage restent
-dans `lexpage/` et les répertoires propres à chaque thème.
+Chaque thème a son point d'entrée Sass (*style.scss* pour Lexpage, *style_nowel.scss*, etc.) : il charge les couleurs
+du thème, puis *_main.scss* (Bootstrap 5 et les styles communs), puis le fond et les surcharges du thème.
+Les éléments partiels communs sont dans le dossier *lexpage*, décomposés en fichiers dont la sémantique est assez facile
+à identifier. Le fichier *_variables.scss* règle les variables de Bootstrap 5 pour conserver l'apparence historique
+du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_components.scss* reprend les quelques
+composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.btn-xs`, `.dl-horizontal`).
+Les sources de Bootstrap 5 sont lues dans `node_modules/bootstrap/scss`.
 
 Pour compiler les styles en Dart Sass puis appliquer Autoprefixer, lancez `npm run build:css`.
 `npm run build` compile aussi les templates et copie les bibliothèques npm.
