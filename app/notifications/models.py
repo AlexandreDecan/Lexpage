@@ -24,19 +24,19 @@ class UniqueNotificationManager(models.Manager):
 
 class Notification(models.Model):
     ICON = {
-        "blog": "fa-clipboard",
-        "messaging": "fa-inbox",
-        "board": "fa-comments-o",
-        "profile": "fa-user",
-        "slogan": "fa-quote-right",
-        "minichat": "fa-at",
-        "game": "fa-gamepad",
-        "info": "fa-info",
-        "warning": "fa-warning",
-        "danger": "fa-minus-circle",
-        "success": "fa-check",
-        "question": "fa-question",
-        "reminder": "fa-bell",
+        "blog": "fa-solid fa-paste",
+        "messaging": "fa-solid fa-inbox",
+        "board": "fa-regular fa-comments",
+        "profile": "fa-solid fa-user",
+        "slogan": "fa-solid fa-quote-right",
+        "minichat": "fa-solid fa-at",
+        "game": "fa-solid fa-gamepad",
+        "info": "fa-solid fa-info",
+        "warning": "fa-solid fa-triangle-exclamation",
+        "danger": "fa-solid fa-circle-minus",
+        "success": "fa-solid fa-check",
+        "question": "fa-solid fa-question",
+        "reminder": "fa-solid fa-bell",
     }
 
     title = models.CharField(verbose_name="Titre", max_length=100)
@@ -61,7 +61,7 @@ class Notification(models.Model):
         self.delete()
 
     def icon(self):
-        return Notification.ICON.get(self.app, "fa-warning")
+        return Notification.ICON.get(self.app, "fa-solid fa-triangle-exclamation")
 
     def show_url(self):
         if self.action:

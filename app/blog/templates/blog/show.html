@@ -18,19 +18,19 @@
         </div>
 
         <div class="post-tags">
-            <span class="fa fa-tags"></span>
+            <span class="fa-solid fa-tags"></span>
             {% for tag in post.tags_list %}
                 <a href="{% url 'blog_tags' tag %}">{{ tag }}</a>{% if not forloop.last %}, {% endif %}
             {% endfor %}
         </div>
 
         <div class="post-date">
-            <span class="fa fa-clock-o"></span>
+            <span class="fa-regular fa-clock"></span>
             {{ post.date_published|naturalday:'l j F'|capfirst }} à {{ post.date_published|time }}
         </div>
 
         <div class="post-comment">
-            <i class="fa fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
+            <i class="fa-solid fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
                 {% with post.blogboardlink.thread.number as count %}
                     {{ count|default:0 }} commentaire{{ count|pluralize }}</a>
                 {% endwith %}
@@ -76,9 +76,9 @@
     <div class="pull-left">
         {% with post_previous=post.get_previous %}
             {% if post_previous %}
-                <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_previous.pk post_previous.slug %}"> <span class="fa fa-arrow-left"></span> {{ post_previous.title }}</a>
+                <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_previous.pk post_previous.slug %}"> <span class="fa-solid fa-arrow-left"></span> {{ post_previous.title }}</a>
             {% else %}
-                <a class="btn btn-primary btn-sm disabled" href="#"><span class="fa fa-arrow-left"></span> Précédent</a>
+                <a class="btn btn-primary btn-sm disabled" href="#"><span class="fa-solid fa-arrow-left"></span> Précédent</a>
             {% endif %}
         {% endwith %}
     </div>
@@ -86,9 +86,9 @@
     <div class="pull-right">
         {% with post_next=post.get_next %}
             {% if post_next %}
-                <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_next.pk post_next.slug %}">{{ post_next.title }} <span class="fa fa-arrow-right"></span></a>
+                <a class="btn btn-primary btn-sm" href="{% url 'blog_post_show' post_next.pk post_next.slug %}">{{ post_next.title }} <span class="fa-solid fa-arrow-right"></span></a>
             {% else %}
-                <a class="btn btn-primary btn-sm disabled" href="#">Suivant <span class="fa fa-arrow-right"></span></a>
+                <a class="btn btn-primary btn-sm disabled" href="#">Suivant <span class="fa-solid fa-arrow-right"></span></a>
             {% endif %}
         {% endwith %}
     </div>

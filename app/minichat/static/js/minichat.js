@@ -152,12 +152,12 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
                 }
                 contrib_message("info", "Une notification a été envoyée à " + beautified_users + ".")
             }
-            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin fa-warning btn-warning');
+            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin fa-triangle-exclamation btn-warning');
             $(_this._input_text_selector).val("");
             _this.update_chars_count();
             _this.refresh();
         }).fail(function(data, textStatus) {
-            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin').addClass('fa-warning');
+            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin').addClass('fa-triangle-exclamation');
             if (data.responseJSON) {
                 contrib_message("danger", data.responseJSON['text'].join(' '));
             } else {

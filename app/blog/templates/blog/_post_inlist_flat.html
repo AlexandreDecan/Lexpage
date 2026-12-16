@@ -4,13 +4,13 @@
 {% if post.title %}
 <div class="post-content {{ style }}">
     <div class="post-icon-bg">
-        <span class="fa {{ post.get_icon }}"></span>
+        <span class="{{ post.get_icon }}"></span>
     </div>
     <div class="post-wrapper">
         <div class="post-metadata">
             <div class="post-comment">
                 <a href="{% url 'blog_post_comments' post.pk %}">
-                    <span class="fa fa-comments"></span>
+                    <span class="fa-solid fa-comments"></span>
                     {% with post.blogboardlink.thread.number as count %}
                         {{ count|default:0 }}
                     {% endwith %}
@@ -34,7 +34,7 @@
 
         <div class="post-title">
             <div class="post-icon">
-                <span class="fa {{ post.get_icon }}"></span>
+                <span class="{{ post.get_icon }}"></span>
             </div>
             <a href="{% url 'blog_post_show' post.pk post.slug %}">{{ post.title }}</a>
         </div>
@@ -49,7 +49,7 @@
             </div>
         </div>
         <div class="post-tags">
-            <span class="fa fa-tags"></span>
+            <span class="fa-solid fa-tags"></span>
             {% for tag in post.tags_list %}
                 <a href="{% url 'blog_tags' tag %}">{{ tag }}</a>{% if not forloop.last %}, {% endif %}
             {% endfor %}

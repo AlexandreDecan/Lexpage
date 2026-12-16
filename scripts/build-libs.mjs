@@ -9,7 +9,7 @@ const copies = [
   ['nunjucks/browser/nunjucks-slim.min.js', 'nunjucks/nunjucks-slim.js'],
   ['devbridge-autocomplete/dist/jquery.autocomplete.min.js', 'autocomplete.js'],
   ['bootstrap-autohidingnavbar/dist/jquery.bootstrap-autohidingnavbar.min.js', 'jquery.bootstrap-autohidingnavbar.js'],
-  ['font-awesome/css/font-awesome.css', 'font-awesome/css/font-awesome.css'],
+  ['@fortawesome/fontawesome-free/css/all.min.css', 'fontawesome/css/all.css'],
 ];
 
 await rm(libraryDirectory, { recursive: true, force: true });
@@ -56,8 +56,8 @@ for (const [destination, sources] of bundles) {
 }
 
 await cp(
-  path.join(packageDirectory, 'font-awesome/fonts'),
-  path.join(libraryDirectory, 'font-awesome/fonts'),
+  path.join(packageDirectory, '@fortawesome/fontawesome-free/webfonts'),
+  path.join(libraryDirectory, 'fontawesome/webfonts'),
   { recursive: true },
 );
 

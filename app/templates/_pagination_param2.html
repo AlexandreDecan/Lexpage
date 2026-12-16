@@ -4,11 +4,11 @@
 
     {% load sliced_pagination %}
     <div class="pagination pagination-sm">
-        <li><a href="{% url page_url page_param1 page_param2 1 %}"><span class="fa fa-fast-backward"/></a></li>
+        <li><a href="{% url page_url page_param1 page_param2 1 %}"><span class="fa-solid fa-backward-fast"/></a></li>
         {% if page_obj.has_previous %}
-            <li><a href="{% url page_url page_param1 page_param2 page_obj.previous_page_number %}"><span class="fa fa-backward"/></a></li>
+            <li><a href="{% url page_url page_param1 page_param2 page_obj.previous_page_number %}"><span class="fa-solid fa-backward"/></a></li>
         {% else %}
-            <li class="disabled"><a href="#"><span class="fa fa-backward"/></a></li>
+            <li class="disabled"><a href="#"><span class="fa-solid fa-backward"/></a></li>
         {% endif %}
 
 
@@ -34,10 +34,10 @@
 
 
         {% if page_obj.has_next %}
-            <li><a href="{% url page_url page_param1 page_param2 page_obj.next_page_number %}"><span class="fa fa-forward"></span></a></li>
+            <li><a href="{% url page_url page_param1 page_param2 page_obj.next_page_number %}"><span class="fa-solid fa-forward"></span></a></li>
         {% else %}
-            <li class="disabled"><a href="#"><span class="fa fa-forward"></span></a></li>
+            <li class="disabled"><a href="#"><span class="fa-solid fa-forward"></span></a></li>
         {% endif %}
-        <li><a href="{% url page_url page_param1 page_param2 page_obj.paginator.num_pages %}"><span class="fa fa-fast-forward"></span></a></li>
+        <li><a href="{% url page_url page_param1 page_param2 page_obj.paginator.num_pages %}"><span class="fa-solid fa-forward-fast"></span></a></li>
     </div>
 {% endif %}

@@ -15,7 +15,7 @@
                    data-toggle="tooltip"
                    data-placement="top"
                    title="Archives">
-                    <span class="fa fa-folder-open"></span>
+                    <span class="fa-solid fa-folder-open"></span>
                 </a>
             </div>
         </h2>
@@ -36,7 +36,7 @@
 
             <div id="minichat_content">
                 <p class="text-muted text-center">
-                    <span class="fa fa-spinner fa-spin"></span> Chargement...</p>
+                    <span class="fa-solid fa-spinner fa-spin"></span> Chargement...</p>
             </div>
 
             <form action="{% url 'minichat_post' %}" class="form-inline{% if not user.is_authenticated %} hidden{% endif %}" method="post" id="minichat_form">
@@ -47,7 +47,7 @@
                     <span class="input-group-btn">
 
                     <button class="btn btn-default btn-circle" type="submit">
-                        <span class="fa fa-pencil"></span>
+                        <span class="fa-solid fa-pencil"></span>
                     </button>
                     </span>
                 </div>

@@ -158,7 +158,7 @@ function board_add_quote(messageid, url, target) {
 function preview_markup(url, source_text, target_element) {
     var text=source_text;
 
-    $(target_element).html("<p class='text-center'><span class='fa fa-spinner fa-spin'/></p>");
+    $(target_element).html("<p class='text-center'><span class='fa-solid fa-spinner fa-spin'/></p>");
 
     $.post(url, {content: text})
         .done(function(data) {
@@ -246,7 +246,7 @@ function get_markup_toolbar(markup, target) {
 
         var span;
         if (MARKUP[markup][action].icon) {
-            span = $('<span>', {"class": "fa "+MARKUP[markup][action].icon});
+            span = $('<span>', {"class": MARKUP[markup][action].icon});
         } else if (MARKUP[markup][action].label) {
             span = $('<span>', {text: MARKUP[markup][action].label});
         } else {
@@ -305,7 +305,7 @@ function get_markup_toolbar(markup, target) {
             }
         });
 
-        link.append($("<span>", {"class": "fa fa-smile-o"}));
+        link.append($("<span>", {"class": "fa-regular fa-face-smile"}));
 
         div.append(link);
         div.append(get_button(target, markup, 'sign'));
@@ -333,7 +333,7 @@ function get_markup_toolbar(markup, target) {
             preview_markup(MARKUP_URL.preview[e.data.markup], e.data.target.val(), div);
         }
     });
-    link.append($("<span>", {"class": "fa fa-eye"}));
+    link.append($("<span>", {"class": "fa-regular fa-eye"}));
     add_tooltip(link, "Prévisualisation");
     div.append(link);
 
@@ -346,7 +346,7 @@ function get_markup_toolbar(markup, target) {
     link.attr("href", MARKUP_URL.help[markup])
     add_tooltip(link, "Aide sur "+markup)
     link.attr("target", "new");
-    link.append($("<span>", {"class": "fa fa-question"}));
+    link.append($("<span>", {"class": "fa-solid fa-question"}));
     div.append(link);
     html.append(div);
 
@@ -407,7 +407,7 @@ MARKUP =  {
         'bold': {
             'desc': 'Mettre en gras',
             'syntaxe': '[b]texte[/b]',
-            'icon': 'fa-bold',
+            'icon': 'fa-solid fa-bold',
             'before': '[b]',
             'after': '[/b]',
             'cursor': {
@@ -418,7 +418,7 @@ MARKUP =  {
         'underline': {
             'desc': 'Souligner',
             'syntaxe': '[u]texte[/u]',
-            'icon': 'fa-underline',
+            'icon': 'fa-solid fa-underline',
             'before': '[u]',
             'after': '[/u]',
             'cursor': {
@@ -429,7 +429,7 @@ MARKUP =  {
         'italic': {
             'desc': 'Mettre en italique',
             'syntaxe': '[i]texte[/i]',
-            'icon': 'fa-italic',
+            'icon': 'fa-solid fa-italic',
             'before': '[i]',
             'after': '[/i]',
             'cursor': {
@@ -440,7 +440,7 @@ MARKUP =  {
         'strike': {
             'desc': 'Barrer',
             'syntaxe': '[strike]texte[/strike]',
-            'icon': 'fa-strikethrough',
+            'icon': 'fa-solid fa-strikethrough',
             'before': '[strike]',
             'after': '[/strike]',
             'cursor': {
@@ -451,7 +451,7 @@ MARKUP =  {
         'color': {
             'desc': 'Mettre en couleur',
             'syntaxe': '[color=red]texte[/color]',
-            'icon': 'fa-flask',
+            'icon': 'fa-solid fa-flask',
             'before': '[color=]',
             'after': '[/color]',
             'cursor': {
@@ -462,7 +462,7 @@ MARKUP =  {
         'font': {
             'desc': 'Changer la police',
             'syntaxe': '[font=Helvetica]texte[/font]',
-            'icon' : 'fa-font',
+            'icon' : 'fa-solid fa-font',
             'before': '[font=]',
             'after': '[/font]',
             'cursor': {
@@ -473,7 +473,7 @@ MARKUP =  {
         'size': {
             'desc': 'Changer la taille',
             'syntaxe': '[size=12pt]texte[/size]',
-            'icon': 'fa-text-height',
+            'icon': 'fa-solid fa-text-height',
             'before': '[size=]',
             'after': '[/size]',
             'cursor': {
@@ -484,7 +484,7 @@ MARKUP =  {
         'align': {
             'desc': 'Changer l\'alignement',
             'syntaxe': '[align=center]texte[/align]',
-            'icon': 'fa-align-center',
+            'icon': 'fa-solid fa-align-center',
             'before': '[align=]',
             'after': '[/align]',
             'cursor': {
@@ -495,7 +495,7 @@ MARKUP =  {
         'url': {
             'desc': 'Lien',
             'syntaxe': '[url]http://[/url] ou [url=http://]texte[/url]',
-            'icon': 'fa-link',
+            'icon': 'fa-solid fa-link',
             'before': '[url]',
             'after': '[/url]',
             'cursor': {
@@ -506,7 +506,7 @@ MARKUP =  {
         'img': {
             'desc': 'Insérer une image',
             'syntaxe': '[img]http://[/img]',
-            'icon': 'fa-picture-o',
+            'icon': 'fa-regular fa-image',
             'before': '[img]',
             'after': '[/img]',
             'cursor': {
@@ -517,7 +517,7 @@ MARKUP =  {
         'embed': {
             'desc': 'Intégrer un contenu',
             'syntaxe': '[embed]http://[/embed]',
-            'icon': 'fa-video-camera',
+            'icon': 'fa-solid fa-video',
             'before': '[embed]',
             'after': '[/embed]',
             'cursor': {
@@ -528,7 +528,7 @@ MARKUP =  {
         'sign': {
             'desc': 'Panneau smiley',
             'syntaxe': '[sign=smiley]texte[/sign]',
-            'icon': 'fa-comment-o',
+            'icon': 'fa-regular fa-comment',
             'before': '[sign=]',
             'after': '[/sign]',
             'cursor': {
@@ -539,7 +539,7 @@ MARKUP =  {
         'spoiler': {
             'desc': 'Masquer le texte',
             'syntaxe': '[spoiler]texte[/spoiler]',
-            'icon': 'fa-eraser',
+            'icon': 'fa-solid fa-eraser',
             'before': '[spoiler]',
             'after': '[/spoiler]',
             'cursor': {
@@ -550,7 +550,7 @@ MARKUP =  {
         'code': {
             'desc': 'Code',
             'syntaxe': '[code]texte[/code]',
-            'icon': 'fa-code',
+            'icon': 'fa-solid fa-code',
             'before': '[code]',
             'after': '[/code]',
             'cursor': {
@@ -561,7 +561,7 @@ MARKUP =  {
         'quote': {
             'desc': 'Citation',
             'syntaxe': '[quote]texte[/quote] ou [quote=auteur]texte[/quote]',
-            'icon': 'fa-quote-right',
+            'icon': 'fa-solid fa-quote-right',
             'before': '[quote]',
             'after': '[/quote]',
             'cursor': {
@@ -607,7 +607,7 @@ MARKUP =  {
         'bold': {
             'desc': 'Mettre en gras',
             'syntaxe': '**texte**',
-            'icon': 'fa-bold',
+            'icon': 'fa-solid fa-bold',
             'before': '**',
             'after': '**',
             'cursor': {
@@ -618,7 +618,7 @@ MARKUP =  {
         'italic': {
             'desc': 'Mettre en italique',
             'syntaxe': '*texte*',
-            'icon': 'fa-italic',
+            'icon': 'fa-solid fa-italic',
             'before': '*',
             'after': '*',
             'cursor': {
@@ -629,7 +629,7 @@ MARKUP =  {
         'image': {
             'desc': 'Insérer une image',
             'syntaxe': '![texte](http://)',
-            'icon': 'fa-picture-o',
+            'icon': 'fa-regular fa-image',
             'before': '![](',
             'after': ')',
             'cursor': {
@@ -640,7 +640,7 @@ MARKUP =  {
         'url': {
             'desc': 'Insérer un lien',
             'syntaxe': '[texte](http://), ou simplement http://',
-            'icon': 'fa-link',
+            'icon': 'fa-solid fa-link',
             'before': '[',
             'after': ']()',
             'cursor': {
@@ -651,7 +651,7 @@ MARKUP =  {
         'embed': {
             'desc': 'Intégrer un contenu',
             'syntaxe': '[!embed](http://)',
-            'icon': 'fa-video-camera',
+            'icon': 'fa-solid fa-video',
             'before': '[!embed](',
             'after': ')',
             'cursor': {
@@ -662,7 +662,7 @@ MARKUP =  {
         'quote': {
             'desc': 'Citation',
             'syntaxe': '> ligne',
-            'icon': 'fa-comment',
+            'icon': 'fa-solid fa-comment',
             'before': '> ',
             'after': '',
             'cursor': {
@@ -673,7 +673,7 @@ MARKUP =  {
         'code': {
             'desc': 'Code',
             'syntaxe': '`code`, ou placer ``` sur les lignes adjacentes',
-            'icon': 'fa-code',
+            'icon': 'fa-solid fa-code',
             'before': '```\n',
             'after': '\n```',
             'cursor': {
@@ -684,7 +684,7 @@ MARKUP =  {
         'list': {
             'desc': 'Liste',
             'syntaxe': 'Préfixer la ligne par -',
-            'icon': 'fa-list',
+            'icon': 'fa-solid fa-list',
             'before': ' - ',
             'after': '',
             'cursor': {

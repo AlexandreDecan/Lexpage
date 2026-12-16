@@ -26,17 +26,17 @@
 
     <div class="text-center">
         {% if box.is_starred %}
-            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_unstarred' box.thread.pk %}?next=thread"><span class="fa fa-star-o"></span> Retirer l'étoile</a>
+            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_unstarred' box.thread.pk %}?next=thread"><span class="fa-regular fa-star"></span> Retirer l'étoile</a>
         {% else %}
-            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_starred' box.thread.pk %}?next=thread"><span class="fa fa-star"></span> Ajouter l'étoile</a>
+            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_starred' box.thread.pk %}?next=thread"><span class="fa-solid fa-star"></span> Ajouter l'étoile</a>
         {% endif %}
-        <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unread' box.thread.pk %}?next="><span class="fa fa-eye-slash"></span> Marquer non-lue</a>
+        <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unread' box.thread.pk %}?next="><span class="fa-regular fa-eye-slash"></span> Marquer non-lue</a>
         {% if box.is_archived %}
-            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unarchived' box.thread.pk %}?next=thread"><span class="fa fa-inbox"></span> Hors des archives</a>
+            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unarchived' box.thread.pk %}?next=thread"><span class="fa-solid fa-inbox"></span> Hors des archives</a>
         {% else %}
-            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_archived' box.thread.pk %}?next=thread"><span class="fa fa-folder-open"></span> Vers les archives</a>
+            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_archived' box.thread.pk %}?next=thread"><span class="fa-solid fa-folder-open"></span> Vers les archives</a>
         {% endif %}
-        <a class="btn btn-xs btn-danger confirm-action" href="{% url 'messaging_mark_deleted' box.thread.pk %}?next=thread"><span class="fa fa-trash-o"></span> Supprimer</a>
+        <a class="btn btn-xs btn-danger confirm-action" href="{% url 'messaging_mark_deleted' box.thread.pk %}?next=thread"><span class="fa-regular fa-trash-can"></span> Supprimer</a>
     </div>
 
 

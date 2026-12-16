@@ -29,7 +29,7 @@
         {% with post.blogboardlink.thread.number|default:0 as number %}
         <div class="post-comment{% if number > 0 %} with-comment{% else %} without-comment{% endif %}">
             <a href="{% url 'blog_post_comments' post.pk %}">
-                <span class="fa fa-comments"></span>
+                <span class="fa-solid fa-comments"></span>
                 {{ number }}
             </a>
         </div>
@@ -42,7 +42,7 @@
         {% comment %}Remind that `and` has higher priority{% endcomment %}
         {% if perms.blog.can_approve or user == post.author and post.is_quickshare %}
             <div class="post-edit">
-                <a data-toggle="tooltip" title="Modifier le billet" href="{% url 'blog_post_edit' post.pk %}"><span class="fa fa-edit"></span></a>
+                <a data-toggle="tooltip" title="Modifier le billet" href="{% url 'blog_post_edit' post.pk %}"><span class="fa-regular fa-pen-to-square"></span></a>
             </div>
         {% endif %}
 

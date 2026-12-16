@@ -1,19 +1,19 @@
 {% if error %}
     <a href="javascript: app_notifications.refresh();" data-toggle="tooltip" data-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
-        <span class="badge"><span class="fa fa-bell-slash"></span></span>
+        <span class="badge"><span class="fa-solid fa-bell-slash"></span></span>
     </a>
 {% else %}
     <a href="#" class="dropdown-toggle{% if data|length == 0 %} hidden{% endif %}" data-toggle="dropdown">
-        <span class="badge"><span class="fa fa-bell"> {{ data|length }}</span></span>
+        <span class="badge"><span class="fa-solid fa-bell"> {{ data|length }}</span></span>
     </a>
     <div class="dropdown-menu notification_list">
     {% for notification in data %}
        <div id="notification_{{notification.id}}" class="notification">
           <div class="notification_icon">
-            <span class="fa fa-lg {{ notification.icon }}"></span>
+            <span class="fa-lg {{ notification.icon }}"></span>
           </div>
           <div class="notification_dismiss">
-              <a class="fa fa-times close" href="javascript:app_notifications.dismiss('{{ notification.dismiss_url}}', 'notification_{{notification.id }}');"></a>
+              <a class="fa-solid fa-xmark close" href="javascript:app_notifications.dismiss('{{ notification.dismiss_url}}', 'notification_{{notification.id }}');"></a>
           </div>
           <div class="notification_title">
               {% if notification.show_and_dismiss_url %}

@@ -21,13 +21,13 @@ __base.html, so you HAVE to do the job here... #}
         <script>
         $(document).ready(function() {
             var hidden = $('.edito #edito-content');
-            var show = $('<div id="edito-next"><span class="btn btn-xs btn-info fa fa-angle-double-down"></span></div>');
+            var show = $('<div id="edito-next"><span class="btn btn-xs btn-info fa-solid fa-angles-down"></span></div>');
             hidden.before(show);
 
             show.on('click', function() {
                 hidden.slideToggle();
-                show.find('span').toggleClass('fa-angle-double-down');
-                show.find('span').toggleClass('fa-angle-double-up');
+                show.find('span').toggleClass('fa-angles-down');
+                show.find('span').toggleClass('fa-angles-up');
             });
         });
         </script>
@@ -41,20 +41,20 @@ __base.html, so you HAVE to do the job here... #}
                 data-toggle="tooltip"
                 data-placement="top"
                 title="Nouveau billet">
-              <span class="fa fa-pencil"></span></a>
+              <span class="fa-solid fa-pencil"></span></a>
     {% endif %}
     <a class="btn"
             href="{% url 'blog_archives' %}"
             data-toggle="tooltip"
             data-placement="top"
             title="Liste des billets">
-          <span class="fa fa-list"></span></a>
+          <span class="fa-solid fa-list"></span></a>
     <a class="btn"
             href="{% url 'blog_rss' %}"
             data-toggle="tooltip"
             data-placement="top"
             title="Flux RSS">
-          <span class="fa fa-rss"></span></a>
+          <span class="fa-solid fa-rss"></span></a>
     </div></h2>
 
     {% include 'blog/_homepage_quickshare.html' with posts=post_list %}
@@ -69,26 +69,26 @@ __base.html, so you HAVE to do the job here... #}
                 data-toggle="tooltip"
                 data-placement="top"
                 title="Nouvelle discussion">
-              <span class="fa fa-pencil"></span></a>
+              <span class="fa-solid fa-pencil"></span></a>
     {% endif %}
     <a class="btn"
             href="{% url 'board_latests' %}"
             data-toggle="tooltip"
             data-placement="top"
             title="Discussions récentes">
-          <span class="fa fa-clock-o"></span></a>
+          <span class="fa-regular fa-clock"></span></a>
     <a class="btn"
             href="{% url 'board_archives' %}"
             data-toggle="tooltip"
             data-placement="top"
             title="Liste des discussions">
-          <span class="fa fa-list"></span></a>
+          <span class="fa-solid fa-list"></span></a>
     <a class="btn"
             href="{% url 'board_rss' %}"
             data-toggle="tooltip"
             data-placement="top"
             title="Flux RSS">
-          <span class="fa fa-rss"></span></a>
+          <span class="fa-solid fa-rss"></span></a>
     </div></h2>
 
 

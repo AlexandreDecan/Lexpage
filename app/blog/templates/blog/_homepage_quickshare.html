@@ -26,13 +26,13 @@
             </div>
             <div class="quickshare-form-button">
                 <button class="btn btn-default btn-xs" type="submit" title="Publier maintenant">
-                    <span class="fa fa-fw fa-check"></span>
+                    <span class="fa-solid fa-fw fa-check"></span>
                 </button>
                 <button class="btn btn-default btn-xs" name="queue" type="submit" title="Publier plus tard">
-                    <span class="fa fa-fw fa-hourglass-half"></span>
+                    <span class="fa-solid fa-fw fa-hourglass-half"></span>
                 </button>
                 <br/>
-                <a class="text-muted" id="preview_quickshare" href="javascript:preview_quickshare();" title="prévisualiser"><span class="fa fa-eye"></span></a>
+                <a class="text-muted" id="preview_quickshare" href="javascript:preview_quickshare();" title="prévisualiser"><span class="fa-regular fa-eye"></span></a>
                 <script language="javascript">
                     function preview_quickshare() {
                         var target = $(".quickshare-form-input #quickshare-content");
@@ -54,7 +54,7 @@
                         }
                     }
                 </script>
-                <a class="text-muted" href="{% url 'blog_quickshare_create' %}" title="aide"><span class="fa fa-question-circle"></span></a>
+                <a class="text-muted" href="{% url 'blog_quickshare_create' %}" title="aide"><span class="fa-solid fa-circle-question"></span></a>
 
             </div>
             <div class="quickshare-form-input">

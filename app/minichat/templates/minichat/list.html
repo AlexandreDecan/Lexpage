@@ -75,17 +75,17 @@
 
     <div class="pull-left">
         {% if previous_month %}
-            <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' previous_month.year previous_month.month %}"> <span class="fa fa-arrow-left"></span> {{ previous_month|date:"F Y"|capfirst }}</a>
+            <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' previous_month.year previous_month.month %}"> <span class="fa-solid fa-arrow-left"></span> {{ previous_month|date:"F Y"|capfirst }}</a>
         {% else %}
-            <a class="btn btn-primary btn-sm disabled" href="#"><span class="fa fa-arrow-left"></span> Mois précédent</a>
+            <a class="btn btn-primary btn-sm disabled" href="#"><span class="fa-solid fa-arrow-left"></span> Mois précédent</a>
         {% endif %}
     </div>
 
     <div class="pull-right">
         {% if next_month %}
-            <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' next_month.year next_month.month %}">{{ next_month|date:"F Y"|capfirst }}<span class="fa fa-arrow-right"></span></a>
+            <a class="btn btn-primary btn-sm" href="{% url 'minichat_archives' next_month.year next_month.month %}">{{ next_month|date:"F Y"|capfirst }}<span class="fa-solid fa-arrow-right"></span></a>
         {% else %}
-            <a class="btn btn-primary btn-sm disabled" href="#">Mois suivant <span class="fa fa-arrow-right"></span></a>
+            <a class="btn btn-primary btn-sm disabled" href="#">Mois suivant <span class="fa-solid fa-arrow-right"></span></a>
         {% endif %}
     </div>
 {% endblock content %}

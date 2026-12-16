@@ -105,7 +105,7 @@ function Notifications(container, button_container, url) {
         // Prevent race condition
         _this.stop_timer();
 
-        $("#" + element + " a.close").addClass("fa-spinner fa-spin");
+        $("#" + element + " a.close").removeClass("fa-xmark").addClass("fa-spinner fa-spin");
         $.ajax({url: url, type: 'DELETE'}).done(function () {
             _this.refresh();
         }).fail(function (data, textStatus) {
