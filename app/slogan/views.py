@@ -1,7 +1,6 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect
-from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from django.views.generic.edit import CreateView
 
@@ -21,11 +20,9 @@ class SloganListView(ListView):
         return super().get_context_data(**kwargs)
 
 
-class SloganAddView(CreateView):
+class SloganAddView(LoginRequiredMixin, CreateView):
     form_class = SloganAddForm
     template_name = "slogan/list.html"
-
-    dispatch = method_decorator(login_required)(CreateView.dispatch)
 
     def form_valid(self, form):
         user = self.request.user

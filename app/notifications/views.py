@@ -1,15 +1,12 @@
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404
-from django.utils.decorators import method_decorator
-from django.views.generic import RedirectView, View
+from django.views.generic import RedirectView
 
 from .models import Notification
 
 
-class ShowView(RedirectView):
+class ShowView(LoginRequiredMixin, RedirectView):
     permanent = False
-
-    dispatch = method_decorator(login_required)(View.dispatch)
 
     def get_redirect_url(self, **kwargs):
         notification = get_object_or_404(Notification.objects, pk=kwargs["pk"], recipient=self.request.user.pk)

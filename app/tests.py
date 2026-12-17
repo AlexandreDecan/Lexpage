@@ -62,3 +62,53 @@ class AdminTests(TestCase):
                 response = self.client.get(url, {"q": "test"})
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(hasattr(model_admin, "search_field"), "search_field instead of search_fields")
+
+
+class LoginRequiredTests(TestCase):
+    fixtures = ["devel"]
+
+    # (URL name, URL arguments), with existing and missing objects alike
+    PROTECTED_URLS = [
+        ("blog_draft_list", {}),
+        ("blog_draft_create", {}),
+        ("blog_draft_edit", {"pk": 1}),
+        ("blog_pending_list", {}),
+        ("blog_pending_edit", {"pk": 1}),
+        ("blog_post_edit", {"pk": 1}),
+        ("blog_quickshare_create", {}),
+        ("board_create", {}),
+        ("board_create_for_post", {"post": 1}),
+        ("board_create_for_post", {"post": 999}),
+        ("board_followed", {}),
+        ("board_followed_unread", {}),
+        ("board_thread_show_unread", {"thread": 1}),
+        ("board_thread_reply", {"thread": 1}),
+        ("board_thread_reply", {"thread": 999}),
+        ("board_thread_mark_unread", {"thread": 1}),
+        ("board_thread_delete", {"thread": 1}),
+        ("board_message_edit", {"message": 1}),
+        ("board_message_edit", {"message": 999}),
+        ("board_message_moderate", {"message": 1}),
+        ("board_message_mark_unread", {"message": 1}),
+        ("board_message_delete", {"message": 1}),
+        ("messaging_inbox", {}),
+        ("messaging_archived", {}),
+        ("messaging_create", {}),
+        ("messaging_create", {"username": "user1"}),
+        ("messaging_show", {"thread": 1}),
+        ("messaging_show", {"thread": 999}),
+        ("messaging_reply", {"thread": 1}),
+        ("messaging_mark_read", {"thread": 1}),
+        ("notification_show", {"pk": 1}),
+        ("profile_edit", {}),
+        ("slogan_add", {}),
+        ("markup_preview", {"markup": "bbcode"}),
+    ]
+
+    def test_anonymous_is_redirected_to_login(self):
+        for name, kwargs in self.PROTECTED_URLS:
+            url = reverse(name, kwargs=kwargs)
+            for method in ("get", "post"):
+                with self.subTest(name=name, kwargs=kwargs, method=method):
+                    response = getattr(self.client, method)(url)
+                    self.assertRedirects(response, f"{reverse('auth_login')}?next={url}", fetch_redirect_response=False)

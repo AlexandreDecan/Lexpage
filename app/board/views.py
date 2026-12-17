@@ -1,12 +1,12 @@
 from blog.models import BlogPost
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
-from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
 from django.views.generic import ListView
 from django.views.generic.base import RedirectView
 from django.views.generic.edit import FormView
@@ -72,14 +72,12 @@ class ThreadView(ListView):
         return context
 
 
-class ThreadUnreadRedirectView(RedirectView):
+class ThreadUnreadRedirectView(LoginRequiredMixin, RedirectView):
     """
     Redirect to the first unread message in the given thread.
     """
 
     permanent = False
-
-    dispatch = method_decorator(login_required)(RedirectView.dispatch)
 
     def get_redirect_url(self, **kwargs):
         # Last read message
@@ -102,7 +100,7 @@ class ThreadUnreadRedirectView(RedirectView):
         )
 
 
-class ThreadReplyView(FormView):
+class ThreadReplyView(LoginRequiredMixin, FormView):
     """
     Form and logical handling for a reply in the given thread.
     """
@@ -111,10 +109,9 @@ class ThreadReplyView(FormView):
     form_class = MessageForm
     success_url = None
 
-    @method_decorator(login_required)
-    def dispatch(self, request, *args, **kwargs):
-        self.thread = get_object_or_404(Thread.objects, pk=self.kwargs["thread"])
-        return super().dispatch(request, *args, **kwargs)
+    @cached_property
+    def thread(self):
+        return get_object_or_404(Thread, pk=self.kwargs["thread"])
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -136,14 +133,12 @@ class ThreadReplyView(FormView):
         )
 
 
-class ThreadMarkUnreadView(RedirectView):
+class ThreadMarkUnreadView(LoginRequiredMixin, RedirectView):
     """
     Mark the given thread unread and redirect.
     """
 
     permanent = False
-
-    dispatch = method_decorator(login_required)(RedirectView.dispatch)
 
     def get_redirect_url(self, **kwargs):
         thread = get_object_or_404(Thread.objects, pk=kwargs["thread"])
@@ -157,14 +152,12 @@ class ThreadMarkUnreadView(RedirectView):
         return reverse_lazy("board_latests")
 
 
-class ThreadDeleteView(RedirectView):
+class ThreadDeleteView(LoginRequiredMixin, RedirectView):
     """
     Delete the given thread and redirect.
     """
 
     permanent = False
-
-    dispatch = method_decorator(login_required)(RedirectView.dispatch)
 
     def get_redirect_url(self, **kwargs):
         thread = get_object_or_404(Thread.objects, pk=kwargs["thread"])
@@ -176,7 +169,7 @@ class ThreadDeleteView(RedirectView):
             raise Http404
 
 
-class ThreadCreateView(FormView):
+class ThreadCreateView(LoginRequiredMixin, FormView):
     """
     Create a new thread and display its content on form submission.
     """
@@ -184,8 +177,6 @@ class ThreadCreateView(FormView):
     template_name = "board/thread_create.html"
     form_class = ThreadForm
     success_url = None
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def form_valid(self, form):
         data = form.cleaned_data
@@ -205,7 +196,7 @@ class ThreadCreateView(FormView):
         return reverse_lazy("board_thread_show_last", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
 
 
-class ThreadCreateForPostView(FormView):
+class ThreadCreateForPostView(LoginRequiredMixin, FormView):
     """
     Create a new thread and display its content on form submission.
     This view must be used when the newly created thread is linked with a
@@ -216,10 +207,9 @@ class ThreadCreateForPostView(FormView):
     form_class = ThreadForm
     success_url = None
 
-    @method_decorator(login_required)
-    def dispatch(self, request, *args, **kwargs):
-        self.blogpost = get_object_or_404(BlogPost.published, pk=self.kwargs["post"])
-        return super().dispatch(request, *args, **kwargs)
+    @cached_property
+    def blogpost(self):
+        return get_object_or_404(BlogPost.published, pk=self.kwargs["post"])
 
     def get_initial(self):
         title = f"Billet - {self.blogpost.title}"
@@ -281,7 +271,7 @@ class MessageRedirectView(RedirectView):
         )
 
 
-class MessageEditView(FormView):
+class MessageEditView(UserPassesTestMixin, FormView):
     """
     View that allow the edition of a message.
     Can be used by every user that is the message's author and if the message
@@ -292,18 +282,21 @@ class MessageEditView(FormView):
     form_class = MessageForm
     success_url = None
 
-    @method_decorator(login_required)
-    def dispatch(self, request, *args, **kwargs):
-        # Message is saved as an instance attribute because we need it
-        # in get_initial and in form_valid and in get_context_data.
-        self.message = get_object_or_404(Message.objects, pk=self.kwargs["message"])
+    @cached_property
+    def message(self):
+        return get_object_or_404(Message, pk=self.kwargs["message"])
 
-        can_we = ((self.message.author == self.request.user) and not self.message.moderated) or (
-            self.request.user.has_perm("board.can_moderate")
-        )
-        if not can_we:
+    def test_func(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return False
+        return (self.message.author == user and not self.message.moderated) or user.has_perm("board.can_moderate")
+
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            # Raise 404 rather than 403, do not expose that this message exists
             raise Http404
-        return super().dispatch(request, *args, **kwargs)
+        return super().handle_no_permission()
 
     def get_form(self, form_class=None):
         if self.request.user.has_perm("board.can_moderate"):
@@ -353,14 +346,12 @@ class MessageEditView(FormView):
         return reverse_lazy("board_message_show", kwargs={"message": self.message.pk})
 
 
-class MessageDeleteView(RedirectView):
+class MessageDeleteView(LoginRequiredMixin, RedirectView):
     """
     Delete given message and redirect to the thread.
     """
 
     permanent = False
-
-    dispatch = method_decorator(login_required)(RedirectView.dispatch)
 
     def get_redirect_url(self, **kwargs):
         message = get_object_or_404(Message.objects, pk=kwargs["message"])
@@ -391,14 +382,12 @@ class MessageDeleteView(RedirectView):
                 raise Http404
 
 
-class MessageMarkUnreadView(RedirectView):
+class MessageMarkUnreadView(LoginRequiredMixin, RedirectView):
     """
     Mark given message as unread and redirect to thread list.
     """
 
     permanent = False
-
-    dispatch = method_decorator(login_required)(RedirectView.dispatch)
 
     def get_redirect_url(self, **kwargs):
         message = get_object_or_404(Message.objects, pk=kwargs["message"])
@@ -458,7 +447,7 @@ class BoardArchivesMessagesView(ListView):
     paginate_orphans = MESSAGES_PER_PAGE // 5
 
 
-class FollowedView(ListView):
+class FollowedView(LoginRequiredMixin, ListView):
     """
     List of followed threads. A thread is followed by a user if this user
     has a flag on the thread (either read or unread). If filter_unread is
@@ -471,13 +460,9 @@ class FollowedView(ListView):
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 
-    @method_decorator(login_required)
-    def dispatch(self, *args, **kwargs):
-        if "filter_unread" in kwargs:
-            self.filter_unread = kwargs["filter_unread"]
-        else:
-            self.filter_unread = False
-        return super().dispatch(*args, **kwargs)
+    @property
+    def filter_unread(self):
+        return self.kwargs.get("filter_unread", False)
 
     def get_queryset(self):
         queryset = Flag.objects.all().filter(user=self.request.user)

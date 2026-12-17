@@ -2,11 +2,10 @@ import os
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as DefaultLoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
@@ -16,11 +15,9 @@ from .forms import ActivationForm, ChangeProfileForm, LoginForm, RegistrationFor
 from .models import ActivationKey, ActiveUser, Profile
 
 
-class ProfileChangeView(FormView):
+class ProfileChangeView(LoginRequiredMixin, FormView):
     form_class = ChangeProfileForm
     template_name = "profile/profile_edit.html"
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def get_initial(self):
         initial = {}

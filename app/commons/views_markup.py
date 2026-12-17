@@ -1,18 +1,16 @@
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
 
 
-class MarkupPreviewView(TemplateView):
+class MarkupPreviewView(LoginRequiredMixin, TemplateView):
     template_name = "commons/markup_preview.html"
 
-    @method_decorator(login_required)
     def post(self, request, *args, **kwargs):
-        context = super().get_context_data(**kwargs)
+        context = self.get_context_data(**kwargs)
 
         context["markup"] = kwargs["markup"]
         try:
             context["content"] = self.request.POST["content"]
         except KeyError:
             pass
-        return super().render_to_response(context)
+        return self.render_to_response(context)

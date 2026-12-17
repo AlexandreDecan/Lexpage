@@ -1,14 +1,13 @@
 import datetime
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
-from django.utils.decorators import method_decorator
 from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
 from django.views.generic.dates import MonthArchiveView
@@ -140,15 +139,13 @@ class PostCommentsView(RedirectView):
             return reverse_lazy("board_create_for_post", kwargs={"post": post.pk})
 
 
-class DraftPostListView(ListView):
+class DraftPostListView(LoginRequiredMixin, ListView):
     """
     Provide a list of drafts for the current user.
     """
 
     template_name = "blog/draft_list.html"
     context_object_name = "post_list"
-
-    dispatch = method_decorator(login_required)(ListView.dispatch)
 
     def get_queryset(self):
         return BlogPost.drafts.filter(author=self.request.user)
@@ -203,7 +200,7 @@ def _handle_status(request, post, action):
         messages.warning(request, "Action invalide sur ce billet.")
 
 
-class QuickShareCreateView(FormView):
+class QuickShareCreateView(LoginRequiredMixin, FormView):
     """
     Provide form handling to create a quickshare, ie. a blogpost that is created
     from a single charfield.
@@ -212,8 +209,6 @@ class QuickShareCreateView(FormView):
     template_name = "blog/quickshare_create.html"
     form_class = QuickShareForm
     success_url = reverse_lazy("homepage")
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def form_valid(self, form):
         data = form.cleaned_data
@@ -238,7 +233,7 @@ class QuickShareCreateView(FormView):
         return super().form_valid(form)
 
 
-class PostCreateView(FormView):
+class PostCreateView(LoginRequiredMixin, FormView):
     """
     Provide a form that can be used to create a new post.
     Notice that this view can receive a pair title/url by GET.
@@ -247,8 +242,6 @@ class PostCreateView(FormView):
     template_name = "blog/draft_create.html"
     form_class = UserCreatePostForm
     success_url = reverse_lazy("blog_draft_list")
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def get_form(self, form_class=None):
         # Use another form if the user has permission.
@@ -280,7 +273,7 @@ class PostCreateView(FormView):
         return super().form_valid(form)
 
 
-class PostEditView(FormView):
+class PostEditView(LoginRequiredMixin, FormView):
     """
     General view that provide a form to modify a post.
     """
@@ -288,8 +281,6 @@ class PostEditView(FormView):
     template_name = "blog/post_edit.html"
     form_class = UserEditPostForm
     success_url = None
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def get_success_url(self):
         # Yeah, I know that blog_post_show will fail if current status is
@@ -365,14 +356,12 @@ class DraftPostEditView(PostEditView):
         return reverse_lazy("blog_draft_list")
 
 
-class PendingPostListView(TemplateView):
+class PendingPostListView(LoginRequiredMixin, TemplateView):
     """
     Provide a list of posts for the staff.
     """
 
     template_name = "blog/pending_list.html"
-
-    dispatch = method_decorator(login_required)(TemplateView.dispatch)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

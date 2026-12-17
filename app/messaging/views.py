@@ -2,11 +2,11 @@ import copy
 from profile.models import ActiveUser
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
-from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
 from django.views.generic import ListView, View
 from django.views.generic.edit import FormView
 from notifications.models import Notification
@@ -15,7 +15,7 @@ from .forms import NewThreadForm, ReplyForm
 from .models import Message, MessageBox, Thread
 
 
-class ReplyView(FormView):
+class ReplyView(LoginRequiredMixin, FormView):
     """
     Handle form submission for a reply in an existing thread.
     """
@@ -23,8 +23,6 @@ class ReplyView(FormView):
     template_name = None
     form_class = ReplyForm
     success_url = None
-
-    dispatch = method_decorator(login_required)(FormView.dispatch)
 
     def form_valid(self, form):
         box = get_object_or_404(MessageBox.objects, thread=self.kwargs["thread"], user=self.request.user)
@@ -52,13 +50,11 @@ class ReplyView(FormView):
         return redirect(reverse_lazy("messaging_show", kwargs={"thread": self.kwargs["thread"]}))
 
 
-class MarkThreadView(View):
+class MarkThreadView(LoginRequiredMixin, View):
     """
     Mark thread as archived, unarchived, starred, unstarred, read, unread, or deleted and redirect
     according to a `next` parameter if it exists.
     """
-
-    dispatch = method_decorator(login_required)(View.dispatch)
 
     def get(self, request, *args, **kwargs):
         thread = kwargs["thread"]
@@ -105,7 +101,7 @@ class MarkThreadView(View):
             return redirect(reverse_lazy("messaging_inbox"))
 
 
-class NewThreadView(FormView):
+class NewThreadView(LoginRequiredMixin, FormView):
     """
     Display and handle the form needed to create a new thread.
     If a `username` is specified, then this username is used as a default recipient.
@@ -115,19 +111,10 @@ class NewThreadView(FormView):
     form_class = NewThreadForm
     success_url = None  # Is set according to the new created thread
 
-    @method_decorator(login_required)
-    def dispatch(self, *args, **kwargs):
-        if "username" in kwargs:
-            self.initial_target = kwargs["username"]
-        else:
-            self.initial_target = None
-        return super().dispatch(*args, **kwargs)
-
     def get_initial(self):
         initial = super().get_initial()
-        if self.initial_target:
-            user = get_object_or_404(ActiveUser, username=self.initial_target)
-            initial["recipients"] = user
+        if "username" in self.kwargs:
+            initial["recipients"] = get_object_or_404(ActiveUser, username=self.kwargs["username"])
         return initial
 
     def get_form_kwargs(self):
@@ -163,7 +150,7 @@ class NewThreadView(FormView):
         return redirect(reverse_lazy("messaging_show", kwargs={"thread": new_box.thread.pk}))
 
 
-class MessageListView(ListView):
+class MessageListView(LoginRequiredMixin, ListView):
     """
     Display the content of a given thread.
     """
@@ -171,8 +158,9 @@ class MessageListView(ListView):
     template_name = "messaging/thread_show.html"
     context_object_name = "message_list"
 
-    # See dispatch method below
-    # dispatch = method_decorator(login_required)(ListView.dispatch)
+    @cached_property
+    def box(self):
+        return get_object_or_404(MessageBox, thread=self.kwargs["thread"], user=self.request.user)
 
     def get_queryset(self):
         return Message.objects.filter(thread=self.box.thread)
@@ -187,21 +175,14 @@ class MessageListView(ListView):
         self.box.mark_read()
         return context
 
-    @method_decorator(login_required)
-    def dispatch(self, request, *args, **kwargs):
-        self.box = get_object_or_404(MessageBox.objects, thread=self.kwargs["thread"], user=self.request.user)
-        return super().dispatch(request, *args, **kwargs)
 
-
-class ThreadListView(ListView):
+class ThreadListView(LoginRequiredMixin, ListView):
     """
     Display the content of the given message box (chosen from `filter` url parameter).
     """
 
     template_name = "messaging/thread_list.html"
     context_object_name = "box_list"
-
-    dispatch = method_decorator(login_required)(ListView.dispatch)
 
     def get_queryset(self):
         if "filter" in self.kwargs and self.kwargs["filter"] == "archived":
