@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from django.core.management import call_command
+from django.core.paginator import Paginator
+from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -12,6 +14,7 @@ from .search import SEARCH
 from .templatetags import misc
 from .templatetags.markup_bbcode import bbcode
 from .templatetags.markup_markdown import blogpost_markdown
+from .templatetags.sliced_pagination import _SlicedPaginator
 from .widgets import DateInput
 
 
@@ -335,3 +338,59 @@ class DateInputTests(TestCase):
         form.is_valid()
         self.assertEqual(form.cleaned_data["date_start"], datetime.date(2024, 3, 5))
         self.assertEqual(form.cleaned_data["date_end"], datetime.date(2024, 3, 5))
+
+
+class SlicedPaginationTests(TestCase):
+    def test_full_list(self):
+        self.assertEqual(_SlicedPaginator(1, 7, 5)._build_full_list(), [1, 2, 3, 4, 5])
+        self.assertEqual(_SlicedPaginator(6, 7, 5)._build_full_list(), [3, 4, 5, 6, 7])
+        self.assertEqual(_SlicedPaginator(2, 5, 7)._build_full_list(), [1, 2, 3, 4, 5])
+        self.assertEqual(_SlicedPaginator(5, 5, 7)._build_full_list(), [1, 2, 3, 4, 5])
+
+    def test_full_list_never_fails(self):
+        for npages in range(1, 30):
+            for page in range(1, npages + 1):
+                pages = _SlicedPaginator(page, npages, 7)._build_full_list()
+                self.assertIn(page, pages)
+                self.assertTrue(all(1 <= p <= npages for p in pages))
+
+    def check(self, method, npages, maxpages_items, expected):
+        result = [getattr(_SlicedPaginator(i, npages, maxpages_items), method)() for i in range(1, npages + 1)]
+        self.assertEqual(result, expected, f"{method}, {npages} pages, {maxpages_items} items")
+
+    def test_prev_pages(self):
+        self.check("prev_pages", 6, 3, [[], [1], [2], [3], [4], [4, 5]])
+        self.check("prev_pages", 7, 3, [[], [1], [2], [3], [4], [5], [5, 6]])
+        self.check("prev_pages", 6, 5, [[], [1], [1, 2], [2, 3], [2, 3, 4], [2, 3, 4, 5]])
+        self.check("prev_pages", 7, 5, [[], [1], [1, 2], [2, 3], [3, 4], [3, 4, 5], [3, 4, 5, 6]])
+
+    def test_hidden_prev_pages(self):
+        self.check("hidden_prev_pages", 6, 3, [False, False, True, True, True, True])
+        self.check("hidden_prev_pages", 7, 3, [False, False, True, True, True, True, True])
+        self.check("hidden_prev_pages", 6, 5, [False, False, False, True, True, True])
+        self.check("hidden_prev_pages", 7, 5, [False, False, False, True, True, True, True])
+
+    def test_next_pages(self):
+        self.check("next_pages", 6, 3, [[2, 3], [3], [4], [5], [6], []])
+        self.check("next_pages", 7, 3, [[2, 3], [3], [4], [5], [6], [7], []])
+        self.check("next_pages", 6, 5, [[2, 3, 4, 5], [3, 4, 5], [4, 5], [5, 6], [6], []])
+        self.check("next_pages", 7, 5, [[2, 3, 4, 5], [3, 4, 5], [4, 5], [5, 6], [6, 7], [7], []])
+
+    def test_hidden_next_pages(self):
+        self.check("hidden_next_pages", 6, 3, [True, True, True, True, False, False])
+        self.check("hidden_next_pages", 7, 3, [True, True, True, True, True, False, False])
+        self.check("hidden_next_pages", 6, 5, [True, True, True, False, False, False])
+        self.check("hidden_next_pages", 7, 5, [True, True, True, True, False, False, False])
+
+    def test_tag(self):
+        page = Paginator(range(100), 10).page(5)
+        template = Template(
+            "{% load sliced_pagination %}{% sliced_pagination page 5 as sliced %}"
+            "{{ sliced.prev_pages }} {{ sliced.next_pages }}"
+        )
+        self.assertEqual(template.render(Context({"page": page})), "[3, 4] [6, 7]")
+
+    def test_tag_syntax_error(self):
+        for tag in ("{% sliced_pagination page 5 %}", "{% sliced_pagination page 5 to sliced %}"):
+            with self.subTest(tag=tag), self.assertRaisesMessage(TemplateSyntaxError, "sliced_pagination takes"):
+                Template("{% load sliced_pagination %}" + tag)

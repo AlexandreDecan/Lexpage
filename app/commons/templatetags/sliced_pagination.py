@@ -5,12 +5,6 @@ register = Library()
 
 class _SlicedPaginator:
     def __init__(self, curpage, npages, maxpages_items):
-        """Contructor.
-
-        Example:
-        >>> _SlicedPaginator(1, 3, 3)
-        _SlicedPaginator(curpage=1, npages=3, maxpages_items=3)
-        """
         self.curpage = int(curpage)
         self.npages = int(npages)
         self.maxpages_items = int(maxpages_items)
@@ -23,30 +17,10 @@ class _SlicedPaginator:
         self.max_next_items = self.max_prev_items
 
     def __repr__(self):
-        tmpl = "_SlicedPaginator(curpage={0}, npages={1}, maxpages_items={2})"
-        return tmpl.format(self.curpage, self.npages, self.maxpages_items)
+        return f"_SlicedPaginator(curpage={self.curpage}, npages={self.npages}, maxpages_items={self.maxpages_items})"
 
     def _build_full_list(self):
-        """Build a full list of pages.
-
-        Examples:
-        >>> _SlicedPaginator(1, 7, 5)._build_full_list()
-        [1, 2, 3, 4, 5]
-        >>> _SlicedPaginator(6, 7, 5)._build_full_list()
-        [3, 4, 5, 6, 7]
-        >>> _SlicedPaginator(6, 7, 5)._build_full_list()
-        [3, 4, 5, 6, 7]
-        >>> import itertools
-        >>> combinations = itertools.combinations(range(100), 2)
-        >>> combinations = filter(lambda (x,y): x<y, combinations)
-        >>> for page, maxpages in combinations:
-        ...     a = _SlicedPaginator(page + 1, maxpages, 7)
-        ...     b = a._build_full_list()
-        >>> _SlicedPaginator(2, 5, 7)._build_full_list()
-        [1, 2, 3, 4, 5]
-        >>> _SlicedPaginator(5, 5, 7)._build_full_list()
-        [1, 2, 3, 4, 5]
-        """
+        """Build a full list of pages."""
         if self.npages <= self.maxpages_items:
             return list(range(1, self.npages + 1))
         else:
@@ -60,64 +34,20 @@ class _SlicedPaginator:
             return pages
 
     def prev_pages(self):
-        """Get the previous pages.
-
-        Example:
-        >>> map(lambda i: _SlicedPaginator(i, 6, 3).prev_pages(), range(1, 7))
-        [[], [1], [2], [3], [4], [4, 5]]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 3).prev_pages(), range(1, 8))
-        [[], [1], [2], [3], [4], [5], [5, 6]]
-        >>> map(lambda i: _SlicedPaginator(i, 6, 5).prev_pages(), range(1, 7))
-        [[], [1], [1, 2], [2, 3], [2, 3, 4], [2, 3, 4, 5]]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 5).prev_pages(), range(1, 8))
-        [[], [1], [1, 2], [2, 3], [3, 4], [3, 4, 5], [3, 4, 5, 6]]
-        """
+        """Get the previous pages."""
         return [x for x in self._build_full_list() if x < self.curpage]
 
     def hidden_prev_pages(self):
-        """Check if the previous pages where sliced.
-
-        Example:
-        >>> map(lambda i: _SlicedPaginator(i, 6, 3).hidden_prev_pages(), range(1, 7))
-        [False, False, True, True, True, True]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 3).hidden_prev_pages(), range(1, 8))
-        [False, False, True, True, True, True, True]
-        >>> map(lambda i: _SlicedPaginator(i, 6, 5).hidden_prev_pages(), range(1, 7))
-        [False, False, False, True, True, True]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 5).hidden_prev_pages(), range(1, 8))
-        [False, False, False, True, True, True, True]
-        """
+        """Check if the previous pages where sliced."""
         prev_pages = self.prev_pages()
         return len(prev_pages) > 0 and prev_pages[0] > 1
 
     def next_pages(self):
-        """Get the next pages.
-
-        Example:
-        >>> map(lambda i: _SlicedPaginator(i, 6, 3).next_pages(), range(1, 7))
-        [[2, 3], [3], [4], [5], [6], []]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 3).next_pages(), range(1, 8))
-        [[2, 3], [3], [4], [5], [6], [7], []]
-        >>> map(lambda i: _SlicedPaginator(i, 6, 5).next_pages(), range(1, 7))
-        [[2, 3, 4, 5], [3, 4, 5], [4, 5], [5, 6], [6], []]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 5).next_pages(), range(1, 8))
-        [[2, 3, 4, 5], [3, 4, 5], [4, 5], [5, 6], [6, 7], [7], []]
-        """
+        """Get the next pages."""
         return [x for x in self._build_full_list() if x > self.curpage]
 
     def hidden_next_pages(self):
-        """Check if the next pages where sliced.
-
-        Example:
-        >>> map(lambda i: _SlicedPaginator(i, 6, 3).hidden_next_pages(), range(1, 7))
-        [True, True, True, True, False, False]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 3).hidden_next_pages(), range(1, 8))
-        [True, True, True, True, True, False, False]
-        >>> map(lambda i: _SlicedPaginator(i, 6, 5).hidden_next_pages(), range(1, 7))
-        [True, True, True, False, False, False]
-        >>> map(lambda i: _SlicedPaginator(i, 7, 5).hidden_next_pages(), range(1, 8))
-        [True, True, True, True, False, False, False]
-        """
+        """Check if the next pages where sliced."""
         next_pages = self.next_pages()
         return len(next_pages) > 0 and next_pages[-1] < self.npages
 
@@ -136,10 +66,8 @@ class _PaginatorSliceNode(Node):
         return ""
 
 
-def _get_errstr(fnctn):
-    s = "%s takes the syntax %s limited_pagination paginator_page max_items\
-             as context_variable"
-    return s % (fnctn, fnctn)
+def _get_errstr(tag_name):
+    return f"{tag_name} takes the syntax: {tag_name} paginator_page max_items as context_variable"
 
 
 @register.tag
@@ -186,10 +114,8 @@ def sliced_pagination(parser, token):
     ...           # only shown if needed
 
     """
-    try:
-        fnctn, paginatorname, max_items, trash, context_name = token.split_contents()
-    except ValueError as error:
-        raise TemplateSyntaxError(_get_errstr(fnctn)) from error
-    if not trash == "as":
-        raise TemplateSyntaxError(_get_errstr(fnctn))
+    bits = token.split_contents()
+    if len(bits) != 5 or bits[3] != "as":
+        raise TemplateSyntaxError(_get_errstr(bits[0]))
+    _, paginatorname, max_items, _, context_name = bits
     return _PaginatorSliceNode(context_name, paginatorname, max_items)
