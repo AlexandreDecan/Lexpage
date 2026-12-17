@@ -145,7 +145,7 @@ class SettingsProductionTests(SimpleTestCase):
             load_settings_production({**FAKE_ENV, "DJANGO_ALLOWED_HOSTS": " , "})
 
     def test_check_deploy_has_no_error(self):
-        manage_py = os.path.join(settings.BASE_DIR, "manage.py")
+        manage_py = settings.BASE_DIR / "manage.py"
         env = {
             **FAKE_ENV,
             "PATH": os.environ.get("PATH", ""),
@@ -163,7 +163,7 @@ class SettingsProductionTests(SimpleTestCase):
 
     def test_makemigrations_is_clean_with_production_settings(self):
         # Les modèles ne doivent pas dépendre de réglages propres à la production (comme SITE_SCHEME).
-        manage_py = os.path.join(settings.BASE_DIR, "manage.py")
+        manage_py = settings.BASE_DIR / "manage.py"
         env = {**FAKE_ENV, "PATH": os.environ.get("PATH", ""), "DJANGO_SETTINGS_MODULE": "settings_production"}
         result = subprocess.run(
             [sys.executable, manage_py, "makemigrations", "--check", "--dry-run", "--skip-checks"],

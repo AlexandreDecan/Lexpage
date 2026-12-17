@@ -1,8 +1,9 @@
 import os
+from pathlib import Path
 
 from django.urls import reverse_lazy
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = Path(__file__).resolve().parent
 
 
 # General
@@ -19,7 +20,7 @@ SITE_DEMONYM = "Roxpagiens"
 WSGI_APPLICATION = "wsgi.application"
 ROOT_URLCONF = "urls"
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
-FIXTURE_DIRS = (os.path.join(BASE_DIR, "fixtures"),)
+FIXTURE_DIRS = (BASE_DIR / "fixtures",)
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 INSTALLED_APPS = (
@@ -77,9 +78,9 @@ CACHES = {
 
 
 # Static files
-MEDIA_ROOT = os.path.join(BASE_DIR, "media_pub")
+MEDIA_ROOT = BASE_DIR / "media_pub"
 MEDIA_URL = "/media/"
-STATIC_ROOT = os.path.join(BASE_DIR, "static_pub")
+STATIC_ROOT = BASE_DIR / "static_pub"
 STATIC_URL = "/static/"
 STATICFILES_FINDERS = (
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
@@ -102,9 +103,7 @@ MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/jquery/src", "rest_framework/
 TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#the-templates-settings
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [
-            os.path.join(BASE_DIR, "templates"),
-        ],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

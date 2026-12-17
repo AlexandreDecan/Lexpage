@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from django import template
 from django.conf import settings
@@ -27,30 +27,23 @@ smiley_list = [
 
 def replace_smiley(value):
     # List of available smileys in smileys directory
-    local_smiley_dir = os.path.join(settings.STATIC_ROOT, "images", "smiley")
-
-    online_smiley_dir = os.path.join(settings.STATIC_URL, "images", "smiley")
+    local_smiley_dir = Path(settings.STATIC_ROOT, "images", "smiley")
+    online_smiley_dir = f"{settings.STATIC_URL}images/smiley"
 
     try:
-        smiley_other = [(x[:-4], x[-3:]) for x in os.listdir(local_smiley_dir) if x[-3:] == "gif"]
+        smiley_other = [
+            path.name.removesuffix(".gif") for path in local_smiley_dir.iterdir() if path.name.endswith(".gif")
+        ]
     except FileNotFoundError:
         smiley_other = []
 
     # Convert special smiley's
-    for s, name in smiley_list:
-        value = value.replace(
-            s,
-            '<img alt="{code}" src="{path}"/>'.format(code=s, path=os.path.join(online_smiley_dir, name + ".gif")),
-        )
+    for code, name in smiley_list:
+        value = value.replace(code, f'<img alt="{code}" src="{online_smiley_dir}/{name}.gif"/>')
 
     # Convert other smiley's
-    for name, ext in smiley_other:
-        value = value.replace(
-            f":{name}:",
-            '<img alt=":{name}:" src="{path}"/>'.format(
-                name=name, path=os.path.join(online_smiley_dir, name + "." + ext)
-            ),
-        )
+    for name in smiley_other:
+        value = value.replace(f":{name}:", f'<img alt=":{name}:" src="{online_smiley_dir}/{name}.gif"/>')
 
     return value
 

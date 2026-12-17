@@ -1,5 +1,5 @@
 import datetime
-import os
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.core.files.base import ContentFile
@@ -17,6 +17,7 @@ from .templatetags import misc
 from .templatetags.markup_bbcode import bbcode
 from .templatetags.markup_markdown import blogpost_markdown
 from .templatetags.sliced_pagination import _SlicedPaginator
+from .templatetags.smiley import smiley
 from .widgets import DateInput
 
 
@@ -274,18 +275,14 @@ class MinifyStaticTests(TestCase):
                 storage = storages["staticfiles"]
                 style_path = storage.stored_name("css/style.css")
                 self.assertNotEqual(style_path, "css/style.css")
-                self.assertTrue(os.path.isfile(os.path.join(static_root, style_path)))
-                with open(os.path.join(static_root, style_path), "rb") as stylesheet:
-                    digest = storage.file_hash("css/style.css", ContentFile(stylesheet.read()))
+                stylesheet = Path(static_root, style_path)
+                self.assertTrue(stylesheet.is_file())
+                digest = storage.file_hash("css/style.css", ContentFile(stylesheet.read_bytes()))
                 self.assertTrue(storage.url("css/style.css").endswith(f".{digest}.css"))
 
-            collected_files = [
-                os.path.join(directory, filename)
-                for directory, _, filenames in os.walk(static_root)
-                for filename in filenames
-            ]
-            self.assertTrue(any(path.endswith(".js") for path in collected_files))
-            self.assertTrue(any(path.endswith(".css") for path in collected_files))
+            suffixes = {path.suffix for path in Path(static_root).rglob("*") if path.is_file()}
+            self.assertIn(".js", suffixes)
+            self.assertIn(".css", suffixes)
 
 
 class ShortTimeSinceTests(TestCase):
@@ -409,3 +406,22 @@ class DatesHelpersTests(TestCase):
         self.assertTrue(timezone.is_aware(current))
         self.assertEqual(str(current.tzinfo), "Europe/Brussels")
         self.assertEqual(dates.today(), timezone.localdate())
+
+
+class SmileyTests(TestCase):
+    def test_smileys(self):
+        with TemporaryDirectory() as static_root:
+            smiley_dir = Path(static_root, "images", "smiley")
+            smiley_dir.mkdir(parents=True)
+            for name in ("lol.gif", "other.png"):
+                (smiley_dir / name).touch()
+            with override_settings(STATIC_ROOT=static_root, STATIC_URL="/static/"):
+                self.assertEqual(
+                    smiley("Hi :-) :lol: :other:"),
+                    'Hi <img alt=":-)" src="/static/images/smiley/smile.gif"/> '
+                    '<img alt=":lol:" src="/static/images/smiley/lol.gif"/> :other:',
+                )
+
+    def test_missing_directory(self):
+        with override_settings(STATIC_ROOT="/nonexistent", STATIC_URL="/static/"):
+            self.assertEqual(smiley(":lol: ;-)"), ':lol: <img alt=";-)" src="/static/images/smiley/wink.gif"/>')

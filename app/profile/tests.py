@@ -1,7 +1,9 @@
 import datetime
 from io import StringIO
+from pathlib import Path
 from profile.forms import ChangeProfileForm
 from profile.models import ActivationKey, Profile, User
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
@@ -431,4 +433,24 @@ class BirthdayTests(TestCase):
         self.assertEqual(
             self.age_at(datetime.date(2028, 3, 1), datetime.date(2000, 2, 29)),
             (datetime.date(2028, 2, 29), 28),
+        )
+
+
+class AvatarUploadTests(TestCase):
+    fixtures = ["devel"]
+
+    def test_upload(self):
+        self.client.login(username="user1", password="user1")
+        with TemporaryDirectory() as static_root:
+            Path(static_root, "images", "avatars").mkdir(parents=True)
+            with override_settings(STATIC_ROOT=static_root, SITE_SCHEME="http", SITE_DOMAIN="example.org"):
+                upload = SimpleUploadedFile("avatar.png", b"image content", content_type="image/png")
+                response = self.client.post(
+                    reverse("profile_edit"), {"email": "user1@example.org", "avatar_file": upload}
+                )
+                self.assertRedirects(response, reverse("profile_edit"))
+                self.assertEqual(Path(static_root, "images", "avatars", "user1.upload").read_bytes(), b"image content")
+        self.assertEqual(
+            Profile.objects.get(user__username="user1").avatar,
+            "http://example.org/static/images/avatars/user1.upload",
         )

@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
@@ -43,15 +43,10 @@ class ProfileChangeView(LoginRequiredMixin, FormView):
         # Uploaded avatar handling
         if form.cleaned_data["avatar_file"]:
             image_file = form.cleaned_data["avatar_file"]
-            file_relative_path = os.path.join("images", "avatars", self.request.user.get_username() + ".upload")
-            file_local_path = os.path.join(settings.STATIC_ROOT, file_relative_path)
-
-            with open(file_local_path, "wb") as new_file:
+            file_relative_path = f"images/avatars/{self.request.user.get_username()}.upload"
+            with Path(settings.STATIC_ROOT, file_relative_path).open("wb") as new_file:
                 new_file.writelines(image_file.chunks())
-            profile.avatar = (
-                f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}"
-                f"{os.path.join(settings.STATIC_URL, file_relative_path)}"
-            )
+            profile.avatar = f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}{settings.STATIC_URL}{file_relative_path}"
 
         user.save()
         profile.save()
