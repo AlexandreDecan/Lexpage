@@ -1,8 +1,6 @@
-from datetime import date
-
 from django.contrib.flatpages.views import flatpage
-from django.urls import include, path, re_path, reverse_lazy
-from django.views.generic import RedirectView
+from django.urls import include, path, re_path
+from helpers.views import CurrentMonthRedirectView
 
 from .api import TagsListView
 from .feeds import LatestEntriesFeed
@@ -48,10 +46,7 @@ tag_patterns = [
 urlpatterns = [
     path(
         "archives/",
-        RedirectView.as_view(
-            url=reverse_lazy("blog_archives", kwargs={"year": date.today().year, "month": date.today().month}),
-            permanent=False,
-        ),
+        CurrentMonthRedirectView.as_view(pattern_name="blog_archives"),
         name="blog_archives",
     ),
     path("archives/<int:year>/<int:month>/", PostListView.as_view(month_format="%m"), name="blog_archives"),

@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -22,6 +23,17 @@ class ViewsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         response = self.client.get(reverse("minichat_archives"), follow=True)
         self.assertEqual(response.status_code, 200)
+
+    def test_archives_redirect_to_current_month(self):
+        # The month is computed for each request, not when the URLconf is loaded
+        for current in (datetime(2031, 1, 31, 23, 59), datetime(2031, 2, 1, 0, 0)):
+            with mock.patch("helpers.views.now", return_value=current):
+                response = self.client.get(reverse("minichat_archives"))
+            self.assertRedirects(
+                response,
+                reverse("minichat_archives", kwargs={"year": current.year, "month": current.month}),
+                fetch_redirect_response=False,
+            )
 
 
 class AnchorTests(TestCase):

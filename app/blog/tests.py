@@ -1,4 +1,6 @@
+from datetime import datetime
 from profile.models import ActiveUser
+from unittest import mock
 
 from blog.forms import UserCreatePostForm
 from blog.models import BlogPost
@@ -18,6 +20,17 @@ class PostsTests(TestCase):
     def test_list(self):
         response = self.client.get(reverse("blog_archives"), follow=True)
         self.assertEqual(response.status_code, 200)
+
+    def test_archives_redirect_to_current_month(self):
+        # The month is computed for each request, not when the URLconf is loaded
+        for current in (datetime(2031, 1, 31, 23, 59), datetime(2031, 2, 1, 0, 0)):
+            with mock.patch("helpers.views.now", return_value=current):
+                response = self.client.get(reverse("blog_archives"))
+            self.assertRedirects(
+                response,
+                reverse("blog_archives", kwargs={"year": current.year, "month": current.month}),
+                fetch_redirect_response=False,
+            )
 
     def test_rss(self):
         response = self.client.get(reverse("blog_rss"))
