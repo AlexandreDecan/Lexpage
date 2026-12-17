@@ -1,5 +1,6 @@
 from profile.models import ActiveUser
 
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
 from messaging.models import Message, MessageBox, Thread
@@ -18,9 +19,6 @@ class PostsTests(TestCase):
         self.thread = self.mbox.thread
 
         self.client.login(username="user1", password="user1")
-
-    def setDown(self):
-        self.thread.delete()
 
     def test_lists(self):
         for url in ["messaging_inbox", "messaging_archived"]:
@@ -57,6 +55,14 @@ class PostsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.thread = Thread.objects.get(pk=self.thread.pk)
         self.assertEqual(self.thread.last_message.text, "Hello New World!")
+
+    def test_empty_reply(self):
+        url = reverse("messaging_reply", kwargs={"thread": self.thread.pk})
+        response = self.client.post(url, {"text": ""})
+        self.assertRedirects(response, reverse("messaging_show", kwargs={"thread": self.thread.pk}))
+        messages = [str(message) for message in get_messages(response.wsgi_request)]
+        self.assertEqual(messages, ["Ce champ est obligatoire."])
+        self.assertEqual(Message.objects.filter(thread=self.thread).count(), 1)
 
     def test_mark(self):
         marks = ["read", "unread", "starred", "unstarred", "archived", "unarchived"]

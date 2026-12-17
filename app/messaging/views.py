@@ -49,7 +49,7 @@ class ReplyView(LoginRequiredMixin, FormView):
         return redirect(reverse_lazy("messaging_show", kwargs={"thread": self.kwargs["thread"]}) + "#last")
 
     def form_invalid(self, form):
-        messages.error(self.request, "\n".join(form.text.errors))
+        messages.error(self.request, "\n".join(form["text"].errors))
         return redirect(reverse_lazy("messaging_show", kwargs={"thread": self.kwargs["thread"]}))
 
 
@@ -98,10 +98,9 @@ class MarkThreadView(LoginRequiredMixin, View):
 
         if next == "archived":
             return redirect(reverse_lazy("messaging_archived"))
-        elif next == "thread":
+        if next == "thread":
             return redirect(reverse_lazy("messaging_show", kwargs={"thread": kwargs["thread"]}))
-        else:
-            return redirect(reverse_lazy("messaging_inbox"))
+        return redirect(reverse_lazy("messaging_inbox"))
 
 
 class NewThreadView(LoginRequiredMixin, FormView):
