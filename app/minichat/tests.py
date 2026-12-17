@@ -28,7 +28,7 @@ class AnchorTests(TestCase):
     fixtures = ["devel"]
 
     def setUp(self):
-        self.users = User.objects.all()
+        self.users = User.objects.filter(is_active=True).order_by("pk")
 
     def test_single(self):
         anchored = self.users[1]

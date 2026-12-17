@@ -1,12 +1,23 @@
 from django import forms
+from django.urls import reverse_lazy
 
 from .models import Message
+
+
+def text_widget_attrs():
+    """
+    Attributes of the BBCode textarea of a message, with autocompletion of @username (see mentions.js).
+    """
+    return {
+        "class": "markup-input markup-input-bbcode mention-input",
+        "data-mention-url": reverse_lazy("profile_api_list"),
+    }
 
 
 class MessageForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
+        self.fields["text"].widget.attrs.update(text_widget_attrs())
 
     class Meta:
         model = Message
@@ -19,7 +30,7 @@ class MessageModerateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
+        self.fields["text"].widget.attrs.update(text_widget_attrs())
         # self.fields['moderated'].widget = forms.HiddenInput()
 
     def clean_moderated(self):
@@ -38,7 +49,7 @@ class ThreadForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-bbcode"})
+        self.fields["text"].widget.attrs.update(text_widget_attrs())
 
     class Meta:
         model = Message

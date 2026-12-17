@@ -2,8 +2,12 @@ from profile.models import ActiveUser
 
 from blog.models import BlogPost
 from board.models import Flag, Message, Thread
+from django.contrib.auth.models import User
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
+from helpers.mentions import strip_bbcode_quotes
+from notifications.models import Notification
 
 
 class ThreadViewsTests(TestCase):
@@ -199,3 +203,121 @@ class APITests(TestCase):
     def test_invalid_message_detail(self):
         response = self.client.get(reverse("board_api_message-detail", kwargs={"pk": -1}), format="json")
         self.assertEqual(response.status_code, 404)
+
+
+class MentionTests(TestCase):
+    def setUp(self):
+        self.author = User.objects.create_user("author", "author@example.com", "author")
+        self.alice = User.objects.create_user("alice", "alice@example.com", "alice")
+        self.bob = User.objects.create_user("bob", "bob@example.com", "bob")
+        self.thread = Thread.objects.create(title="Hello World!")
+
+    def post(self, text, author=None):
+        message = Message(author=author or self.author, thread=self.thread, text=text)
+        message.save()
+        return message
+
+    def notified(self, message):
+        return {
+            n.recipient.get_username() for n in Notification.objects.filter(app="board", key=f"mention-{message.pk}")
+        }
+
+    def test_strip_quotes(self):
+        self.assertEqual(strip_bbcode_quotes("a [quote]b[/quote] c").split(), ["a", "c"])
+        self.assertEqual(strip_bbcode_quotes("a [quote=x]b [quote]c[/quote] d[/quote] e").split(), ["a", "e"])
+        self.assertEqual(strip_bbcode_quotes("[quote]a[/quote] b [quote=y]c[/quote]").split(), ["b"])
+        self.assertEqual(strip_bbcode_quotes("a [code]b[/code] c").split(), ["a", "c"])
+        # An unclosed quote is not rendered as a quote
+        self.assertEqual(strip_bbcode_quotes("[quote]a"), "[quote]a")
+
+    def test_mentions(self):
+        cases = [
+            ("Salut @alice !", {self.alice}),
+            ("@alice @ALICE @bob", {self.alice, self.bob}),
+            ("Salut @unknown et @author", set()),
+            ("[quote=bob]Salut @alice[/quote]", set()),
+            ("[quote][quote]@alice[/quote] @bob[/quote]", set()),
+            ("[quote]@alice[/quote] Bonjour @bob", {self.bob}),
+            ("[quote]@alice[/quote] [code]@bob[/code]", set()),
+            ("[quote]Bonjour @alice", {self.alice}),
+        ]
+        for text, expected in cases:
+            self.assertEqual(Message(author=self.author, thread=self.thread, text=text).parse_anchors(), expected, text)
+
+    def test_inactive_user(self):
+        self.alice.is_active = False
+        self.alice.save()
+        self.assertEqual(self.notified(self.post("Salut @alice")), set())
+
+    def test_notification_on_creation(self):
+        message = self.post("Salut @alice, [quote]@bob[/quote]")
+        self.assertEqual(self.notified(message), {"alice"})
+        notification = Notification.objects.get(recipient=self.alice, app="board")
+        self.assertEqual(notification.action, message.get_absolute_url())
+        self.assertIn("author", notification.description)
+
+    def test_notification_on_edition(self):
+        message = self.post("Salut @alice")
+        notification = Notification.objects.get(recipient=self.alice, app="board")
+
+        message.modify(self.author, "Salut @alice et @bob")
+        self.assertEqual(self.notified(message), {"alice", "bob"})
+        # The notification of alice is left untouched
+        self.assertEqual(Notification.objects.get(recipient=self.alice, app="board").pk, notification.pk)
+
+        message.modify(self.author, "Salut @bob")
+        self.assertEqual(self.notified(message), {"bob"})
+
+    def test_notification_on_deletion(self):
+        message = self.post("Salut @alice")
+        message.delete()
+        self.assertFalse(Notification.objects.filter(app="board").exists())
+
+    def test_notification_on_thread_deletion(self):
+        self.post("Salut @alice")
+        self.post("Salut @bob")
+        self.thread.delete()
+        self.assertFalse(Notification.objects.filter(app="board").exists())
+
+    def test_no_conflict_with_moderation(self):
+        moderator = User.objects.create_superuser("moderator", "moderator@example.com", "moderator")
+        message = self.post("Salut @alice", author=self.alice)
+        mention = self.post("Coucou @alice", author=moderator)
+        self.client.login(username="moderator", password="moderator")
+        self.client.post(
+            reverse("board_message_moderate", kwargs={"message": message.pk}), {"text": "...", "moderated": True}
+        )
+        self.assertEqual(Notification.objects.filter(recipient=self.alice, app="board").count(), 2)
+        self.assertEqual(self.notified(mention), {"alice"})
+
+    def test_feedback_on_reply(self):
+        self.post("Premier message")
+        self.client.login(username="author", password="author")
+        response = self.client.post(
+            reverse("board_thread_reply", kwargs={"thread": self.thread.pk}), {"text": "@bob @alice"}
+        )
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)], ["Une notification a été envoyée à alice et bob."]
+        )
+
+    def test_feedback_on_creation(self):
+        self.client.login(username="author", password="author")
+        response = self.client.post(reverse("board_create"), {"title": "Sujet", "text": "Salut @alice"})
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)], ["Une notification a été envoyée à alice."]
+        )
+
+    def test_feedback_on_edition(self):
+        message = self.post("Salut @alice")
+        self.client.login(username="author", password="author")
+        response = self.client.post(
+            reverse("board_message_edit", kwargs={"message": message.pk}), {"text": "Salut @alice et @bob"}
+        )
+        self.assertIn("Une notification a été envoyée à bob.", [str(m) for m in get_messages(response.wsgi_request)])
+
+    def test_mention_input(self):
+        self.post("Premier message")
+        self.client.login(username="author", password="author")
+        response = self.client.get(reverse("board_thread_show", kwargs={"thread": self.thread.pk}))
+        self.assertContains(response, "mention-input")
+        self.assertContains(response, f'data-mention-url="{reverse("profile_api_list")}"')

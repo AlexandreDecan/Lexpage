@@ -8,6 +8,7 @@ const copies = [
   ['bootstrap/dist/js/bootstrap.bundle.min.js', 'bootstrap/bootstrap.bundle.js'],
   ['nunjucks/browser/nunjucks-slim.min.js', 'nunjucks/nunjucks-slim.js'],
   ['devbridge-autocomplete/dist/jquery.autocomplete.min.js', 'autocomplete.js'],
+  ['tributejs/dist/tribute.min.js', 'tribute.js'],
   ['@fortawesome/fontawesome-free/css/all.min.css', 'fontawesome/css/all.css'],
 ];
 

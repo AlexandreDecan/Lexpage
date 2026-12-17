@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+from helpers.mentions import find_mentioned_users, strip_bbcode_quotes
 
 USE_DIFF_FOR_HISTORY = True
 
@@ -143,6 +144,13 @@ class Message(models.Model):
             return Message.objects.all().filter(thread=self.thread, date__gt=self.date)[0]
         except IndexError:
             return None
+
+    def parse_anchors(self):
+        """
+        Return the set of users that are mentioned (with @username) in this message, outside quotes and code
+        blocks. The author cannot mention himself.
+        """
+        return find_mentioned_users(strip_bbcode_quotes(self.text), exclude=self.author)
 
     def modify(self, author, text):
         """

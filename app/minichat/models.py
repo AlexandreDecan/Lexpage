@@ -1,10 +1,9 @@
 import re
-from profile.models import ActiveUser
 
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
-from helpers.regex import RE_ATUSER
+from helpers.mentions import find_mentioned_users
 
 
 class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
@@ -25,18 +24,7 @@ class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         valid user that are targeted by such anchors.
         :return: List of users
         """
-        candidates = [x for x in re.findall(RE_ATUSER, self.text)]
-
-        # Filter valid candidates
-        valid_candidates = set()
-        for candidate in candidates:
-            try:
-                user = ActiveUser.objects.all().get(username__iexact=candidate)
-                valid_candidates.add(user)
-            except ActiveUser.DoesNotExist:
-                pass
-
-        return list(valid_candidates)
+        return list(find_mentioned_users(self.text))
 
     def substitute(self):
         """

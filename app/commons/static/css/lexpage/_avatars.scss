@@ -65,3 +65,39 @@
 .autocomplete-suggestions strong {
   font-weight: normal; color: #3399FF;
 }
+
+/*********** Mentions (Tribute.js) */
+.tribute-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-height: 300px;
+  max-width: 500px;
+  overflow: auto;
+  display: block;
+  z-index: 9999;
+  border: 1px solid #999;
+  background: #FFF;
+  cursor: default;
+  @include z-depth(3);
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  li.highlight {
+    background: #F0F0F0;
+  }
+
+  strong {
+    font-weight: normal; color: #3399FF;
+  }
+}

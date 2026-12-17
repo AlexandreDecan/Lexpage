@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.keys import Keys
 
 
 class FrontendSeleniumTests(LexpageSeleniumTestCase):
@@ -52,6 +53,44 @@ class AutocompleteTests(FrontendSeleniumTests):
 
         self.sleep(1)
         self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".autocomplete-suggestion")), 0)
+
+
+class MentionAutocompleteTests(FrontendSeleniumTests):
+    """Tribute.js on the textarea of the board."""
+
+    def setUp(self):
+        super().setUp()
+        for username in ("alice", "albert", "bob"):
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
+        self.login()
+        self.go(reverse("board_create"))
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, "textarea.mention-input")
+
+    def suggestions(self):
+        self.wait_for(".tribute-container li")
+        return [e.text for e in self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")]
+
+    def test_suggests_usernames_after_at_sign(self):
+        self.field.send_keys("Salut @al")
+        self.assertCountEqual(self.suggestions(), ["@albert", "@alice"])
+
+    def test_selecting_a_suggestion_completes_the_word(self):
+        self.field.send_keys("Salut\n@alic")
+        self.assertEqual(self.suggestions(), ["@alice"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertEqual(self.field.get_attribute("value"), "Salut\n@alice ")
+
+    def test_completes_the_word_under_the_caret(self):
+        self.field.send_keys("et la suite")
+        self.field.send_keys(Keys.HOME, "@bo")
+        self.assertEqual(self.suggestions(), ["@bob"])
+        self.selenium.find_element(By.CSS_SELECTOR, ".tribute-container li").click()
+        self.assertEqual(self.field.get_attribute("value"), "@bob et la suite")
+
+    def test_no_suggestion_without_at_sign(self):
+        self.field.send_keys("Salut ali")
+        self.sleep(1)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")), 0)
 
 
 class TagCloudTests(FrontendSeleniumTests):

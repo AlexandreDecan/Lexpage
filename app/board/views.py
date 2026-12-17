@@ -20,6 +20,20 @@ THREADS_PER_PAGE = 20
 MESSAGES_PER_PAGE = 50  # archives
 
 
+def report_mentions(request, users):
+    """
+    Tell the current user which users were notified because they were mentioned in his message.
+    """
+    usernames = sorted((user.get_username() for user in users), key=str.lower)
+    if not usernames:
+        return
+    if len(usernames) == 1:
+        recipients = usernames[0]
+    else:
+        recipients = ", ".join(usernames[:-1]) + " et " + usernames[-1]
+    messages.info(request, f"Une notification a été envoyée à {recipients}.")
+
+
 # Provide form
 class ThreadView(ListView):
     """
@@ -112,6 +126,7 @@ class ThreadReplyView(FormView):
         data = form.cleaned_data
         message = Message(author=self.request.user, thread=self.thread, text=data["text"])
         message.save()
+        report_mentions(self.request, message.parse_anchors())
 
         return FormView.form_valid(self, form)
 
@@ -181,6 +196,7 @@ class ThreadCreateView(FormView):
 
         message = Message(author=self.request.user, thread=thread, text=data["text"])
         message.save()
+        report_mentions(self.request, message.parse_anchors())
 
         self.thread = thread  # For success url
 
@@ -231,6 +247,7 @@ class ThreadCreateForPostView(FormView):
         # Post message
         message = Message(author=self.request.user, thread=thread, text=data["text"])
         message.save()
+        report_mentions(self.request, message.parse_anchors())
 
         # Create link with blogpost
         link = BlogBoardLink(thread=thread, post=self.blogpost)
@@ -301,7 +318,9 @@ class MessageEditView(FormView):
 
     def form_valid(self, form):
         data = form.cleaned_data
+        old_recipients = self.message.parse_anchors()
         self.message.modify(self.request.user, data["text"])
+        report_mentions(self.request, self.message.parse_anchors() - old_recipients)
         if self.request.user.has_perm("board.can_moderate") and ("moderated" in data):
             if data["moderated"]:
                 self.message.moderated = True
