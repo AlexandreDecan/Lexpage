@@ -1,5 +1,6 @@
 import datetime
 from io import StringIO
+from unittest.mock import patch
 from profile.forms import ChangeProfileForm
 from profile.models import ActivationKey, Profile, User
 
@@ -400,3 +401,39 @@ class AutocompleteTests(TestCase):
         """Unauthenticated queries should return 403, even without the prefix."""
         response = self.client.get(reverse("profile_api_list"), {"query": "user1", "prefix": "@"}, format="json")
         self.assertEqual(response.status_code, 403)
+
+
+class BirthdayTests(TestCase):
+    def age_at(self, today, birthdate):
+        class FakeDate(datetime.date):
+            @classmethod
+            def today(cls):
+                return today
+
+        profile = Profile(birthdate=birthdate)
+        with patch("profile.models.datetime.date", FakeDate):
+            return profile.get_birthdate(), profile.get_birthday_age()
+
+    def test_yesterday_today_tomorrow(self):
+        birthdate = datetime.date(1981, 12, 16)
+        self.assertEqual(self.age_at(datetime.date(2026, 12, 15), birthdate), (datetime.date(2026, 12, 16), 45))
+        self.assertEqual(self.age_at(datetime.date(2026, 12, 16), birthdate), (datetime.date(2026, 12, 16), 45))
+        self.assertEqual(self.age_at(datetime.date(2026, 12, 17), birthdate), (datetime.date(2026, 12, 16), 45))
+
+    def test_around_new_year(self):
+        # Tomorrow is next year's birthday
+        self.assertEqual(
+            self.age_at(datetime.date(2026, 12, 31), datetime.date(1981, 1, 1)),
+            (datetime.date(2027, 1, 1), 46),
+        )
+        # Yesterday was last year's birthday
+        self.assertEqual(
+            self.age_at(datetime.date(2027, 1, 1), datetime.date(1981, 12, 31)),
+            (datetime.date(2026, 12, 31), 45),
+        )
+
+    def test_leap_day(self):
+        self.assertEqual(
+            self.age_at(datetime.date(2028, 3, 1), datetime.date(2000, 2, 29)),
+            (datetime.date(2028, 2, 29), 28),
+        )

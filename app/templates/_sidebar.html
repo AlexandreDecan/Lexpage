@@ -94,7 +94,7 @@
                         {{ user.username }}</a>
                     <span class="birthday_date">
                 {{ user.profile.get_birthdate|naturalday|capfirst }}
-                ({{ user.profile.birthdate }})
+                ({{ user.profile.get_birthday_age }} ans)
             </span>
                 {% endfor %}
             </div>
