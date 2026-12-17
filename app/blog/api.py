@@ -23,7 +23,7 @@ class TagsListView(APIView):
         if not query:
             raise EmptyQueryException
 
-        return BlogPost.published.filter(tags__icontains=query)
+        return BlogPost.objects.published().filter(tags__icontains=query)
 
     def get(self, request):
         query = request.query_params.get("query")

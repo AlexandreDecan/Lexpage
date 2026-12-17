@@ -184,11 +184,12 @@ class ThreadListView(LoginRequiredMixin, ListView):
     context_object_name = "box_list"
 
     def get_queryset(self):
+        boxes = MessageBox.objects.filter(user=self.request.user)
         if self.kwargs.get("filter") == "archived":
-            manager = MessageBox.archived
+            boxes = boxes.archived()
         else:
-            manager = MessageBox.unarchived
-        return manager.all().filter(user=self.request.user).order_by("-thread__last_message__date")
+            boxes = boxes.unarchived()
+        return boxes.order_by("-thread__last_message__date")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

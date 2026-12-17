@@ -25,11 +25,11 @@ class Command(BaseCommand):
             return
 
         # Number of already published posts for today
-        published_today = BlogPost.published.filter(date_published__gte=today)
+        published_today = BlogPost.objects.published().filter(date_published__gte=today)
         published = published_today.count()
 
         # Number of available posts for today
-        available = BlogPost.approved.count()
+        available = BlogPost.objects.approved().count()
         if available == 0:
             self.stdout.write("No available post")
             return
@@ -51,6 +51,6 @@ class Command(BaseCommand):
 
         # Do we publish?
         if latest_delay + 600 >= delay:  # Add 10 minutes to latest_delay as cron job are not very accurate
-            post = BlogPost.approved.first()
+            post = BlogPost.objects.approved().first()
             post.change_status(None, BlogPost.STATUS_PUBLISHED)
             self.stdout.write(f"Publish {post.title}")

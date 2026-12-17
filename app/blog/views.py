@@ -96,7 +96,7 @@ class PostListView(MonthArchiveView):
     Provide a monthly-based archive view.
     """
 
-    queryset = BlogPost.published.all()
+    queryset = BlogPost.objects.published()
     date_field = "date_published"
     make_object_list = True
     allow_empty = True
@@ -119,7 +119,7 @@ class PostShowView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["post"] = get_object_or_404(BlogPost.published, pk=kwargs["pk"])
+        context["post"] = get_object_or_404(BlogPost.objects.published(), pk=kwargs["pk"])
         return context
 
 
@@ -133,7 +133,7 @@ class PostCommentsView(RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        post = get_object_or_404(BlogPost.published, pk=kwargs["pk"])
+        post = get_object_or_404(BlogPost.objects.published(), pk=kwargs["pk"])
         try:
             return reverse_lazy(
                 "board_thread_show",
@@ -152,13 +152,13 @@ class DraftPostListView(LoginRequiredMixin, ListView):
     context_object_name = "post_list"
 
     def get_queryset(self):
-        return BlogPost.drafts.filter(author=self.request.user)
+        return BlogPost.objects.drafts().filter(author=self.request.user)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["pending_list"] = BlogPost.submitted.filter(author=self.request.user) | BlogPost.approved.filter(
+        context["pending_list"] = BlogPost.objects.submitted().filter(
             author=self.request.user
-        )
+        ) | BlogPost.objects.approved().filter(author=self.request.user)
         return context
 
 
@@ -367,8 +367,8 @@ class PendingPostListView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["post_submitted"] = BlogPost.submitted.all()
-        context["post_approved"] = BlogPost.approved.all()
+        context["post_submitted"] = BlogPost.objects.submitted()
+        context["post_approved"] = BlogPost.objects.approved()
         return context
 
 
@@ -398,7 +398,7 @@ class TagListView(ListView):
     queryset = None
 
     def get_queryset(self):
-        queryset = BlogPost.published.all()
+        queryset = BlogPost.objects.published()
         for tag in self.searched_tags:
             # Will fail with SQLite!!
             queryset = queryset.filter(tags__iregex=f"[[:<:]]{tag.lower()}[[:>:]]")
@@ -409,7 +409,7 @@ class TagListView(ListView):
         context = super().get_context_data(**kwargs)
         # context now has a key 'post_list' with the right queryset
 
-        context["tag_list"] = BlogPost.published.get_tags_list(relative=True)
+        context["tag_list"] = BlogPost.objects.published().get_tags_list(relative=True)
         context["post_number"] = sum(number for _, number in context["tag_list"])
         context["searched_tags"] = self.searched_tags
         context["searched_tags_raw"] = "+".join(self.searched_tags)

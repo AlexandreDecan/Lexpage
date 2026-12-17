@@ -36,7 +36,7 @@ SEARCH = [
     },
     {
         "title": "Billets",
-        "manager": blog.models.BlogPost.published,
+        "manager": blog.models.BlogPost.objects.published(),
         "search_fields": ["title", "abstract", "text"],
         "author_field": "author__username",
         "date_field": "date_published",

@@ -70,3 +70,23 @@ class PostsTests(TestCase):
             url = reverse("messaging_mark_" + mark, kwargs={"thread": self.thread.pk})
             response = self.client.get(url, follow=True)
             self.assertEqual(response.status_code, 200)
+
+
+class ManagersTests(TestCase):
+    fixtures = ["devel"]
+
+    def test_archived_and_unarchived(self):
+        user = ActiveUser.objects.get(username="user1")
+        targets = ActiveUser.objects.filter(username="admin")
+        normal = Thread.objects.create_thread(user, "Normal", "Texte", targets)
+        archived = Thread.objects.create_thread(user, "Archived", "Texte", targets)
+        deleted = Thread.objects.create_thread(user, "Deleted", "Texte", targets)
+        archived.mark_archived()
+        deleted.status = MessageBox.STATUS_DELETED
+        deleted.save()
+
+        self.assertEqual(list(MessageBox.objects.archived().filter(user=user)), [archived])
+        self.assertIn(normal, MessageBox.objects.unarchived().filter(user=user))
+        self.assertNotIn(archived, MessageBox.objects.unarchived())
+        self.assertNotIn(deleted, MessageBox.objects.unarchived())
+        self.assertNotIn(deleted, MessageBox.objects.archived())

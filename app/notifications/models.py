@@ -4,22 +4,15 @@ from rest_framework.reverse import reverse
 
 
 class UniqueNotificationManager(models.Manager):
-    def get_or_create(self, *args, **kwargs):
+    def get_or_create(self, defaults=None, **kwargs):
         """
         Get or create Notification and ensure there are no two notificiations with the same user, app and key.
+        Only these three fields are used for the lookup, the other ones are used to create the notification.
         Returns a tuple of (Notification, created), where created is a boolean
         specifying whether a Notification was created.
         """
-        recipient = kwargs["recipient"]
-        app = kwargs["app"]
-        key = kwargs["key"]
-
-        try:
-            return Notification.objects.get(recipient=recipient, app=app, key=key), False
-        except Notification.DoesNotExist:
-            notification = Notification(*args, **kwargs)
-            notification.save()
-            return notification, True
+        lookup = {field: kwargs.pop(field) for field in ("recipient", "app", "key")}
+        return super().get_or_create(defaults={**kwargs, **(defaults or {})}, **lookup)
 
 
 class Notification(models.Model):

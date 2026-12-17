@@ -10,7 +10,7 @@ class LatestEntriesFeed(Feed):
     description = "Derniers billets postés sur Lexpage"
 
     def items(self):
-        return BlogPost.published.order_by("-date_published")[:10]
+        return BlogPost.objects.published().order_by("-date_published")[:10]
 
     def item_title(self, item):
         return item.title

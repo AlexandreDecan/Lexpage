@@ -84,6 +84,21 @@ class NotificationTests(APITestCase):
         _, created = Notification.objects.get_or_create(**notification)
         self.assertFalse(created)
 
+    def test_manager_ignores_other_fields_for_lookup(self):
+        recipient = User.objects.get(username="user1")
+        first, created = Notification.objects.get_or_create(
+            title="Premier", description="Un", recipient=recipient, app="game", key="baz"
+        )
+        self.assertTrue(created)
+
+        second, created = Notification.objects.get_or_create(
+            title="Second", description="Deux", recipient=recipient, app="game", key="baz"
+        )
+        self.assertFalse(created)
+        self.assertEqual(second, first)
+        self.assertEqual(second.title, "Premier")
+        self.assertEqual(Notification.objects.filter(recipient=recipient, app="game", key="baz").count(), 1)
+
 
 class NotificationCachingTests(APITestCase):
     def setUp(self):

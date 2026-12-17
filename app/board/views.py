@@ -204,7 +204,7 @@ class ThreadCreateForPostView(LoginRequiredMixin, FormView):
 
     @cached_property
     def blogpost(self):
-        return get_object_or_404(BlogPost.published, pk=self.kwargs["post"])
+        return get_object_or_404(BlogPost.objects.published(), pk=self.kwargs["post"])
 
     def get_initial(self):
         title = f"Billet - {self.blogpost.title}"

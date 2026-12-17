@@ -109,13 +109,12 @@ class Message(models.Model):
         return self.text
 
 
-class MessageBoxManager(models.Manager):
-    def __init__(self, status):
-        super().__init__()
-        self._status = status
+class MessageBoxQuerySet(models.QuerySet):
+    def archived(self):
+        return self.filter(status=MessageBox.STATUS_ARCHIVED)
 
-    def get_queryset(self):
-        return super().get_queryset().filter(status=self._status)
+    def unarchived(self):
+        return self.filter(status=MessageBox.STATUS_NORMAL)
 
 
 class MessageBox(models.Model):
@@ -137,9 +136,7 @@ class MessageBox(models.Model):
     is_starred = models.BooleanField(verbose_name="Favorites ?", default=False)
     status = models.SmallIntegerField(verbose_name="État", choices=STATUS_CHOICES, default=STATUS_NORMAL)
 
-    objects = models.Manager()
-    archived = MessageBoxManager(STATUS_ARCHIVED)
-    unarchived = MessageBoxManager(STATUS_NORMAL)
+    objects = MessageBoxQuerySet.as_manager()
 
     class Meta:
         ordering = ["-thread__last_message__date"]

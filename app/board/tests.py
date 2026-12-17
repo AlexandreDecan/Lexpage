@@ -51,7 +51,7 @@ class ThreadViewsTests(TestCase):
         self.assertEqual(Thread.objects.count(), nb_threads + 1)
 
     def test_threadcreateforpost(self):
-        post = BlogPost.published.latest()
+        post = BlogPost.objects.published().latest()
         url = reverse("board_create_for_post", kwargs={"post": post.pk})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)

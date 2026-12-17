@@ -75,14 +75,18 @@ POST_ICONS = {
 }
 
 
-class PostManager(models.Manager):
-    def __init__(self, status, ordering):
-        super().__init__()
-        self._status = status
-        self._ordering = ordering
+class BlogPostQuerySet(models.QuerySet):
+    def drafts(self):
+        return self.filter(status=BlogPost.STATUS_DRAFT).order_by("-date_created")
 
-    def get_queryset(self):
-        return super().get_queryset().filter(status=self._status).order_by(*self._ordering)
+    def submitted(self):
+        return self.filter(status=BlogPost.STATUS_SUBMITTED).order_by("priority", "date_created")
+
+    def approved(self):
+        return self.filter(status=BlogPost.STATUS_APPROVED).order_by("priority", "date_created")
+
+    def published(self):
+        return self.filter(status=BlogPost.STATUS_PUBLISHED).order_by("date_published")
 
     def get_tags_list(self, by_number=False, relative=True):
         """
@@ -155,17 +159,7 @@ class BlogPost(models.Model):
     priority = models.SmallIntegerField(verbose_name="Priorité", choices=PRIORITY_CHOICES, default=PRIORITY_NORMAL)
     status = models.SmallIntegerField(verbose_name="État", choices=STATUS_CHOICES, default=STATUS_DRAFT)
 
-    objects = models.Manager()
-    drafts = PostManager(STATUS_DRAFT, ("-date_created",))
-    submitted = PostManager(STATUS_SUBMITTED, ("priority", "date_created"))
-    approved = PostManager(
-        STATUS_APPROVED,
-        (
-            "priority",
-            "date_created",
-        ),
-    )
-    published = PostManager(STATUS_PUBLISHED, ("date_published",))
+    objects = BlogPostQuerySet.as_manager()
 
     class Meta:
         get_latest_by = "date_published"
@@ -204,12 +198,22 @@ class BlogPost(models.Model):
     def get_next(self):
         """Return the next published post."""
 
-        return BlogPost.published.filter(date_published__gt=self.date_published).order_by("date_published").first()
+        return (
+            BlogPost.objects.published()
+            .filter(date_published__gt=self.date_published)
+            .order_by("date_published")
+            .first()
+        )
 
     def get_previous(self):
         """Return the previous published post."""
 
-        return BlogPost.published.filter(date_published__lt=self.date_published).order_by("-date_published").first()
+        return (
+            BlogPost.objects.published()
+            .filter(date_published__lt=self.date_published)
+            .order_by("-date_published")
+            .first()
+        )
 
     def can_be_viewed_by(self, user):
         """

@@ -15,7 +15,7 @@ def homepage(request):
     context = {}
 
     # Latest posts
-    context["post_list"] = BlogPost.published.order_by("-date_published")[:HOMEPAGE_POST_NUMBER]
+    context["post_list"] = BlogPost.objects.published().order_by("-date_published")[:HOMEPAGE_POST_NUMBER]
 
     # Latest threads
     threads_paginator = Paginator(

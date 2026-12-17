@@ -1,12 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from profile.models import ActiveUser
 from unittest import mock
 
 from blog.forms import StaffCreatePostForm, UserCreatePostForm
 from blog.models import BlogPost
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from notifications.models import Notification
 
 
@@ -15,7 +16,7 @@ class PostsTests(TestCase):
 
     def setUp(self):
         self.client.login(username="user1", password="user1")
-        self.posts = BlogPost.published.all()
+        self.posts = BlogPost.objects.published()
 
     def test_list(self):
         response = self.client.get(reverse("blog_archives"), follow=True)
@@ -48,7 +49,7 @@ class LoginPostsTests(TestCase):
     def setUp(self):
         self.client.login(username="user1", password="user1")
         self.user = ActiveUser.objects.filter(username="user1")[0]
-        self.posts = BlogPost.published.all()
+        self.posts = BlogPost.objects.published()
 
     def test_comment(self):
         url = reverse("blog_post_comments", kwargs={"pk": self.posts[0].pk})
@@ -73,7 +74,7 @@ class LoginPostsTests(TestCase):
         }
         response = self.client.post(reverse("blog_draft_create"), form, follow=True)
         self.assertEqual(response.status_code, 200)
-        post = BlogPost.submitted.last()
+        post = BlogPost.objects.submitted().last()
         self.assertEqual(post.title, "Hello World!")
 
     def test_drafedit(self):
@@ -252,3 +253,51 @@ class FormsTests(TestCase):
     def test_invalid_action(self):
         form = UserCreatePostForm({"title": "Titre", "abstract": "Chapeau", "priority": "5", "action": "4"})
         self.assertIn("action", form.errors)
+
+
+class ManagersTests(TestCase):
+    def setUp(self):
+        author = User.objects.create_user("author")
+        BlogPost.objects.all().delete()
+
+        def post(title, status, priority=BlogPost.PRIORITY_NORMAL, published=None, tags=""):
+            return BlogPost.objects.create(
+                title=title,
+                abstract=title,
+                author=author,
+                status=status,
+                priority=priority,
+                date_published=published,
+                tags=tags,
+            )
+
+        now = timezone.now()
+        self.draft1 = post("draft1", BlogPost.STATUS_DRAFT)
+        self.draft2 = post("draft2", BlogPost.STATUS_DRAFT)
+        self.submitted_low = post("submitted_low", BlogPost.STATUS_SUBMITTED, BlogPost.PRIORITY_LOW)
+        self.submitted_high = post("submitted_high", BlogPost.STATUS_SUBMITTED, BlogPost.PRIORITY_HIGH)
+        self.approved1 = post("approved1", BlogPost.STATUS_APPROVED)
+        self.approved2 = post("approved2", BlogPost.STATUS_APPROVED, BlogPost.PRIORITY_VERY_HIGH)
+        self.published_new = post("published_new", BlogPost.STATUS_PUBLISHED, published=now, tags="a b")
+        self.published_old = post(
+            "published_old", BlogPost.STATUS_PUBLISHED, published=now - timedelta(days=1), tags="b"
+        )
+        post("hidden", BlogPost.STATUS_HIDDEN)
+
+    def test_filter_and_order(self):
+        self.assertEqual(list(BlogPost.objects.drafts()), [self.draft2, self.draft1])
+        self.assertEqual(list(BlogPost.objects.submitted()), [self.submitted_high, self.submitted_low])
+        self.assertEqual(list(BlogPost.objects.approved()), [self.approved2, self.approved1])
+        self.assertEqual(list(BlogPost.objects.published()), [self.published_old, self.published_new])
+        self.assertEqual(BlogPost.objects.approved().first(), self.approved2)
+        self.assertEqual(BlogPost.objects.count(), 9)
+
+    def test_chaining(self):
+        self.assertEqual(list(BlogPost.objects.published().filter(tags__contains="a")), [self.published_new])
+
+    def test_tags_list(self):
+        self.assertEqual(BlogPost.objects.published().get_tags_list(relative=False), [("a", 1), ("b", 2)])
+        self.assertEqual(
+            BlogPost.objects.published().get_tags_list(by_number=True, relative=False), [("b", 2), ("a", 1)]
+        )
+        self.assertEqual(BlogPost.objects.drafts().get_tags_list(), [])
