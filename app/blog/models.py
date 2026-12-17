@@ -6,7 +6,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.timezone import now
-from helpers.regex import RE_URL
+from helpers.regex import RE_BARE_URL
 
 POST_ICONS = {
     "achat": "fa-solid fa-cart-shopping",
@@ -202,7 +202,7 @@ class BlogPost(models.Model):
         """
         Return the first link in the abstract.
         """
-        matches = re.search(RE_URL, self.abstract)
+        matches = re.search(RE_BARE_URL, self.abstract)
         if matches:
             return matches.group(0)
         else:

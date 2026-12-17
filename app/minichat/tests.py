@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
 from minichat.models import Message
+from minichat.templatetags.minichat import highlight_anchor, urlize2
 from notifications.models import Notification
 from rest_framework.test import APITestCase
 
@@ -65,6 +66,32 @@ class AnchorTests(TestCase):
                 user=self.users[0], text=frmt.format(anchored[0].get_username(), anchored[1].get_username())
             )
             self.assertListEqual(message.parse_anchors(), [], msg=f"format: {frmt}")
+
+    def test_dotted_username_and_email(self):
+        dotted = User.objects.create_user("jean.dupont", "jean@lexpage.net", "password")
+        example = User.objects.create_user("example", "example@lexpage.net", "password")
+        self.assertListEqual(Message(user=self.users[0], text="Hello @jean.dupont.").parse_anchors(), [dotted])
+        self.assertListEqual(Message(user=self.users[0], text="jean@example.com").parse_anchors(), [])
+        self.assertListEqual(Message(user=self.users[0], text="https://masto.social/@example").parse_anchors(), [])
+        self.assertListEqual(Message(user=self.users[0], text="@example, salut").parse_anchors(), [example])
+
+
+class FiltersTests(TestCase):
+    def test_highlight_anchor(self):
+        highlighted = '<span class="highlight">@a.b</span>'
+        self.assertEqual(highlight_anchor("Salut @a.b.", "a.b"), f"Salut {highlighted}.")
+        self.assertEqual(highlight_anchor("@axb @a.bc @a.b", "a.b"), f"@axb @a.bc {highlighted}")
+
+    def test_urlize_with_parentheses_and_punctuation(self):
+        url = "https://en.wikipedia.org/wiki/X_(y)"
+        self.assertEqual(
+            urlize2(f"Voir {url}. Et https://a.com/?a=1&b=2", "lien"),
+            f'Voir <a href="{url}" rel="nofollow">lien</a>. '
+            'Et <a href="https://a.com/?a=1&amp;b=2" rel="nofollow">lien</a>',
+        )
+        self.assertEqual(
+            urlize2('"https://a.com"', "lien"), '&quot;<a href="https://a.com" rel="nofollow">lien</a>&quot;'
+        )
 
 
 class SubstituteTests(TestCase):

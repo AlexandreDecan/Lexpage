@@ -129,8 +129,8 @@ function board_add_quote(messageid, url, target) {
     function prepare_quoted_text(author, text) {
         var message = "[quote="+author["username"]+"]\n"+text+"\n[/quote]\n\n\n";
         // Do not copy img and embed objects.
-        var regex1 = new RegExp("\\[img\\](.+)\\[/img\\]", "g");
-        var regex2 = new RegExp("\\[embed\\](.+)\\[/embed\\]", "g");
+        var regex1 = new RegExp("\\[img\\](.+?)\\[/img\\]", "g");
+        var regex2 = new RegExp("\\[embed\\](.+?)\\[/embed\\]", "g");
         message = message.replace(regex1, "[url]$1[/url]");
         message = message.replace(regex2, "[url]$1[/url]");
         return message;

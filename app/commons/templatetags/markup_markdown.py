@@ -81,8 +81,7 @@ def create_markdown_filter(*extra_extensions):
 
 blogpost_markdown = create_markdown_filter(
     markdown_extensions.EmbedExtension(),
-    markdown_extensions.InlineURLExtension(),
-    markdown_extensions.HashtagExtension(lambda t: reverse("blog_tags", kwargs={"taglist": t[1:]})),
+    markdown_extensions.LinkifyExtension(lambda t: reverse("blog_tags", kwargs={"taglist": t[1:]})),
 )
 
 register.filter(name="markdown", is_safe=True)(blogpost_markdown)

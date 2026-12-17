@@ -4,26 +4,21 @@ from django import template
 from django.template.defaultfilters import stringfilter
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
+from helpers.regex import RE_ESCAPED_BARE_URL
 
 register = template.Library()
 
-simple_url_re = None
-
-
-def lazy_simple_url_re():
-    global simple_url_re
-    if simple_url_re is None:
-        simple_url_re = re.compile(
-            r"((https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])", re.IGNORECASE
-        )
-    return simple_url_re
+# Messages are escaped before URLs are looked for
+url_re = re.compile(f"({RE_ESCAPED_BARE_URL})", re.IGNORECASE)
 
 
 @stringfilter
 def highlight_anchor(string, arg, autoescape=True):
     string = conditional_escape(string) if autoescape else string
     if arg:
-        result = re.sub(f"(@{arg})(\\b)", r'<span class="highlight">\1</span>\2', string)
+        # Same boundaries as RE_ATUSER, a final "." being allowed (e.g., "Hello @bob.")
+        anchor = rf"(?<!/)(@{re.escape(arg)})(?![\w+-]|\.[\w+-])"
+        result = re.sub(anchor, r'<span class="highlight">\1</span>', string)
     else:
         result = string
     return mark_safe(result)
@@ -44,7 +39,7 @@ def urlize2(value, arg, autoescape=True):
 
     value = esc(value)
     substitute = rf'<a href="\1" rel="nofollow">{arg}</a>'
-    return mark_safe(lazy_simple_url_re().sub(substitute, value))
+    return mark_safe(url_re.sub(substitute, value))
 
 
 @stringfilter
@@ -64,7 +59,7 @@ def urlize3(value, autoescape=True):
         r'<a href="\1" title="\1" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-container="body" '
         r'class="fa-solid fa-up-right-from-square" rel="nofollow"></a>'
     )
-    return mark_safe(lazy_simple_url_re().sub(substitute, value))
+    return mark_safe(url_re.sub(substitute, value))
 
 
 register.filter("highlight_anchor", highlight_anchor, needs_autoescape=True)

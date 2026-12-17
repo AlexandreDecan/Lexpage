@@ -1,14 +1,23 @@
+import html
 import re
-from html.entities import codepoint2name
 
 from django import template
 from django.utils.safestring import mark_safe
-from helpers.regex import RE_URL
+from helpers.regex import RE_ESCAPED_BARE_URL, RE_ESCAPED_URL
 
 from ..markdown_extensions import shorten_link
 
 register = template.Library()
 
+
+def _link(url, text=None):
+    # Shorten the unescaped URL, so that the text is not truncated in the middle of an entity.
+    text = html.escape(shorten_link(html.unescape(url)), quote=False) if text is None else text
+    return f'<a href="{url}">{text}</a>'
+
+
+# Style values cannot contain characters that would allow to add other CSS declarations.
+_STYLE_VALUE = r"([^\]\n;:(){}\\]+)"
 
 # tagname : (regex, html, clean)
 _simple_tags = [
@@ -21,35 +30,32 @@ _simple_tags = [
     # strike
     (r"\[strike\](.*?)\[/strike\]", r"<strike>\1</strike>", r"\1"),
     # color=
-    (r"\[color=(.*?)\](.*?)\[/color\]", r'<span style="color:\1;">\2</span>', r"\2"),
+    (r"\[color=" + _STYLE_VALUE + r"\](.*?)\[/color\]", r'<span style="color:\1;">\2</span>', r"\2"),
     # font=
-    (r"\[font=(.*?)\](.*?)\[/font\]", r'<span style="font-family:\1;">\2</span>', r"\2"),
+    (r"\[font=" + _STYLE_VALUE + r"\](.*?)\[/font\]", r'<span style="font-family:\1;">\2</span>', r"\2"),
     # size=
-    (r"\[size=(.*?)\](.*?)\[/size\]", r'<span style="font-size:\1;">\2</span>', r"\2"),
+    (r"\[size=" + _STYLE_VALUE + r"\](.*?)\[/size\]", r'<span style="font-size:\1;">\2</span>', r"\2"),
     # align=
-    (r"\[align=(.*?)\](.*?)\[/align\]", r'<div align="\1">\2</div>', r"\2"),
+    (r"\[align=" + _STYLE_VALUE + r"\](.*?)\[/align\]", r'<div align="\1">\2</div>', r"\2"),
     # url
     (
-        r"(^|\s|\(|\[)(" + RE_URL + r")($|\s|\)|\])",
-        (lambda m: '{1}<a href="{2}">{0}</a>{3}'.format(shorten_link(m.group(2)), *m.groups())),
+        r"(^|\s|\(|\[)(" + RE_ESCAPED_BARE_URL + r")($|\s|\)|\]|[.,;:!?])",
+        (lambda m: m.group(1) + _link(m.group(2)) + m.group(3)),
         r"\1\2\3",
     ),
-    (
-        r"\[url\](" + RE_URL + r")\[/url\]",
-        (lambda m: '<a href="{1}">{0}</a>'.format(shorten_link(m.group(1)), *m.groups())),
-        r"\1",
-    ),
-    (r"\[url=(" + RE_URL + r")\](.*?)\[/url\]", r'<a href="\1">\2</a>', r"\2"),
+    (r"\[url\](" + RE_ESCAPED_URL + r")\[/url\]", (lambda m: _link(m.group(1))), r"\1"),
+    (r"\[url=(" + RE_ESCAPED_URL + r")\](.*?)\[/url\]", (lambda m: _link(m.group(1), m.group(2))), r"\2"),
     # img
-    (r"\[img\](" + RE_URL + r")\[/img\]", r'<img src="\1"/>', r"\1"),
+    (r"\[img\](" + RE_ESCAPED_URL + r")\[/img\]", r'<img src="\1"/>', r"\1"),
     # embed
-    (r"\[embed\](" + RE_URL + r")\[/embed\]", r'<a class="oembed" href="\1">\1</a>', r"\1"),
+    (r"\[embed\](" + RE_ESCAPED_URL + r")\[/embed\]", r'<a class="oembed" href="\1">\1</a>', r"\1"),
 ]
 
+# Content of [code] tags is rendered as is, before other tags are processed.
+_code_tag = re.compile(r"(\n*)\[code\](.*?)\[/code\](\n*)", flags=re.DOTALL)
+_code_placeholder = re.compile(r"\[\x00(\d+)\]")
+
 _advanced_tags = [
-    # code
-    (r"\[code\]([^\n]*?)\[/code\]", r"<code>\1</code>", r"\1"),
-    (r"(?:\n)*\[code\](?:\n)?(.*?)(?:\n)?\[/code\](?:\n)*", r"<pre><code>\1</code></pre>", r"\1"),
     # quote
     (r"(?:\n)*\[quote\](?:\n)?(.*?)(?:\n)?\[/quote\](?:\n)*", r"<blockquote>\1</blockquote>", r" \1 "),
     (
@@ -73,32 +79,43 @@ _advanced_tags = [
 ]
 
 
-def htmlentities(value):
-    t = []
-    for c in value:
-        if ord(c) in codepoint2name:
-            t.append("&" + codepoint2name[ord(c)] + ";")
-        else:
-            t.append(c)
-    return "".join(t)
+def _render_code(match, blocks):
+    before, content, after = match.groups()
+    if "\n" in content:
+        content = content.removeprefix("\n").removesuffix("\n")
+        rendered, before, after = f"<pre><code>{content}</code></pre>", "", ""
+    else:
+        rendered = f"<code>{content}</code>"
+    blocks.append(rendered.replace("\n", "<br/>"))
+    return f"{before}[\x00{len(blocks) - 1}]{after}"
+
+
+def _apply_until_stable(reg, rep, value):
+    previous = None
+    while previous != value:
+        previous = value
+        value = re.sub(reg, rep, value, flags=re.DOTALL)
+    return value
 
 
 @register.filter
 def bbcode(value):
-    value = htmlentities(value)
+    # Only escape what matters in HTML content and in double-quoted attributes. Apostrophes are
+    # left untouched, as some smileys use them.
+    value = html.escape(value.replace("\x00", ""), quote=False).replace('"', "&quot;")
     value = value.replace("\r\n", "\n")  # Limit spacing
 
-    # Convert BBcode to html
-    for reg, rep, _ in _simple_tags:
-        value = re.sub(reg, rep, value)
+    # Protect [code] content
+    blocks = []
+    value = _code_tag.sub(lambda m: _render_code(m, blocks), value)
 
-    # Convert special tags
-    for reg, rep, _ in _advanced_tags:
-        temp = ""
-        while temp != value:
-            temp = value
-            value = re.sub(reg, rep, value, flags=re.DOTALL)
+    # Convert BBcode to html
+    for reg, rep, _ in _simple_tags + _advanced_tags:
+        value = _apply_until_stable(reg, rep, value)
 
     value = value.replace("\n", "<br/>")
+
+    # Restore [code] content
+    value = _code_placeholder.sub(lambda m: blocks[int(m.group(1))], value)
 
     return mark_safe(value)

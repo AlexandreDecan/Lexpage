@@ -21,7 +21,10 @@ env.addFilter('highlightAnchor', function (value, user) {
         return value;
     }
 
-    return value.replace(new RegExp('(@' + user + ')(\\b)', 'g'), '<span class="highlight">$1</span>');
+    // Same as Django's highlight_anchor (\p{L}\p{N}_ matches Python's unicode \w)
+    var escaped = user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var anchor = new RegExp('(?<!/)(@' + escaped + ')(?![\\p{L}\\p{N}_+-]|\\.[\\p{L}\\p{N}_+-])', 'gu');
+    return value.replace(anchor, '<span class="highlight">$1</span>');
 });
 
 env.addFilter('naturalDay', function (value) {

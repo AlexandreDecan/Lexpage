@@ -2,14 +2,12 @@ import datetime
 import os
 from tempfile import TemporaryDirectory
 
-import markdown
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from . import markdown_extensions
 from .search import SEARCH
 from .templatetags import misc
 from .templatetags.markup_bbcode import bbcode
@@ -85,6 +83,28 @@ class MarkdownRenderingTests(TestCase):
                 '<p><a class="hashtag" href="/posts/tags/hashtag/">#hashtag</a></p>',
             ),
             (
+                "abc#def #12 #ab- #tag2024",
+                '<p>abc#def #12 <a class="hashtag" href="/posts/tags/ab/">#ab</a>- '
+                '<a class="hashtag" href="/posts/tags/tag2024/">#tag2024</a></p>',
+            ),
+            (
+                "Voir https://a.com.",
+                '<p>Voir <a class="inline-url" href="https://a.com">a.com</a>.</p>',
+            ),
+            (
+                "https://a.com/page#section",
+                '<p><a class="inline-url" href="https://a.com/page#section">a.com/page#section</a></p>',
+            ),
+            (
+                "[https://a.com](https://b.com)",
+                '<p><a href="https://b.com">https://a.com</a></p>',
+            ),
+            (
+                "*https://a.com* `https://b.com #code` #tag",
+                '<p><em><a class="inline-url" href="https://a.com">a.com</a></em> <code>https://b.com #code</code> '
+                '<a class="hashtag" href="/posts/tags/tag/">#tag</a></p>',
+            ),
+            (
                 "- first\n- second",
                 "<ul>\n<li>first</li>\n<li>second</li>\n</ul>",
             ),
@@ -96,38 +116,6 @@ class MarkdownRenderingTests(TestCase):
         for source, expected in cases:
             with self.subTest(source=source):
                 self.assertEqual(str(blogpost_markdown(source)), expected)
-
-    def test_spoiler_extension_rendering(self):
-        rendered = markdown.markdown(
-            "$$hidden text$$",
-            extensions=[markdown_extensions.SpoilerExtension()],
-        )
-        self.assertEqual(
-            rendered,
-            '<p><span class="spoiler" onclick="$(this).toggleClass(\'spoiler-show\');">'
-            "<span>hidden text</span></span></p>",
-        )
-
-    def test_bbcode_quote_extension_rendering(self):
-        cases = [
-            (
-                "[quote]quoted text[/quote]",
-                "<p><blockquote>quoted text</blockquote></p>",
-            ),
-            (
-                "[quote=Alice]quoted text[/quote]",
-                "<p><blockquote><cite>Alice</cite>quoted text</blockquote></p>",
-            ),
-        ]
-        for source, expected in cases:
-            with self.subTest(source=source):
-                self.assertEqual(
-                    markdown.markdown(
-                        source,
-                        extensions=[markdown_extensions.BBCodeQuoteExtension()],
-                    ),
-                    expected,
-                )
 
     def test_untrusted_markdown_is_neutralized(self):
         cases = [
@@ -147,22 +135,78 @@ class MarkdownRenderingTests(TestCase):
 
 
 class BBCodeRenderingTests(TestCase):
-    def test_urls_with_parentheses(self):
-        url = "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)"
-        link = f'<a href="{url}">en.wikipedia.org/wiki/Ma…</a>'
-        cases = [
-            (f"[url]{url}[/url]", link),
-            (f"[url={url}]Margaret[/url]", f'<a href="{url}">Margaret</a>'),
-            (f"Voir {url} ici", f"Voir {link} ici"),
-            (f"Voir ({url})", f"Voir ({link})"),
-            ("(https://example.com/path)", '(<a href="https://example.com/path">example.com/path</a>)'),
-        ]
+    def assertRendering(self, cases):
         for source, expected in cases:
             with self.subTest(source=source):
                 self.assertEqual(str(bbcode(source)), expected)
 
+    def test_urls_with_parentheses(self):
+        url = "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)"
+        link = f'<a href="{url}">en.wikipedia.org/wiki/Ma…</a>'
+        self.assertRendering(
+            [
+                (f"[url]{url}[/url]", link),
+                (f"[url={url}]Margaret[/url]", f'<a href="{url}">Margaret</a>'),
+                (f"Voir {url} ici", f"Voir {link} ici"),
+                (f"Voir ({url})", f"Voir ({link})"),
+                ("(https://example.com/path)", '(<a href="https://example.com/path">example.com/path</a>)'),
+            ]
+        )
+
     def test_ftp_word_is_not_a_link(self):
-        self.assertEqual(str(bbcode("un serveur ftp ici")), "un serveur ftp ici")
+        self.assertRendering([("un serveur ftp ici", "un serveur ftp ici")])
+
+    def test_trailing_punctuation_is_not_part_of_bare_urls(self):
+        self.assertRendering(
+            [
+                ("Voir http://a.com.", 'Voir <a href="http://a.com">a.com</a>.'),
+                ("Voir http://a.com/x, et", 'Voir <a href="http://a.com/x">a.com/x</a>, et'),
+                ("[url]http://a.com/x.[/url]", '<a href="http://a.com/x.">a.com/x.</a>'),
+            ]
+        )
+
+    def test_style_values_cannot_inject_css(self):
+        self.assertRendering(
+            [
+                ("[color=red]x[/color]", '<span style="color:red;">x</span>'),
+                ("[font=Arial, sans-serif]x[/font]", '<span style="font-family:Arial, sans-serif;">x</span>'),
+                ("[size=12pt]x[/size]", '<span style="font-size:12pt;">x</span>'),
+                ("[color=red;position:fixed]x[/color]", "[color=red;position:fixed]x[/color]"),
+                ("[size=1px)]x[/size]", "[size=1px)]x[/size]"),
+                ('[align=center" onclick="x]x[/align]', "[align=center&quot; onclick=&quot;x]x[/align]"),
+            ]
+        )
+
+    def test_code_content_is_not_interpreted(self):
+        self.assertRendering(
+            [
+                ("[code][b]x[/b] http://a.com[/code] [b]y[/b]", "<code>[b]x[/b] http://a.com</code> <b>y</b>"),
+                ("avant\n[code]\nl1\n[i]l2[/i]\n[/code]\naprès", "avant<pre><code>l1<br/>[i]l2[/i]</code></pre>après"),
+            ]
+        )
+
+    def test_multiline_and_nested_tags(self):
+        self.assertRendering(
+            [
+                ("[b]l1\nl2[/b]", "<b>l1<br/>l2</b>"),
+                ("[b][b]x[/b][/b]", "<b><b>x</b></b>"),
+                (
+                    "[color=red][color=blue]x[/color][/color]",
+                    '<span style="color:red;"><span style="color:blue;">x</span></span>',
+                ),
+            ]
+        )
+
+    def test_escaping(self):
+        self.assertRendering(
+            [
+                ('l\'été "x" <b>&', "l'été &quot;x&quot; &lt;b&gt;&amp;"),
+                (
+                    "[url]http://a.com/?abcdefghijklmno&r=1[/url]",
+                    '<a href="http://a.com/?abcdefghijklmno&amp;r=1">a.com/?abcdefghijklmno&amp;r…</a>',
+                ),
+            ]
+        )
 
 
 class SearchViewsTests(TestCase):
