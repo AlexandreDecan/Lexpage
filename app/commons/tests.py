@@ -12,6 +12,7 @@ from django.urls import reverse
 from . import markdown_extensions
 from .search import SEARCH
 from .templatetags import misc
+from .templatetags.markup_bbcode import bbcode
 from .templatetags.markup_markdown import blogpost_markdown
 from .widgets import DateInput
 
@@ -69,6 +70,15 @@ class MarkdownRenderingTests(TestCase):
             (
                 "Visit https://example.com/path now.",
                 '<p>Visit <a class="inline-url" href="https://example.com/path">example.com/path</a> now.</p>',
+            ),
+            (
+                "Visit https://en.wikipedia.org/wiki/Foo_(bar) now.",
+                '<p>Visit <a class="inline-url" href="https://en.wikipedia.org/wiki/Foo_(bar)">'
+                "en.wikipedia.org/wiki/Fo…</a> now.</p>",
+            ),
+            (
+                "(see https://example.com/path)",
+                '<p>(see <a class="inline-url" href="https://example.com/path">example.com/path</a>)</p>',
             ),
             (
                 "#hashtag",
@@ -134,6 +144,25 @@ class MarkdownRenderingTests(TestCase):
                 self.assertNotIn("<script", rendered.lower())
                 self.assertNotIn("<img", rendered.lower())
                 self.assertNotIn("javascript:", rendered.lower())
+
+
+class BBCodeRenderingTests(TestCase):
+    def test_urls_with_parentheses(self):
+        url = "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)"
+        link = f'<a href="{url}">en.wikipedia.org/wiki/Ma…</a>'
+        cases = [
+            (f"[url]{url}[/url]", link),
+            (f"[url={url}]Margaret[/url]", f'<a href="{url}">Margaret</a>'),
+            (f"Voir {url} ici", f"Voir {link} ici"),
+            (f"Voir ({url})", f"Voir ({link})"),
+            ("(https://example.com/path)", '(<a href="https://example.com/path">example.com/path</a>)'),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(str(bbcode(source)), expected)
+
+    def test_ftp_word_is_not_a_link(self):
+        self.assertEqual(str(bbcode("un serveur ftp ici")), "un serveur ftp ici")
 
 
 class SearchViewsTests(TestCase):
