@@ -81,16 +81,11 @@ class ChangeProfileForm(forms.ModelForm):
         in_file = self.cleaned_data["avatar_file"]
 
         if not in_file:
-            return  # No file, no clean ^^
-        try:
-            extension = in_file.name.rsplit(".", 1)[-1]
-        except IndexError:
-            extension = None
-
-        if extension not in ["jpg", "jpeg", "gif", "png"]:
+            return None  # No file, no clean ^^
+        extension = in_file.name.rsplit(".", 1)[-1]
+        if extension not in ("jpg", "jpeg", "gif", "png"):
             raise forms.ValidationError("Les seules extensions autorisées sont .jpg, .jpeg, .png et .gif.")
-        else:
-            self.cleaned_data["avatar_file_ext"] = extension
+        self.cleaned_data["avatar_file_ext"] = extension
 
         if in_file.size > 512 * 1024:
             raise forms.ValidationError("L'image doit être inférieure à 512ko.")
@@ -132,23 +127,18 @@ class RegistrationForm(forms.Form):
     password2 = forms.CharField(widget=forms.PasswordInput, required=True, label="Confirmation")
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox(api_params={"hl": "fr"}))
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
     def clean_username(self):
-        existing = User.objects.filter(username__iexact=self.cleaned_data["username"])
-        if existing.exists():
+        if User.objects.filter(username__iexact=self.cleaned_data["username"]).exists():
             raise forms.ValidationError("Ce nom d'utilisateur est déjà utilisé.")
-        else:
-            return self.cleaned_data["username"]
+        return self.cleaned_data["username"]
 
     def clean_email(self):
-        if User.objects.filter(email__iexact=self.cleaned_data["email"]):
+        if User.objects.filter(email__iexact=self.cleaned_data["email"]).exists():
             raise forms.ValidationError("Cette adresse e-mail est déjà utilisée.")
         return self.cleaned_data["email"]
 
     def clean(self):
-        if "password1" in self.cleaned_data and "password2" in self.cleaned_data:
-            if self.cleaned_data["password1"] != self.cleaned_data["password2"]:
-                raise forms.ValidationError("Les mots de passe ne correspondent pas.")
+        password1, password2 = self.cleaned_data.get("password1"), self.cleaned_data.get("password2")
+        if password1 is not None and password2 is not None and password1 != password2:
+            raise forms.ValidationError("Les mots de passe ne correspondent pas.")
         return self.cleaned_data

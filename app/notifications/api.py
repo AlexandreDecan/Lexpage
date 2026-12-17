@@ -1,4 +1,4 @@
-import time
+from uuid import uuid4
 
 from django.core.cache import cache
 from rest_framework import status
@@ -48,10 +48,8 @@ class NotificationsListApiView(ListAPIView):
         return Notification.objects.filter(recipient=self.request.user)
 
     def list(self, request, *args, **kwargs):
-        cached_hash = cache.get_or_set(
-            f"cache-notifications-{request.user.username}", lambda: str(hash(time.time())), 60
-        )
-        if request.query_params.get("hash", None) == cached_hash:
+        cached_hash = cache.get_or_set(f"cache-notifications-{request.user.username}", lambda: uuid4().hex, 60)
+        if request.query_params.get("hash") == cached_hash:
             # Manually set the response with content to prevent a bug in Firefox
             response = Response("1", content_type="text/html", status=status.HTTP_304_NOT_MODIFIED)
         else:

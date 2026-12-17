@@ -47,8 +47,8 @@ class ThreadView(ListView):
     paginate_by = MESSAGES_PER_THREADPAGE
 
     def get_queryset(self):
-        self.thread = get_object_or_404(Thread.objects, pk=self.kwargs["thread"])
-        return Message.objects.all().filter(thread=self.thread)
+        self.thread = get_object_or_404(Thread, pk=self.kwargs["thread"])
+        return Message.objects.filter(thread=self.thread)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -81,7 +81,7 @@ class ThreadUnreadRedirectView(LoginRequiredMixin, RedirectView):
 
     def get_redirect_url(self, **kwargs):
         # Last read message
-        message = get_object_or_404(Flag.objects, thread=kwargs["thread"], user=self.request.user).message
+        message = get_object_or_404(Flag, thread=kwargs["thread"], user=self.request.user).message
         position = message.position()
 
         # If the last read is the last message (ie. "doubleclick" on flag)
@@ -141,13 +141,9 @@ class ThreadMarkUnreadView(LoginRequiredMixin, RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        thread = get_object_or_404(Thread.objects, pk=kwargs["thread"])
+        thread = get_object_or_404(Thread, pk=kwargs["thread"])
         # Remove flag if any
-        try:
-            flag = Flag.objects.all().get(thread=thread.pk, user=self.request.user)
-            flag.delete()
-        except Flag.DoesNotExist:
-            pass
+        Flag.objects.filter(thread=thread, user=self.request.user).delete()
         messages.success(self.request, "La discussion a été marquée comme non-lue.")
         return reverse_lazy("board_latests")
 
@@ -160,13 +156,12 @@ class ThreadDeleteView(LoginRequiredMixin, RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        thread = get_object_or_404(Thread.objects, pk=kwargs["thread"])
+        thread = get_object_or_404(Thread, pk=kwargs["thread"])
         if self.request.user.has_perm("board.can_destroy"):
             thread.delete()
             messages.success(self.request, "La discussion a été supprimée.")
             return reverse_lazy("board_latests")
-        else:
-            raise Http404
+        raise Http404
 
 
 class ThreadCreateView(LoginRequiredMixin, FormView):
@@ -259,7 +254,7 @@ class MessageRedirectView(RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        message = get_object_or_404(Message.objects, pk=kwargs["message"])
+        message = get_object_or_404(Message, pk=kwargs["message"])
         position = message.position()
         page = (position // MESSAGES_PER_THREADPAGE) + 1
         return (
@@ -298,12 +293,8 @@ class MessageEditView(UserPassesTestMixin, FormView):
             raise Http404
         return super().handle_no_permission()
 
-    def get_form(self, form_class=None):
-        if self.request.user.has_perm("board.can_moderate"):
-            form_class = MessageModerateForm
-        else:
-            form_class = MessageForm
-        return super().get_form(form_class)
+    def get_form_class(self):
+        return MessageModerateForm if self.request.user.has_perm("board.can_moderate") else MessageForm
 
     def get_initial(self):
         return {"text": self.message.text, "moderated": self.message.moderated}
@@ -342,7 +333,7 @@ class MessageEditView(UserPassesTestMixin, FormView):
         context["message"] = self.message
 
         # Message history
-        context["history_list"] = MessageHistory.objects.all().filter(message=self.message).order_by("-date")
+        context["history_list"] = MessageHistory.objects.filter(message=self.message).order_by("-date")
         return context
 
     def get_success_url(self):
@@ -357,7 +348,7 @@ class MessageDeleteView(LoginRequiredMixin, RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        message = get_object_or_404(Message.objects, pk=kwargs["message"])
+        message = get_object_or_404(Message, pk=kwargs["message"])
 
         if self.request.user.has_perm("board.can_destroy") or (
             self.request.user == message.author and message.is_time_to_delete()
@@ -369,20 +360,17 @@ class MessageDeleteView(LoginRequiredMixin, RedirectView):
             messages.success(self.request, "Le message a été supprimé.")
             if anchor:
                 return reverse_lazy("board_message_show", kwargs={"message": anchor.pk})
-            else:
-                messages.success(self.request, "La discussion étant vide, elle a été supprimée également.")
-                return reverse_lazy("board_latests")
-        else:
-            if not self.request.user.has_perm("board.can_destroy"):
-                # User is not an admin, display a nicer message than 404.
-                messages.error(
-                    self.request,
-                    "Vous ne disposez que de 5 minutes pour supprimer ce message, et elles "
-                    + "sont malheureusement écoulées.",
-                )
-                return reverse_lazy("board_message_show", kwargs={"message": message.pk})
-            else:
-                raise Http404
+            messages.success(self.request, "La discussion étant vide, elle a été supprimée également.")
+            return reverse_lazy("board_latests")
+        if not self.request.user.has_perm("board.can_destroy"):
+            # User is not an admin, display a nicer message than 404.
+            messages.error(
+                self.request,
+                "Vous ne disposez que de 5 minutes pour supprimer ce message, et elles "
+                + "sont malheureusement écoulées.",
+            )
+            return reverse_lazy("board_message_show", kwargs={"message": message.pk})
+        raise Http404
 
 
 class MessageMarkUnreadView(LoginRequiredMixin, RedirectView):
@@ -393,7 +381,7 @@ class MessageMarkUnreadView(LoginRequiredMixin, RedirectView):
     permanent = False
 
     def get_redirect_url(self, **kwargs):
-        message = get_object_or_404(Message.objects, pk=kwargs["message"])
+        message = get_object_or_404(Message, pk=kwargs["message"])
         Flag.objects.unread(self.request.user, message)
         messages.success(self.request, "Le nouveau marqueur de lecture a été enregistré.")
         return reverse_lazy("board_latests")
@@ -407,7 +395,7 @@ class BoardLatestsView(ListView):
     template_name = "board/latests.html"
     context_object_name = "thread_list"
     allow_empty = False
-    queryset = Thread.objects.all().order_by("-last_message__date")
+    queryset = Thread.objects.order_by("-last_message__date")
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 
@@ -468,7 +456,7 @@ class FollowedView(LoginRequiredMixin, ListView):
         return self.kwargs.get("filter_unread", False)
 
     def get_queryset(self):
-        queryset = Flag.objects.all().filter(user=self.request.user)
+        queryset = Flag.objects.filter(user=self.request.user)
         if self.filter_unread:
             queryset = queryset.exclude(message=F("thread__last_message"))
         return queryset.order_by("thread__date_created")

@@ -5,16 +5,14 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
-def flatpageblock(flatpage):
+@register.simple_tag
+def flatpageblock(url):
     """
     Provide the title, the url and the content of the flatpage whose
-    url is given by 'flatpage'.
+    url is given by 'url'.
     """
     try:
-        flatpage_ = FlatPage.objects.get(url=flatpage)
-        return {"title": mark_safe(flatpage_.title), "url": flatpage_.url, "content": mark_safe(flatpage_.content)}
+        flatpage = FlatPage.objects.get(url=url)
     except FlatPage.DoesNotExist:
         return None
-
-
-register.simple_tag(flatpageblock)
+    return {"title": mark_safe(flatpage.title), "url": flatpage.url, "content": mark_safe(flatpage.content)}

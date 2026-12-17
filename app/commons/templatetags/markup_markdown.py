@@ -40,7 +40,7 @@ class _MarkdownLinkSanitizer(HTMLParser):
                 rendered_attrs.append(f" {name}")
             else:
                 rendered_attrs.append(f' {name}="{html.escape(value, quote=True)}"')
-        self.parts.append("<{}{}>".format(tag, "".join(rendered_attrs)))
+        self.parts.append(f"<{tag}{''.join(rendered_attrs)}>")
 
     def handle_endtag(self, tag):
         self.parts.append(f"</{tag}>")

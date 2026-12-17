@@ -1,27 +1,19 @@
-import datetime
+from datetime import timedelta
 from profile.models import ActiveUser
 
 from django import template
-from django.db.models import Q
 from helpers.dates import today as current_date
 
 register = template.Library()
 
 
+@register.simple_tag
 def birthday():
+    """Users whose birthday is yesterday, today or tomorrow, in this order."""
     today = current_date()
-    yesterday = today - datetime.timedelta(1)
-    tomorrow = today + datetime.timedelta(1)
-
-    q_yesterday = Q(profile__birthdate__day=yesterday.day, profile__birthdate__month=yesterday.month)
-    q_today = Q(profile__birthdate__day=today.day, profile__birthdate__month=today.month)
-    q_tomorrow = Q(profile__birthdate__day=tomorrow.day, profile__birthdate__month=tomorrow.month)
-
-    u_yesterday = ActiveUser.objects.filter(q_yesterday)
-    u_today = ActiveUser.objects.filter(q_today)
-    u_tomorrow = ActiveUser.objects.filter(q_tomorrow)
-
-    return list(u_yesterday) + list(u_today) + list(u_tomorrow)
-
-
-register.simple_tag(birthday)
+    days = (today - timedelta(days=1), today, today + timedelta(days=1))
+    return [
+        user
+        for day in days
+        for user in ActiveUser.objects.filter(profile__birthdate__day=day.day, profile__birthdate__month=day.month)
+    ]

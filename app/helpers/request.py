@@ -3,8 +3,5 @@ def is_incognito(request):
     if not hasattr(request, "user") or not request.user.is_authenticated:
         return True
 
-    if hasattr(request, "session") and "incognito" in request.session:
-        incognito = request.session["incognito"]
-    else:
-        incognito = True
-    return incognito
+    session = getattr(request, "session", None)
+    return True if session is None else session.get("incognito", True)

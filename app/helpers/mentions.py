@@ -1,4 +1,5 @@
 import re
+from contextlib import suppress
 from profile.models import ActiveUser
 
 from .regex import RE_ATUSER
@@ -40,8 +41,6 @@ def find_mentioned_users(text, exclude=None):
 
     users = set()
     for candidate in candidates:
-        try:
+        with suppress(ActiveUser.DoesNotExist):
             users.add(ActiveUser.objects.get(username__iexact=candidate))
-        except ActiveUser.DoesNotExist:
-            pass
     return users

@@ -37,25 +37,20 @@ class NewThreadForm(forms.Form):
         self.fields["recipients"].widget.attrs.update({"class": "username_complete"})
 
     def clean_recipients(self):
-        recipients_raw = self.cleaned_data["recipients"]
         recipients = []
-
-        for recipient in set(recipients_raw.split(" ")):  # Handle duplicates
-            recipient = recipient.strip()
+        for username in set(self.cleaned_data["recipients"].split()):  # Handle duplicates
             try:
-                if len(recipient) > 0:
-                    user = ActiveUser.objects.all().get(username=recipient)
-                    if user.get_username() == self.user.get_username():
-                        raise forms.ValidationError("Vous ne devez pas vous inscrire dans les destinataires.")
-                    else:
-                        recipients.append(user)
+                user = ActiveUser.objects.get(username=username)
             except ActiveUser.DoesNotExist as error:
-                raise forms.ValidationError(f"Le nom d'utilisateur {recipient} est incorrect.") from error
+                raise forms.ValidationError(f"Le nom d'utilisateur {username} est incorrect.") from error
+            if user.get_username() == self.user.get_username():
+                raise forms.ValidationError("Vous ne devez pas vous inscrire dans les destinataires.")
+            recipients.append(user)
 
         # OK, so we now have a list of User objects...
-        if not (1 <= len(recipients)):
+        if not recipients:
             raise forms.ValidationError("Vous devez au moins choisir un destinataire.")
-        if not (len(recipients) <= NewThreadForm.MAX_RECIPIENTS):
+        if len(recipients) > NewThreadForm.MAX_RECIPIENTS:
             raise forms.ValidationError(
                 f"Vous ne pouvez entrer qu'au maximum {NewThreadForm.MAX_RECIPIENTS} destinataires."
             )

@@ -71,7 +71,7 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": "redis://{}".format(os.environ.get("REDIS_LOCATION", "127.0.0.1:6379")),
+        "LOCATION": f"redis://{os.environ.get('REDIS_LOCATION', '127.0.0.1:6379')}",
     }
 }
 

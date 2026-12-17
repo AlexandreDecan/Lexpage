@@ -37,35 +37,28 @@ class UsernamesListView(APIView):
 
     permission_classes = (IsAuthenticated,)
 
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
     def get_request_parameters(self, request):
         """
         Returns the prefix, its length and the query as a tuple.
         """
         prefix = request.query_params.get("prefix", "")
         prefix_length = len(prefix)
-        query = request.query_params.get("query", None)
+        query = request.query_params.get("query")
 
         if query and not query.startswith(prefix):
             raise BadQueryPrefixException()
 
-        return (prefix, prefix_length, query)
+        return prefix, prefix_length, query
 
     def get_queryset(self):
         prefix, prefix_length, query = self.get_request_parameters(self.request)
         if query and len(query) > prefix_length + 1:
-            qs = ActiveUser.objects.filter(username__istartswith=query[prefix_length:])
-        else:
-            qs = ActiveUser.objects.none()
-
-        return qs
+            return ActiveUser.objects.filter(username__istartswith=query[prefix_length:])
+        return ActiveUser.objects.none()
 
     def get(self, request, format=None):
         prefix, _, query = self.get_request_parameters(request)
 
-        qs = self.get_queryset()
-        usernames = [f"{prefix}{user.username}" for user in qs]
+        usernames = [f"{prefix}{user.username}" for user in self.get_queryset()]
 
         return Response({"query": query, "suggestions": usernames})

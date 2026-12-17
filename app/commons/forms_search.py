@@ -37,8 +37,7 @@ class SearchForm(forms.Form):
     def clean_query_text(self):
         if len(self.cleaned_data["query_text"].strip()) == 0:
             raise forms.ValidationError("Ce champ ne peut pas être vide.")
-        else:
-            return self.cleaned_data["query_text"]
+        return self.cleaned_data["query_text"]
 
     def clean_date_start(self):
         if not self.cleaned_data["date_start"]:

@@ -18,27 +18,22 @@ class ThreadManager(models.Manager):
         """
 
         # Empty title -> autopopulate!
-        if len(title) == 0:
-            usernames = [user.get_username()] + [x.get_username() for x in targets]
-            usernames.sort()
+        if not title:
+            usernames = sorted([user.get_username(), *(target.get_username() for target in targets)])
             title = f"Conversation entre {', '.join(usernames[:-1])} et {usernames[-1]}"
 
         # Create thread
         thread = Thread(title=title)
         thread.save()  # Needed to have a PK value
 
-        # Create user's message box
-        userMBox = MessageBox(user=user, thread=thread)
-        userMBox.save()
-
-        # Create MessageBoxes for targets
+        # Create the message boxes of the user and of the targets
+        user_box = MessageBox.objects.create(user=user, thread=thread)
         for target in targets:
-            targetMBox = MessageBox(user=target, thread=thread)
-            targetMBox.save()
+            MessageBox.objects.create(user=target, thread=thread)
 
         # Post message
         thread.post_message(user, text)
-        return userMBox
+        return user_box
 
 
 class Thread(models.Model):
@@ -64,16 +59,11 @@ class Thread(models.Model):
 
     @property
     def recipients(self):
-        boxes = MessageBox.objects.all().filter(thread=self)
-        users = []
-        for box in boxes:
-            users.append(box.user)
-        users.sort(key=lambda x: x.username)
-        return users
+        return sorted((box.user for box in MessageBox.objects.filter(thread=self)), key=lambda user: user.username)
 
     @property
     def number(self):
-        return Message.objects.all().filter(thread=self).count()
+        return Message.objects.filter(thread=self).count()
 
     def post_message(self, user, text):
         """
@@ -82,9 +72,6 @@ class Thread(models.Model):
         :param text: text of the new message
         :return: user's MessageBox instance
         """
-        """ Post a message in the current thread and update
-        the MessageBoxes according to their status.
-        Return user's MessageBox. """
         # Create message
         message = Message(author=user, thread=self, text=text)
         message.save()
@@ -95,9 +82,7 @@ class Thread(models.Model):
         # Update MessageBoxes
         message_boxes = MessageBox.objects.filter(thread=self)
         for message_box in message_boxes:
-            if message_box.status == MessageBox.STATUS_DELETED:
-                message_box.mark_normal()
-            elif message_box.status == MessageBox.STATUS_ARCHIVED:
+            if message_box.status in (MessageBox.STATUS_DELETED, MessageBox.STATUS_ARCHIVED):
                 message_box.mark_normal()
             message_box.save()
 
@@ -207,13 +192,8 @@ class MessageBox(models.Model):
         self.status = MessageBox.STATUS_DELETED
         self.save()
 
-        # Get MessageBoxes
+        # If every authors' MessageBox for this Thread is STATUS_DELETED, then remove everything related (removing the
+        # thread will normally do the job).
         message_boxes = MessageBox.objects.filter(thread=self.thread)
-
-        # If every authors' MessageBox for this Thread is
-        # STATUS_DELETED, then remove everything related...
-        for message_box in message_boxes:
-            if message_box.status != MessageBox.STATUS_DELETED:
-                return
-        # Removing the thread will normally do the job...
-        self.thread.delete()
+        if all(message_box.status == MessageBox.STATUS_DELETED for message_box in message_boxes):
+            self.thread.delete()

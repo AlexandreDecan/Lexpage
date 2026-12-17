@@ -23,15 +23,14 @@ class _SlicedPaginator:
         """Build a full list of pages."""
         if self.npages <= self.maxpages_items:
             return list(range(1, self.npages + 1))
-        else:
-            pages = list(range(self.curpage - self.max_prev_items, self.curpage + self.max_next_items + 1))
-            while pages and pages[0] < 1:
-                pages.append(pages[-1] + 1)
-                del pages[0]
-            while pages and pages[-1] > self.npages:
-                pages.insert(0, pages[0] - 1)
-                del pages[-1]
-            return pages
+        pages = list(range(self.curpage - self.max_prev_items, self.curpage + self.max_next_items + 1))
+        while pages and pages[0] < 1:
+            pages.append(pages[-1] + 1)
+            del pages[0]
+        while pages and pages[-1] > self.npages:
+            pages.insert(0, pages[0] - 1)
+            del pages[-1]
+        return pages
 
     def prev_pages(self):
         """Get the previous pages."""

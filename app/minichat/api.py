@@ -1,6 +1,6 @@
 import datetime
-import time
 from profile.api import UserSerializer
+from uuid import uuid4
 
 from commons.templatetags.smiley import smiley
 from django.core.cache import cache
@@ -47,8 +47,7 @@ class MessageSerializer(ModelSerializer):
         field_class, field_kwargs = super().build_standard_field(field_name, model_field)
         if field_name == "text":
             return MinichatTextField, field_kwargs
-        else:
-            return field_class, field_kwargs
+        return field_class, field_kwargs
 
 
 class PostedMessageSerializer(MessageSerializer):
@@ -75,8 +74,8 @@ class MinichatLatestMessagesView(ListAPIView):
         return Message.objects.order_by("-date")[:20]
 
     def list(self, request, *args, **kwargs):
-        cached_hash = cache.get_or_set("cache-minichat", lambda: str(hash(time.time())), 60)
-        if request.query_params.get("hash", None) == cached_hash:
+        cached_hash = cache.get_or_set("cache-minichat", lambda: uuid4().hex, 60)
+        if request.query_params.get("hash") == cached_hash:
             # Manually set the response with content to prevent a bug in Firefox
             response = Response("1", content_type="text/html", status=status.HTTP_304_NOT_MODIFIED)
         else:
@@ -114,24 +113,21 @@ class MinichatMessagePostView(CreateAPIView):
             data = serializer.data
             data["substituted"] = PostedMessageSerializer(substitute).data
             return Response(data, status=status.HTTP_200_OK, headers=headers)
-        else:
-            # Split long messages into several ones
-            with transaction.atomic():
-                messages = [
-                    Message.objects.create(user=self.request.user, text=part) for part in split_text(message.text)
-                ]
+        # Split long messages into several ones
+        with transaction.atomic():
+            messages = [Message.objects.create(user=self.request.user, text=part) for part in split_text(message.text)]
 
-            anchors = []
-            for part in messages:
-                for anchor in part.parse_anchors():
-                    if anchor not in anchors:
-                        anchors.append(anchor)
+        anchors = []
+        for part in messages:
+            for anchor in part.parse_anchors():
+                if anchor not in anchors:
+                    anchors.append(anchor)
 
-            data = serializer.data
-            data["messages"] = [PostedMessageSerializer(part).data for part in messages]
-            data["anchors"] = [anchor.get_username() for anchor in anchors]
-            headers = self.get_success_headers(serializer.data)
-            return Response(data, status=status.HTTP_201_CREATED, headers=headers)
+        data = serializer.data
+        data["messages"] = [PostedMessageSerializer(part).data for part in messages]
+        data["anchors"] = [anchor.get_username() for anchor in anchors]
+        headers = self.get_success_headers(serializer.data)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
 
     class Meta:
         fields = ("text",)

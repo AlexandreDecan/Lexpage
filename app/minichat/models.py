@@ -65,15 +65,15 @@ class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         :return: Unsaved modified message, or None
         """
         match = re.match(r"s/(.+)/(.*)", self.text)
-        if match:
-            try:
-                # Get latest message for this author
-                message = Message.objects.filter(user=self.user).latest()
-                message.old_text = message.text
+        if not match:
+            return None
 
-                # Replace text
-                message.text = message.text.replace(match.groups()[0], match.groups()[1], 1)
-                return message
-            except Message.DoesNotExist:
-                return None
-        return None
+        # Get latest message for this author
+        message = Message.objects.filter(user=self.user).order_by("date").last()
+        if message is None:
+            return None
+
+        # Replace text
+        message.old_text = message.text
+        message.text = message.text.replace(match.group(1), match.group(2), 1)
+        return message

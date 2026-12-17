@@ -36,58 +36,49 @@ def create_minichat_notification(user, message):
 
 
 @receiver(pre_delete, sender=Message)
-def remove_notifications_on_message_deletion(sender, **kwargs):
+def remove_notifications_on_message_deletion(sender, instance, **kwargs):
     """
     Before deletion, remove notifications.
     """
-
-    message = kwargs["instance"]
-    # Remove notifications if any
-    Notification.objects.filter(app="minichat", key=message.id).delete()
+    Notification.objects.filter(app="minichat", key=instance.pk).delete()
 
 
 @receiver(pre_save, sender=Message)
 @signal_ignore_fixture
-def change_notifications_on_message_edition(sender, **kwargs):
+def change_notifications_on_message_edition(sender, instance, **kwargs):
     """
     If message has changed, remove the old uneeded notifications and add the new ones.
     """
-    new_message = kwargs["instance"]
+    if instance.pk is None:
+        return
 
-    if new_message.id:
-        old_message = Message.objects.get(pk=new_message.id)
-        old_recipients = set(old_message.parse_anchors())
-        new_recipients = set(new_message.parse_anchors())
+    old_message = Message.objects.get(pk=instance.pk)
+    old_recipients = set(old_message.parse_anchors())
+    new_recipients = set(instance.parse_anchors())
 
-        # Delete notifications for recipients that were removed
-        for recipient in old_recipients.difference(new_recipients):
-            try:
-                Notification.objects.get(app="minichat", key=old_message.id, recipient=recipient).delete()
-            except Notification.DoesNotExist:
-                pass
+    # Delete notifications for recipients that were removed
+    Notification.objects.filter(
+        app="minichat", key=old_message.pk, recipient__in=old_recipients - new_recipients
+    ).delete()
 
-        # Recreate notifications for recipients that still have the notification
-        #   because notification text must be adapted.
-        for recipient in new_recipients.intersection(old_recipients):
-            try:
-                Notification.objects.get(app="minichat", key=old_message.id, recipient=recipient).delete()
-                create_minichat_notification(recipient, new_message)
-            except Notification.DoesNotExist:
-                pass
+    # Recreate notifications for recipients that still have the notification, because notification text must be
+    # adapted.
+    for recipient in new_recipients & old_recipients:
+        deleted, _ = Notification.objects.filter(app="minichat", key=old_message.pk, recipient=recipient).delete()
+        if deleted:
+            create_minichat_notification(recipient, instance)
 
-        # Create notifications for recipients that were added
-        for recipient in new_recipients.difference(old_recipients):
-            create_minichat_notification(recipient, new_message)
+    # Create notifications for recipients that were added
+    for recipient in new_recipients - old_recipients:
+        create_minichat_notification(recipient, instance)
 
 
 @receiver(post_save, sender=Message)
 @signal_ignore_fixture
-def send_notifications_on_message_creation(sender, created, **kwargs):
+def send_notifications_on_message_creation(sender, instance, created, **kwargs):
     """
     On saving a new message, send notifications to involved users.
     """
     if created:
-        message = kwargs["instance"]
-        anchors = message.parse_anchors()
-        for anchor in anchors:
-            create_minichat_notification(anchor, message)
+        for anchor in instance.parse_anchors():
+            create_minichat_notification(anchor, instance)

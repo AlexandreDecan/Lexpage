@@ -1,3 +1,5 @@
+from collections import Counter
+
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,7 +18,7 @@ class TagsListView(APIView):
     """
 
     def get_queryset(self):
-        query = self.request.query_params.get("query", None)
+        query = self.request.query_params.get("query")
 
         if not query:
             raise EmptyQueryException
@@ -24,26 +26,8 @@ class TagsListView(APIView):
         return BlogPost.published.filter(tags__icontains=query)
 
     def get(self, request):
-        query = request.query_params.get("query", None)
-        posts = self.get_queryset()
-        suggestions = []
-        count = {}
-
-        # Count the number of posts for each tag...
-        for post in posts:
-            for tag in [x for x in post.tags.split(" ") if query in x]:
-                count[tag] = count.setdefault(tag, 0) + 1
-
-        # ... and sort it
-        ordered_count = list(count.items())
-        ordered_count.sort(key=lambda x: x[1], reverse=True)
-        for tag, nb in ordered_count:
-            suggestion = {"value": tag, "data": nb}
-            suggestions.append(suggestion)
-
-        return Response(
-            {
-                "query": query,
-                "suggestions": suggestions,
-            }
-        )
+        query = request.query_params.get("query")
+        # Number of posts for each matching tag, most used tags first
+        count = Counter(tag for post in self.get_queryset() for tag in post.tags.split() if query in tag)
+        suggestions = [{"value": tag, "data": nb} for tag, nb in count.most_common()]
+        return Response({"query": query, "suggestions": suggestions})

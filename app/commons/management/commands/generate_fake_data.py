@@ -34,14 +34,95 @@ from minichat.models import Message as MinichatMessage
 from notifications.models import Notification
 from slogan.models import Slogan
 
-WORDS = (
-    "alors aussi avec beaucoup bientôt blague bonjour café chaque cinéma code comme demain déjà dernier "
-    "développeur écrire élève été film forum français génial heure idée image jouer journée lecture livre "
-    "maison message musique nouveau où partager photo pourquoi question réponse réseau sérieux site "
-    "soirée télé très trouver vidéo voyage week-end zéro œuvre naïf garçon noël théâtre événement "
-    "ordinateur clavier souris écran logiciel libre linux python django serveur base données migration"
-).split()
-FIRST_NAMES = "Alice Bruno Chloé Dimitri Élodie François Gaëlle Hugo Inès Jérôme Léa Mathieu Noémie Olivier Zoé".split()
+WORDS = [
+    "alors",
+    "aussi",
+    "avec",
+    "beaucoup",
+    "bientôt",
+    "blague",
+    "bonjour",
+    "café",
+    "chaque",
+    "cinéma",
+    "code",
+    "comme",
+    "demain",
+    "déjà",
+    "dernier",
+    "développeur",
+    "écrire",
+    "élève",
+    "été",
+    "film",
+    "forum",
+    "français",
+    "génial",
+    "heure",
+    "idée",
+    "image",
+    "jouer",
+    "journée",
+    "lecture",
+    "livre",
+    "maison",
+    "message",
+    "musique",
+    "nouveau",
+    "où",
+    "partager",
+    "photo",
+    "pourquoi",
+    "question",
+    "réponse",
+    "réseau",
+    "sérieux",
+    "site",
+    "soirée",
+    "télé",
+    "très",
+    "trouver",
+    "vidéo",
+    "voyage",
+    "week-end",
+    "zéro",
+    "œuvre",
+    "naïf",
+    "garçon",
+    "noël",
+    "théâtre",
+    "événement",
+    "ordinateur",
+    "clavier",
+    "souris",
+    "écran",
+    "logiciel",
+    "libre",
+    "linux",
+    "python",
+    "django",
+    "serveur",
+    "base",
+    "données",
+    "migration",
+]
+FIRST_NAMES = [
+    "Alice",
+    "Bruno",
+    "Chloé",
+    "Dimitri",
+    "Élodie",
+    "François",
+    "Gaëlle",
+    "Hugo",
+    "Inès",
+    "Jérôme",
+    "Léa",
+    "Mathieu",
+    "Noémie",
+    "Olivier",
+    "Zoé",
+]
 CITIES = ["Bruxelles", "Liège", "Namur", "Mons", "Paris", "Lyon", "Genève", "Québec", "Lausanne", "Lille"]
 
 
@@ -205,7 +286,7 @@ class Command(BaseCommand):
                     ],
                     weights=[90, 4, 3, 3],
                 )[0]
-                title = "{} {}".format(self.sentence()[:60].rstrip(".!? "), i)
+                title = f"{self.sentence()[:60].rstrip('.!? ')} {i}"
                 published = status == BlogPost.STATUS_PUBLISHED
                 posts.append(
                     BlogPost(
@@ -231,7 +312,7 @@ class Command(BaseCommand):
         threads = []
         with manual_dates((BoardThread, "date_created")):
             for i in range(thread_count):
-                title = "{} {}".format(self.sentence()[:60].rstrip(".!? "), i)
+                title = f"{self.sentence()[:60].rstrip('.!? ')} {i}"
                 threads.append(
                     BoardThread(
                         title=title[:80],

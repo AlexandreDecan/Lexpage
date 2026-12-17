@@ -102,8 +102,12 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
         Send an email to the user with the activation key. Also returns
         the context of this email (for further use).
         """
-        context = {"user": self.user, "activation_key": self.key, "expiration_days": settings.ACCOUNT_ACTIVATION_DAYS}
-        context.update(global_settings())
+        context = {
+            "user": self.user,
+            "activation_key": self.key,
+            "expiration_days": settings.ACCOUNT_ACTIVATION_DAYS,
+            **global_settings(),
+        }
 
         subject = render_to_string("profile/activation_email_subject.txt", context)
         subject = "".join(subject.splitlines())
@@ -438,8 +442,7 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
             current = today()
             born = self.birthdate
             return current.year - born.year - ((current.month, current.day) < (born.month, born.day))
-        else:
-            return None
+        return None
 
     def get_birthdate(self):
         """Return the occurrence of the birthday that is the closest to today
@@ -461,6 +464,6 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
     def get_theme(self):
         """Return the theme for the user or fallback to default theme if
         the theme is unset or has been removed."""
-        if self.theme and self.theme in dict(settings.THEMES["ALL"]).keys():
+        if self.theme and self.theme in dict(settings.THEMES["ALL"]):
             return self.theme
         return settings.THEMES["DEFAULT"]

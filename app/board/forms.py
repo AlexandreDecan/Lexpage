@@ -36,8 +36,7 @@ class MessageModerateForm(forms.ModelForm):
     def clean_moderated(self):
         if self.cleaned_data["moderated"] == "True":
             return True
-        else:
-            return False
+        return False
 
     class Meta:
         model = Message

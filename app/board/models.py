@@ -66,7 +66,7 @@ class Thread(models.Model):
             return
 
         try:
-            self.flag = Flag.objects.all().get(thread=self, user=user)
+            self.flag = Flag.objects.get(thread=self, user=user)
             if self.flag.message == self.last_message:
                 self.status = Thread.STATUS_READ
             else:
@@ -86,8 +86,7 @@ class Thread(models.Model):
 
         first = Message.objects.filter(thread=self).first().author
 
-        n = len(most_active) if n is None else n
-        return ([first] + [x for x in most_active if x != first])[:n]
+        return [first, *(author for author in most_active if author != first)][:n]
 
 
 class Message(models.Model):
@@ -117,7 +116,7 @@ class Message(models.Model):
         """
         Return the relative position in the thread, 0-indexed.
         """
-        return Message.objects.all().filter(thread=self.thread, date__lt=self.date).count()
+        return Message.objects.filter(thread=self.thread, date__lt=self.date).count()
 
     def is_time_to_delete(self):
         """
@@ -131,19 +130,13 @@ class Message(models.Model):
         """
         Return the previous message, or None.
         """
-        try:
-            return Message.objects.all().filter(thread=self.thread, date__lt=self.date).latest()
-        except Message.DoesNotExist:
-            return None
+        return Message.objects.filter(thread=self.thread, date__lt=self.date).order_by("date").last()
 
     def next_message(self):
         """
         Return the next message, or None.
         """
-        try:
-            return Message.objects.all().filter(thread=self.thread, date__gt=self.date)[0]
-        except IndexError:
-            return None
+        return Message.objects.filter(thread=self.thread, date__gt=self.date).order_by("date").first()
 
     def parse_anchors(self):
         """
@@ -160,12 +153,11 @@ class Message(models.Model):
             diff = difflib.unified_diff(
                 self.text.splitlines(), text.splitlines(), fromfile="ancien", tofile="nouveau", n=0, lineterm=""
             )
-            ntext = "\n".join([str(x) for x in diff])
+            ntext = "\n".join(diff)
         else:
             ntext = self.text
 
-        msg_hist = MessageHistory(message=self, edited_by=author, text=ntext)
-        msg_hist.save()
+        MessageHistory.objects.create(message=self, edited_by=author, text=ntext)
         self.text = text
         self.save()
 
@@ -204,8 +196,8 @@ class FlagManager(models.Manager):
         if force is True. Return the flag.
         """
         if not user.is_authenticated:
-            return
-        flag, created = self.get_or_create(user=user, thread=message.thread, defaults={"message": message})
+            return None
+        flag, _ = self.get_or_create(user=user, thread=message.thread, defaults={"message": message})
         # Only update if needed or wanted
         if force or (flag.message.date < message.date):
             flag.message = message
@@ -219,10 +211,10 @@ class FlagManager(models.Manager):
         """
         thread = message.thread
         try:
-            flag = self.all().get(user=user, thread=thread)
+            flag = self.get(user=user, thread=thread)
         except Flag.DoesNotExist:
             # No flag, do nothing
-            return None
+            return
 
         previous = message.previous_message()
         if previous:

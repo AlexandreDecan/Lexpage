@@ -10,7 +10,7 @@ class LatestsFeed(Feed):
     description = "Derniers messages dans les discussions"
 
     def items(self):
-        return Message.objects.all().order_by("-date")[:30]
+        return Message.objects.order_by("-date")[:30]
 
     def item_title(self, item):
         return item.thread.title

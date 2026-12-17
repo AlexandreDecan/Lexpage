@@ -9,40 +9,34 @@ from .models import Flag, Message
 
 @receiver(post_save, sender=Message)
 @signal_ignore_fixture
-def update_thread_on_message_creation(sender, created, **kwargs):
+def update_thread_on_message_creation(sender, instance, created, **kwargs):
     if created:
-        message = kwargs["instance"]
-        message.thread.last_message = message
-        message.thread.number += 1
-        message.thread.save()
+        instance.thread.last_message = instance
+        instance.thread.number += 1
+        instance.thread.save()
 
 
 @receiver(pre_delete, sender=Message)
-def update_thread_on_message_deletion(sender, **kwargs):
-    message = kwargs["instance"]
-
-    previous = message.previous_message()
+def update_thread_on_message_deletion(sender, instance, **kwargs):
+    previous = instance.previous_message()
+    flags = Flag.objects.filter(thread=instance.thread, message=instance)
     if previous is None:
-        Flag.objects.filter(thread=message.thread, message=message).delete()
+        flags.delete()
     else:
-        Flag.objects.filter(thread=message.thread, message=message).update(message=previous)
+        flags.update(message=previous)
 
-    thread = message.thread
-
-    if thread.last_message == message:
-        if previous is not None:
-            thread.last_message = previous
+    thread = instance.thread
+    if thread.last_message == instance and previous is not None:
+        thread.last_message = previous
 
     thread.number -= 1
     thread.save()
 
 
 @receiver(post_delete, sender=Message)
-def remove_empty_thread_on_message_deletion(sender, **kwargs):
-    message = kwargs["instance"]
-
-    if message.thread.number == 0:
-        message.thread.delete()
+def remove_empty_thread_on_message_deletion(sender, instance, **kwargs):
+    if instance.thread.number == 0:
+        instance.thread.delete()
 
 
 def mention_notification_key(message):
@@ -70,44 +64,41 @@ def create_mention_notification(user, message):
 
 @receiver(post_save, sender=Message)
 @signal_ignore_fixture
-def send_mention_notifications_on_message_creation(sender, created, **kwargs):
+def send_mention_notifications_on_message_creation(sender, instance, created, **kwargs):
     if created:
-        message = kwargs["instance"]
-        for user in message.parse_anchors():
-            create_mention_notification(user, message)
+        for user in instance.parse_anchors():
+            create_mention_notification(user, instance)
 
 
 @receiver(pre_save, sender=Message)
 @signal_ignore_fixture
-def update_mention_notifications_on_message_edition(sender, **kwargs):
+def update_mention_notifications_on_message_edition(sender, instance, **kwargs):
     """
     Notify the users that are newly mentioned, and remove the notification of the users that are no longer
     mentioned. The notification of users that are still mentioned is left untouched.
     """
-    message = kwargs["instance"]
-    if message.pk is None:
+    if instance.pk is None:
         return
 
     try:
-        old_message = Message.objects.get(pk=message.pk)
+        old_message = Message.objects.get(pk=instance.pk)
     except Message.DoesNotExist:
         return
 
-    if old_message.text == message.text:
+    if old_message.text == instance.text:
         return
 
     old_recipients = old_message.parse_anchors()
-    new_recipients = message.parse_anchors()
+    new_recipients = instance.parse_anchors()
 
     Notification.objects.filter(
-        app="board", key=mention_notification_key(message), recipient__in=old_recipients - new_recipients
+        app="board", key=mention_notification_key(instance), recipient__in=old_recipients - new_recipients
     ).delete()
 
     for user in new_recipients - old_recipients:
-        create_mention_notification(user, message)
+        create_mention_notification(user, instance)
 
 
 @receiver(pre_delete, sender=Message)
-def remove_mention_notifications_on_message_deletion(sender, **kwargs):
-    message = kwargs["instance"]
-    Notification.objects.filter(app="board", key=mention_notification_key(message)).delete()
+def remove_mention_notifications_on_message_deletion(sender, instance, **kwargs):
+    Notification.objects.filter(app="board", key=mention_notification_key(instance)).delete()

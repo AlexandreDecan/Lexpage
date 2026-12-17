@@ -247,11 +247,9 @@ class PostCreateView(LoginRequiredMixin, FormView):
     form_class = UserCreatePostForm
     success_url = reverse_lazy("blog_draft_list")
 
-    def get_form(self, form_class=None):
+    def get_form_class(self):
         # Use another form if the user has permission.
-        if self.request.user.has_perm("blog.can_approve"):
-            form_class = StaffCreatePostForm
-        return super().get_form(form_class)
+        return StaffCreatePostForm if self.request.user.has_perm("blog.can_approve") else UserCreatePostForm
 
     def get_initial(self):
         initial = {}
@@ -412,7 +410,7 @@ class TagListView(ListView):
         # context now has a key 'post_list' with the right queryset
 
         context["tag_list"] = BlogPost.published.get_tags_list(relative=True)
-        context["post_number"] = sum([x[1] for x in context["tag_list"]])
+        context["post_number"] = sum(number for _, number in context["tag_list"])
         context["searched_tags"] = self.searched_tags
         context["searched_tags_raw"] = "+".join(self.searched_tags)
 
@@ -423,19 +421,15 @@ class TagListView(ListView):
         return self.get(request, *args, **kwargs)
 
     def dispatch(self, request, *args, **kwargs):
-        if self.kwargs["taglist"]:
-            self.searched_tags = self.kwargs["taglist"].split("+")
-        else:
-            self.searched_tags = []
+        self.searched_tags = self.kwargs["taglist"].split("+") if self.kwargs["taglist"] else []
 
         # Form handling
         if request.method == "POST":
             form = SearchByTagsForm(request.POST)
             if form.is_valid():
                 new_searched_tags = form.cleaned_data["tags"].replace(" ", "+")
-                return redirect(reverse_lazy("blog_tags", kwargs={"taglist": new_searched_tags}))
-            else:
-                self.form = form
+                return redirect("blog_tags", taglist=new_searched_tags)
+            self.form = form
         else:
             # Prepopulate form with current tags
             self.form = SearchByTagsForm({"tags": " ".join(self.searched_tags)})

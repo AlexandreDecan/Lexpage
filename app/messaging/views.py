@@ -1,10 +1,9 @@
-import copy
 from profile.models import ActiveUser
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.views.generic import ListView, View
@@ -25,7 +24,7 @@ class ReplyView(LoginRequiredMixin, FormView):
     success_url = None
 
     def form_valid(self, form):
-        box = get_object_or_404(MessageBox.objects, thread=self.kwargs["thread"], user=self.request.user)
+        box = get_object_or_404(MessageBox, thread=self.kwargs["thread"], user=self.request.user)
         box.thread.post_message(self.request.user, form.cleaned_data["text"])
 
         thread = box.thread
@@ -46,11 +45,11 @@ class ReplyView(LoginRequiredMixin, FormView):
             )
 
         messages.success(self.request, "Message enregistré.")
-        return redirect(reverse_lazy("messaging_show", kwargs={"thread": self.kwargs["thread"]}) + "#last")
+        return redirect(reverse("messaging_show", kwargs={"thread": self.kwargs["thread"]}) + "#last")
 
     def form_invalid(self, form):
         messages.error(self.request, "\n".join(form["text"].errors))
-        return redirect(reverse_lazy("messaging_show", kwargs={"thread": self.kwargs["thread"]}))
+        return redirect("messaging_show", thread=self.kwargs["thread"])
 
 
 class MarkThreadView(LoginRequiredMixin, View):
@@ -61,16 +60,13 @@ class MarkThreadView(LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         thread = kwargs["thread"]
-        if "next" in self.request.GET:
-            next = self.request.GET["next"]
-        else:
-            next = None
+        next_page = request.GET.get("next")
         mark = kwargs["mark"]
 
-        if mark not in ["archived", "unarchived", "starred", "unstarred", "read", "unread", "deleted"]:
-            return redirect(reverse_lazy("messaging_show", kwargs={"thread": thread}))
+        if mark not in ("archived", "unarchived", "starred", "unstarred", "read", "unread", "deleted"):
+            return redirect("messaging_show", thread=thread)
 
-        box = get_object_or_404(MessageBox.objects, thread=kwargs["thread"], user=self.request.user)
+        box = get_object_or_404(MessageBox, thread=thread, user=request.user)
 
         if mark == "archived":
             messages.success(request, "La discussion a été déplacée vers les archives.")
@@ -93,14 +89,14 @@ class MarkThreadView(LoginRequiredMixin, View):
         elif mark == "deleted":
             messages.success(request, "La discussion a été supprimée.")
             box.mark_deleted()
-            if next == "thread":
-                next = None
+            if next_page == "thread":
+                next_page = None
 
-        if next == "archived":
-            return redirect(reverse_lazy("messaging_archived"))
-        if next == "thread":
-            return redirect(reverse_lazy("messaging_show", kwargs={"thread": kwargs["thread"]}))
-        return redirect(reverse_lazy("messaging_inbox"))
+        if next_page == "archived":
+            return redirect("messaging_archived")
+        if next_page == "thread":
+            return redirect("messaging_show", thread=thread)
+        return redirect("messaging_inbox")
 
 
 class NewThreadView(LoginRequiredMixin, FormView):
@@ -127,11 +123,8 @@ class NewThreadView(LoginRequiredMixin, FormView):
     def form_valid(self, form):
         data = form.cleaned_data
         # Remove user from recipients, if needed
-        for recipient in data["recipients"]:
-            if recipient.get_username() == self.request.user.get_username():
-                data["recipients"].remove(recipient)
-                break
-        new_box = Thread.objects.create_thread(self.request.user, data["title"], data["text"], data["recipients"])
+        targets = [recipient for recipient in data["recipients"] if recipient != self.request.user]
+        new_box = Thread.objects.create_thread(self.request.user, data["title"], data["text"], targets)
 
         thread = new_box.thread
         recipients = thread.recipients
@@ -152,7 +145,7 @@ class NewThreadView(LoginRequiredMixin, FormView):
             )
 
         messages.success(self.request, "La nouvelle conversation a été enregistrée.")
-        return redirect(reverse_lazy("messaging_show", kwargs={"thread": new_box.thread.pk}))
+        return redirect("messaging_show", thread=thread.pk)
 
 
 class MessageListView(LoginRequiredMixin, ListView):
@@ -173,7 +166,8 @@ class MessageListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["user_list"] = self.box.thread.recipients
-        context["date_read"] = copy.copy(self.box.date_read)
+        # Read before mark_read(), which replaces it
+        context["date_read"] = self.box.date_read
         context["box"] = self.box
         context["form"] = ReplyForm()
 
@@ -190,7 +184,7 @@ class ThreadListView(LoginRequiredMixin, ListView):
     context_object_name = "box_list"
 
     def get_queryset(self):
-        if "filter" in self.kwargs and self.kwargs["filter"] == "archived":
+        if self.kwargs.get("filter") == "archived":
             manager = MessageBox.archived
         else:
             manager = MessageBox.unarchived
@@ -200,7 +194,7 @@ class ThreadListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
 
         # Set '?next=' if needed
-        if "filter" in self.kwargs and self.kwargs["filter"] == "archived":
+        if self.kwargs.get("filter") == "archived":
             context["archived"] = True
             context["next"] = "?next=archived"
 

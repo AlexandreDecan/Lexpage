@@ -31,38 +31,29 @@ class Command(BaseCommand):
         notifications = Notification.objects.filter(recipient=user)
 
         # Render the mail template
-        context = {"user": user, "notifications": notifications}
-        context.update(global_settings())
+        context = {"user": user, "notifications": notifications, **global_settings()}
 
         subject = "".join(render_to_string("notifications/mail_subject.txt", context).splitlines())
         text = render_to_string("notifications/mail_content.txt", context)
 
         # Send it!
-        # print 'user: %s\nsubject: %s\ntext: %s' % (user.username, subject, text)
         if user.email:
             user.email_user(subject, text, settings.DEFAULT_FROM_EMAIL)
-            print(f"Mail sent to {user.username} ({user.email})")
+            self.stdout.write(f"Mail sent to {user.username} ({user.email})")
 
     def handle(self, *args, **options):
         # Check if current hour is in task_hours. If not, stop.
         if local_now().hour not in Command.task_hours:
             return
 
-        print("Task: notifications by mail.")
+        self.stdout.write("Task: notifications by mail.")
 
         min_date = now() - Command.min_delay
         max_date = now() - Command.max_delay
 
         # Retrieve the list of pending notifications
         notifications = Notification.objects.filter(date__gte=max_date, date__lt=min_date)
-        users = set()
 
-        # Get a list of users to warn.
-        for notification in notifications:
-            users.add(notification.recipient)
-
-        # Send a mail to each user.
-        for user in users:
+        # Send a mail to each user to warn.
+        for user in {notification.recipient for notification in notifications}:
             self.send_mail_notification(user)
-
-        return

@@ -1,5 +1,6 @@
 import math
 import re
+from collections import Counter
 
 from django.contrib.auth.models import User
 from django.db import models
@@ -94,27 +95,15 @@ class PostManager(models.Manager):
         :return: A list of (tag_name, number_of_posts)
         """
 
-        if by_number:
+        count = Counter(tag for post in self.all() for tag in post.tags_list())
 
-            def sort_func(item):
-                return -item[1]
-        else:
-
-            def sort_func(item):
-                return item[0]
-
-        posts = self.all()
-        count = {}
-
-        for post in posts:
-            for tag in post.tags_list():
-                count[tag] = count.setdefault(tag, 0) + 1
-
-        if relative:
+        if relative and count:
             max_value = max(count.values())
             count = {k: math.log10(100 * v / max_value) for k, v in count.items()}
 
-        return sorted(count.items(), key=sort_func)
+        if by_number:
+            return sorted(count.items(), key=lambda item: -item[1])
+        return sorted(count.items())
 
 
 class BlogPost(models.Model):
@@ -185,7 +174,7 @@ class BlogPost(models.Model):
         permissions = (("can_approve", "Peut valider"),)
 
     def __str__(self):
-        return str(self.title)
+        return self.title
 
     def save(self, *args, **kwargs):
         """
@@ -203,37 +192,24 @@ class BlogPost(models.Model):
         Return the first link in the abstract.
         """
         matches = re.search(RE_BARE_URL, self.abstract)
-        if matches:
-            return matches.group(0)
-        else:
-            return None
+        return matches.group(0) if matches else None
 
     def get_icon(self):
         """
         Return the first icon that can be associated to this post based on the tag list..
         """
 
-        tags = self.tags_list()
-        for tag in tags:
-            if tag in POST_ICONS:
-                return POST_ICONS[tag]
-        return "fa-solid fa-question"
+        return next((POST_ICONS[tag] for tag in self.tags_list() if tag in POST_ICONS), "fa-solid fa-question")
 
     def get_next(self):
         """Return the next published post."""
 
-        try:
-            return BlogPost.published.filter(date_published__gt=self.date_published).order_by("date_published")[0]
-        except IndexError:
-            pass
+        return BlogPost.published.filter(date_published__gt=self.date_published).order_by("date_published").first()
 
     def get_previous(self):
         """Return the previous published post."""
 
-        try:
-            return BlogPost.published.filter(date_published__lt=self.date_published).order_by("-date_published")[0]
-        except IndexError:
-            pass
+        return BlogPost.published.filter(date_published__lt=self.date_published).order_by("-date_published").first()
 
     def can_be_viewed_by(self, user):
         """
@@ -248,8 +224,7 @@ class BlogPost(models.Model):
                 (self.status == BlogPost.STATUS_DRAFT)
                 or (self.is_quickshare() and self.status == BlogPost.STATUS_PUBLISHED)
             )
-        else:
-            return (is_owner and self.status == BlogPost.STATUS_DRAFT) or (self.status > BlogPost.STATUS_DRAFT)
+        return (is_owner and self.status == BlogPost.STATUS_DRAFT) or (self.status > BlogPost.STATUS_DRAFT)
 
     def change_status(self, user, new_status):
         """
@@ -281,7 +256,7 @@ class BlogPost(models.Model):
         :return: list of tags
         """
 
-        return [str(x) for x in self.tags.split(" ") if len(x) > 0]
+        return self.tags.split()
 
     def is_quickshare(self):
         return "quickshare" in self.tags_list()

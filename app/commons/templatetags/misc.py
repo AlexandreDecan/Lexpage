@@ -20,16 +20,15 @@ def shorttimesince(date, other_date=None):
 
     if delta < 60:
         return "<1m"
-    elif delta < 60 * 60:
+    if delta < 60 * 60:
         return f"{int(delta // 60):d}m"
-    elif delta < 60 * 60 * 24:
+    if delta < 60 * 60 * 24:
         return f"{int(delta // 60 // 60):d}h"
-    elif delta < 60 * 60 * 24 * 30:
+    if delta < 60 * 60 * 24 * 30:
         return f"{int(delta // 60 // 60 // 24):d}j"
-    elif delta < 60 * 60 * 24 * 365:
+    if delta < 60 * 60 * 24 * 365:
         return _date(date, "j b")
-    else:
-        return _date(date, "b Y")
+    return _date(date, "b Y")
 
 
 @register.filter(name="scaled")

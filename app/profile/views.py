@@ -47,8 +47,7 @@ class ProfileChangeView(LoginRequiredMixin, FormView):
             file_local_path = os.path.join(settings.STATIC_ROOT, file_relative_path)
 
             with open(file_local_path, "wb") as new_file:
-                for chunk in image_file.chunks():
-                    new_file.write(chunk)
+                new_file.writelines(image_file.chunks())
             profile.avatar = (
                 f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}"
                 f"{os.path.join(settings.STATIC_URL, file_relative_path)}"
@@ -142,5 +141,4 @@ class ActivationView(FormView):
                 key="new",
             )
             return redirect("registration_activation_complete")
-        else:
-            return redirect("registration_activation_failed")
+        return redirect("registration_activation_failed")

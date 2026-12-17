@@ -5,9 +5,6 @@ from ..models import Slogan
 register = template.Library()
 
 
+@register.simple_tag
 def random_slogan():
-    slogan = Slogan.visible.get_random()
-    return slogan
-
-
-register.simple_tag(random_slogan)
+    return Slogan.visible.get_random()

@@ -13,9 +13,11 @@ class CaseInsensitiveModelBackend(ModelBackend):
             username = kwargs.get(User.USERNAME_FIELD)
         try:
             user = User.objects.get(username__iexact=username)
-            if user.check_password(password) and self.user_can_authenticate(user):
-                return user
-            else:
-                return None
         except User.DoesNotExist:
+            # Run the password hasher once, as ModelBackend does, to reduce the timing difference between an
+            # existing and a nonexistent user.
+            User().set_password(password)
             return None
+        if user.check_password(password) and self.user_can_authenticate(user):
+            return user
+        return None

@@ -3,10 +3,7 @@ from django.db import models
 
 class SloganManager(models.Manager):
     def get_random(self):
-        try:
-            return self.get_queryset().order_by("?")[0]
-        except IndexError:
-            return {"slogan": "aucun", "author": "aucun"}
+        return self.get_queryset().order_by("?").first() or {"slogan": "aucun", "author": "aucun"}
 
     def get_queryset(self):
         return super().get_queryset().filter(is_visible=True)
