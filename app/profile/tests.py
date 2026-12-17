@@ -1,8 +1,8 @@
 import datetime
 from io import StringIO
-from unittest.mock import patch
 from profile.forms import ChangeProfileForm
 from profile.models import ActivationKey, Profile, User
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
