@@ -8,7 +8,7 @@ class PostAdmin(admin.ModelAdmin):  # pragma: no cover
     list_display = ("title", "tags", "author", "date_created", "date_published", "status")
     readonly_fields = ("status",)
 
-    search_field = ("author__username", "title", "tags")
+    search_fields = ("author__username", "title", "tags")
     date_hierarchy = "date_published"
 
     list_editable = ("tags",)
@@ -17,20 +17,17 @@ class PostAdmin(admin.ModelAdmin):  # pragma: no cover
     actions = ["approve", "publish", "hide"]
     prepopulated_fields = {"slug": ("title",)}
 
+    @admin.action(description="Valider les billets")
     def approve(self, request, queryset):
         self._change_status(request, queryset, BlogPost.STATUS_APPROVED)
 
-    approve.short_description = "Valider les billets"
-
+    @admin.action(description="Publier les billets")
     def publish(self, request, queryset):
         self._change_status(request, queryset, BlogPost.STATUS_PUBLISHED)
 
-    publish.short_description = "Publier les billets"
-
+    @admin.action(description="Masquer les billets")
     def hide(self, request, queryset):
         self._change_status(request, queryset, BlogPost.STATUS_HIDDEN)
-
-    hide.short_description = "Masquer les billets"
 
     def _change_status(self, request, queryset, status):
         for post in queryset:

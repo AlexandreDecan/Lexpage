@@ -21,15 +21,13 @@ class SloganAdmin(admin.ModelAdmin):  # pragma: no cover
         TextField: {"widget": TextInput},
     }
 
+    @admin.action(description="Rendre visible")
     def make_visible(self, request, queryset):
         self._set_visibility(request, queryset, True)
 
-    make_visible.short_description = "Rendre visible"
-
+    @admin.action(description="Rendre invisible")
     def make_invisible(self, request, queryset):
         self._set_visibility(request, queryset, False)
-
-    make_invisible.short_description = "Rendre invisible"
 
     def _set_visibility(self, request, queryset, visible):
         queryset.update(is_visible=visible)

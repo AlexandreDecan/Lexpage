@@ -29,10 +29,7 @@ class ProfileAdminForm(forms.ModelForm):
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
     form = ProfileAdminForm
     list_display = ("user", "gender", "country", "birthdate", "last_visit", "theme")
-    search_fields = (
-        "user",
-        "country",
-    )
+    search_fields = ("user__username", "country")
     date_hierarchy = "last_visit"
     list_editable = ("theme",)
     list_filter = ("theme",)
@@ -58,6 +55,7 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
     raw_id_fields = ["user"]
     search_fields = ("user__username", "user__email")
 
+    @admin.action(description="Activer les comptes")
     def activate_users(self, request, queryset):
         """
         Activates the selected users, if they are not already
@@ -66,8 +64,7 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
         for profile in queryset:
             ActivationKey.objects.activate_user(profile.key)
 
-    activate_users.short_description = "Activer les comptes"
-
+    @admin.action(description="Nettoyer les clés expirées")
     def clean(self, request, queryset):
         """
         Clean the selected keys if they are expired.
@@ -77,8 +74,7 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
                 key.user.delete()
                 key.delete()
 
-    clean.short_description = "Nettoyer les clés expirées"
-
+    @admin.action(description="Annuler l'inscription")
     def revoke(self, request, queryset):
         """
         Delete the selected keys and users.
@@ -87,8 +83,7 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
             key.user.delete()
             key.delete()
 
-    revoke.short_description = "Annuler l'inscription"
-
+    @admin.action(description="Renvoyer l'e-mail d'activation")
     def resend_activation_email(self, request, queryset):
         """
         Re-sends activation emails for the selected users.
@@ -101,8 +96,6 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
         for profile in queryset:
             if not profile.has_expired():
                 profile.send_activation_email()
-
-    resend_activation_email.short_description = "Renvoyer l'e-mail d'activation"
 
 
 admin.site.register(Profile, ProfileAdmin)

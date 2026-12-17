@@ -6,13 +6,13 @@ from .models import Flag, Message, MessageHistory, Thread
 class MessageAdmin(admin.ModelAdmin):  # pragma: no cover
     model = Message
     date_hierarchy = "date"
-    search_field = ("text",)
+    search_fields = ("text",)
 
 
 class ThreadAdmin(admin.ModelAdmin):  # pragma: no cover
     model = Thread
     date_hierarchy = "date_created"
-    search_field = ("title",)
+    search_fields = ("title",)
 
 
 class FlagAdmin(admin.ModelAdmin):  # pragma: no cover
