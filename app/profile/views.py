@@ -49,10 +49,9 @@ class ProfileChangeView(FormView):
             file_relative_path = os.path.join("images", "avatars", self.request.user.get_username() + ".upload")
             file_local_path = os.path.join(settings.STATIC_ROOT, file_relative_path)
 
-            new_file = open(file_local_path, "wb")
-            for chunk in image_file.chunks():
-                new_file.write(chunk)
-            new_file.close()
+            with open(file_local_path, "wb") as new_file:
+                for chunk in image_file.chunks():
+                    new_file.write(chunk)
             profile.avatar = (
                 f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}"
                 f"{os.path.join(settings.STATIC_URL, file_relative_path)}"
