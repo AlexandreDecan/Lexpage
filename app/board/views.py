@@ -58,9 +58,8 @@ class ThreadView(ListView):
         context["thread"] = self.thread
 
         # Do we need to display the last message of the previous page?
-        if context["page_obj"].has_previous:
-            previous_message = context["message_list"][0].previous_message()
-            context["previous"] = previous_message
+        if context["page_obj"].has_previous():
+            context["previous"] = context["message_list"][0].previous_message()
 
         # Update flag if needed
         last_index = len(context["message_list"]) - 1

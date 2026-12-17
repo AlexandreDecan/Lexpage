@@ -29,6 +29,16 @@ class ThreadViewsTests(TestCase):
             response = self.client.get(reverse(url))
             self.assertEqual(response.status_code, 200, url)
 
+    def test_threadshow_previous_message(self):
+        # The last message of the previous page is only displayed from the second page
+        thread = self.threads[0]
+        response = self.client.get(reverse("board_thread_show", kwargs={"thread": thread.pk, "page": 1}))
+        self.assertNotIn("previous", response.context)
+
+        response = self.client.get(reverse("board_thread_show", kwargs={"thread": thread.pk, "page": 2}))
+        first_message = response.context["message_list"][0]
+        self.assertEqual(response.context["previous"], first_message.previous_message())
+
     def test_threadcreate(self):
         response = self.client.get(reverse("board_create"))
         self.assertEqual(response.status_code, 200)
