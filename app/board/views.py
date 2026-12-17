@@ -51,7 +51,7 @@ class ThreadView(ListView):
         return Message.objects.all().filter(thread=self.thread)
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         # Context also contains is_paginated, paginator, page_obj
 
         self.thread.annotate_flag(self.request.user)
@@ -114,10 +114,10 @@ class ThreadReplyView(FormView):
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
         self.thread = get_object_or_404(Thread.objects, pk=self.kwargs["thread"])
-        return FormView.dispatch(self, request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        context = FormView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["thread"] = self.thread
         return context
 
@@ -127,7 +127,7 @@ class ThreadReplyView(FormView):
         message.save()
         report_mentions(self.request, message.parse_anchors())
 
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
     def get_success_url(self):
         return (
@@ -199,7 +199,7 @@ class ThreadCreateView(FormView):
 
         self.thread = thread  # For success url
 
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
     def get_success_url(self):
         return reverse_lazy("board_thread_show_last", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
@@ -219,7 +219,7 @@ class ThreadCreateForPostView(FormView):
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
         self.blogpost = get_object_or_404(BlogPost.published, pk=self.kwargs["post"])
-        return FormView.dispatch(self, request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_initial(self):
         title = f"Billet - {self.blogpost.title}"
@@ -233,7 +233,7 @@ class ThreadCreateForPostView(FormView):
         }
 
     def get_context_data(self, **kwargs):
-        context = FormView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["post"] = self.blogpost
         return context
 
@@ -255,7 +255,7 @@ class ThreadCreateForPostView(FormView):
         # We'll need this in get_succes_url()
         self.thread = thread
 
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
     def get_success_url(self):
         return reverse_lazy("board_thread_show_last", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
@@ -303,14 +303,14 @@ class MessageEditView(FormView):
         )
         if not can_we:
             raise Http404
-        return FormView.dispatch(self, request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_form(self, form_class=None):
         if self.request.user.has_perm("board.can_moderate"):
             form_class = MessageModerateForm
         else:
             form_class = MessageForm
-        return FormView.get_form(self, form_class)
+        return super().get_form(form_class)
 
     def get_initial(self):
         return {"text": self.message.text, "moderated": self.message.moderated}
@@ -339,10 +339,10 @@ class MessageEditView(FormView):
                 self.message.moderated = False
             self.message.save()
         messages.success(self.request, "Le message a été modifié.")
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
-        context = FormView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["message"] = self.message
 
         # Message history
@@ -420,7 +420,7 @@ class BoardLatestsView(ListView):
     paginate_orphans = THREADS_PER_PAGE // 5
 
     def paginate_queryset(self, queryset, page_size):
-        (paginator, page, object_list, is_paginated) = ListView.paginate_queryset(self, queryset, page_size)
+        (paginator, page, object_list, is_paginated) = super().paginate_queryset(queryset, page_size)
         for thread in object_list:
             thread.annotate_flag(self.request.user)
         return paginator, page, object_list, is_paginated
@@ -439,7 +439,7 @@ class BoardArchivesView(ListView):
     paginate_orphans = THREADS_PER_PAGE // 5
 
     def paginate_queryset(self, queryset, page_size):
-        (paginator, page, object_list, is_paginated) = ListView.paginate_queryset(self, queryset, page_size)
+        (paginator, page, object_list, is_paginated) = super().paginate_queryset(queryset, page_size)
         for thread in object_list:
             thread.annotate_flag(self.request.user)
         return paginator, page, object_list, is_paginated
@@ -477,7 +477,7 @@ class FollowedView(ListView):
             self.filter_unread = kwargs["filter_unread"]
         else:
             self.filter_unread = False
-        return ListView.dispatch(self, *args, **kwargs)
+        return super().dispatch(*args, **kwargs)
 
     def get_queryset(self):
         queryset = Flag.objects.all().filter(user=self.request.user)
@@ -486,12 +486,12 @@ class FollowedView(ListView):
         return queryset.order_by("thread__date_created")
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["filter_unread"] = self.filter_unread
         return context
 
     def paginate_queryset(self, queryset, page_size):
-        (paginator, page, object_list, is_paginated) = ListView.paginate_queryset(self, queryset, page_size)
+        (paginator, page, object_list, is_paginated) = super().paginate_queryset(queryset, page_size)
         object_list = [x.thread for x in object_list]
         for thread in object_list:
             thread.annotate_flag(self.request.user)

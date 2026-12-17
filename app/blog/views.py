@@ -101,8 +101,8 @@ class PostListView(MonthArchiveView):
     context_object_name = "post_list"
 
     def get_context_data(self, **kwargs):
-        context = MonthArchiveView.get_context_data(self, **kwargs)
-        context["date_list"] = PostListView.queryset.dates("date_published", "month")
+        context = super().get_context_data(**kwargs)
+        context["date_list"] = self.queryset.dates("date_published", "month")
         context["date_current"] = datetime.date(int(self.get_year()), int(self.get_month()), 1)
         return context
 
@@ -115,7 +115,7 @@ class PostShowView(TemplateView):
     template_name = "blog/show.html"
 
     def get_context_data(self, **kwargs):
-        context = TemplateView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["post"] = get_object_or_404(BlogPost.published, pk=kwargs["pk"])
         return context
 
@@ -154,7 +154,7 @@ class DraftPostListView(ListView):
         return BlogPost.drafts.filter(author=self.request.user)
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["pending_list"] = BlogPost.submitted.filter(author=self.request.user) | BlogPost.approved.filter(
             author=self.request.user
         )
@@ -235,7 +235,7 @@ class QuickShareCreateView(FormView):
             post.change_status(self.request.user, BlogPost.STATUS_PUBLISHED)
             messages.success(self.request, "Le lien que vous avez partagé est maintenant publié.")
 
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
 
 class PostCreateView(FormView):
@@ -254,7 +254,7 @@ class PostCreateView(FormView):
         # Use another form if the user has permission.
         if self.request.user.has_perm("blog.can_approve"):
             form_class = StaffCreatePostForm
-        return FormView.get_form(self, form_class)
+        return super().get_form(form_class)
 
     def get_initial(self):
         initial = {}
@@ -277,7 +277,7 @@ class PostCreateView(FormView):
         )
         _handle_status(self.request, post, data["action"])
         post.save()
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
 
 class PostEditView(FormView):
@@ -313,7 +313,7 @@ class PostEditView(FormView):
         }
 
     def get_context_data(self, *args, **kwargs):
-        context = FormView.get_context_data(self, *args, **kwargs)
+        context = super().get_context_data(*args, **kwargs)
         context["post"] = BlogPost.objects.get(pk=self.kwargs["pk"])
         return context
 
@@ -350,7 +350,7 @@ class PostEditView(FormView):
         post.priority = data["priority"]
         _handle_status(self.request, post, data["action"])
 
-        return FormView.form_valid(self, form)
+        return super().form_valid(form)
 
 
 class DraftPostEditView(PostEditView):
@@ -375,7 +375,7 @@ class PendingPostListView(TemplateView):
     dispatch = method_decorator(login_required)(TemplateView.dispatch)
 
     def get_context_data(self, **kwargs):
-        context = TemplateView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["post_submitted"] = BlogPost.submitted.all()
         context["post_approved"] = BlogPost.approved.all()
         return context
@@ -415,7 +415,7 @@ class TagListView(ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         # context now has a key 'post_list' with the right queryset
 
         context["tag_list"] = BlogPost.published.get_tags_list(relative=True)
@@ -446,4 +446,4 @@ class TagListView(ListView):
         else:
             # Prepopulate form with current tags
             self.form = SearchByTagsForm({"tags": " ".join(self.searched_tags)})
-        return ListView.dispatch(self, request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)

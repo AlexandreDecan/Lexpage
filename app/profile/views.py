@@ -109,7 +109,7 @@ class RegistrationView(FormView):
         # Remove expired activation keys
         ActivationKey.objects.delete_expired()
 
-        return FormView.dispatch(self, *args, **kwargs)
+        return super().dispatch(*args, **kwargs)
 
     def form_valid(self, form):
         # Create new user

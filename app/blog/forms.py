@@ -29,7 +29,7 @@ def clean_tags(tagstr):
 
 class SearchByTagsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
-        forms.ModelForm.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["tags"].widget.attrs.update({"class": "tags_complete"})
 
     def clean_tags(self):
@@ -97,7 +97,7 @@ class UserCreatePostForm(forms.ModelForm):
     action = forms.ChoiceField(choices=ACTION_CHOICES[1:3], label="Action", initial=ACTION_DRAFT, required=True)
 
     def __init__(self, *args, **kwargs):
-        forms.ModelForm.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["tags"].widget.attrs.update({"class": "tags_complete"})
         self.fields["abstract"].widget.attrs.update({"rows": 2})
         self.fields["abstract"].widget.attrs.update({"class": "markup-input markup-input-markdown"})

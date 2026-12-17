@@ -121,17 +121,17 @@ class NewThreadView(FormView):
             self.initial_target = kwargs["username"]
         else:
             self.initial_target = None
-        return FormView.dispatch(self, *args, **kwargs)
+        return super().dispatch(*args, **kwargs)
 
     def get_initial(self):
-        initial = FormView.get_initial(self)
+        initial = super().get_initial()
         if self.initial_target:
             user = get_object_or_404(ActiveUser, username=self.initial_target)
             initial["recipients"] = user
         return initial
 
     def get_form_kwargs(self):
-        kwargs = FormView.get_form_kwargs(self)
+        kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         return kwargs
 
@@ -178,7 +178,7 @@ class MessageListView(ListView):
         return Message.objects.filter(thread=self.box.thread)
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
         context["user_list"] = self.box.thread.recipients
         context["date_read"] = copy.copy(self.box.date_read)
         context["box"] = self.box
@@ -190,7 +190,7 @@ class MessageListView(ListView):
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
         self.box = get_object_or_404(MessageBox.objects, thread=self.kwargs["thread"], user=self.request.user)
-        return ListView.dispatch(self, request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
 
 class ThreadListView(ListView):
@@ -211,7 +211,7 @@ class ThreadListView(ListView):
         return manager.all().filter(user=self.request.user).order_by("-thread__last_message__date")
 
     def get_context_data(self, **kwargs):
-        context = ListView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
 
         # Set '?next=' if needed
         if "filter" in self.kwargs and self.kwargs["filter"] == "archived":
