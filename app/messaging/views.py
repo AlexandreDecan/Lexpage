@@ -4,9 +4,9 @@ from profile.models import ActiveUser
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
-from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
 from django.utils.functional import cached_property
+from django.utils.html import format_html
 from django.views.generic import ListView, View
 from django.views.generic.edit import FormView
 from notifications.models import Notification
@@ -35,8 +35,11 @@ class ReplyView(LoginRequiredMixin, FormView):
             Notification.objects.get_or_create(
                 recipient=recipient,
                 title="Nouveau message",
-                description=f"{self.request.user.get_username()} a posté un nouveau message dans la conversation "
-                f"<em>{force_escape(thread.title)}</em>.",
+                description=format_html(
+                    "{} a posté un nouveau message dans la conversation <em>{}</em>.",
+                    self.request.user.get_username(),
+                    thread.title,
+                ),
                 action=reverse("messaging_show", kwargs={"thread": thread.pk}) + "#unread",
                 app="messaging",
                 key=f"thread-{thread.pk}",
@@ -139,8 +142,11 @@ class NewThreadView(LoginRequiredMixin, FormView):
             Notification.objects.get_or_create(
                 recipient=recipient,
                 title="Nouvelle conversation",
-                description=f"{self.request.user.get_username()} a entamé une nouvelle conversation avec vous : "
-                f"<em>{force_escape(thread.title)}</em>.",
+                description=format_html(
+                    "{} a entamé une nouvelle conversation avec vous : <em>{}</em>.",
+                    self.request.user.get_username(),
+                    thread.title,
+                ),
                 action=reverse("messaging_show", kwargs={"thread": thread.pk}),
                 app="messaging",
                 key=f"thread-{thread.pk}",

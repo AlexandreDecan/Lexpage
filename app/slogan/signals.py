@@ -1,8 +1,8 @@
 from django.contrib.auth.models import User
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
-from django.template.defaultfilters import force_escape
 from django.urls import reverse
+from django.utils.html import format_html
 from helpers.decorators import signal_ignore_fixture
 from notifications.models import Notification
 
@@ -19,8 +19,11 @@ def new_slogan_notification(sender, created, **kwargs):
             Notification.objects.get_or_create(
                 recipient=recipient,
                 title="Nouveau slogan",
-                description=f"Le slogan <em>{force_escape(slogan.slogan)}</em> a été proposé par {slogan.author} "
-                "et doit être validé pour être visible.",
+                description=format_html(
+                    "Le slogan <em>{}</em> a été proposé par {} et doit être validé pour être visible.",
+                    slogan.slogan,
+                    slogan.author,
+                ),
                 action=reverse("admin:slogan_slogan_changelist"),
                 app="slogan",
                 key=slogan.pk,

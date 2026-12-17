@@ -1,6 +1,6 @@
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
-from django.template.defaultfilters import force_escape
+from django.utils.html import format_html
 from helpers.decorators import signal_ignore_fixture
 from notifications.models import Notification
 
@@ -53,12 +53,10 @@ def create_mention_notification(user, message):
     """
     Warn given user that he was mentioned (with @username) in given message.
     """
-    description = (
-        f"{message.author.get_username()} vous a mentionné dans la discussion "
-        f"<em>{force_escape(message.thread.title)}</em>."
-    )
+    author = message.author.get_username()
+    description = format_html("{} vous a mentionné dans la discussion <em>{}</em>.", author, message.thread.title)
     if len(description) > Notification._meta.get_field("description").max_length:
-        description = f"{message.author.get_username()} vous a mentionné dans une discussion."
+        description = format_html("{} vous a mentionné dans une discussion.", author)
 
     Notification.objects.get_or_create(
         recipient=user,

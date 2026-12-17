@@ -1,7 +1,7 @@
 from django.core.cache import cache
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
-from django.template.defaultfilters import force_escape
+from django.utils.html import format_html
 from helpers.decorators import signal_ignore_fixture
 from notifications.models import Notification
 
@@ -28,7 +28,7 @@ def create_minichat_notification(user, message):
     Notification.objects.get_or_create(
         recipient=user,
         title="Minichat",
-        description=f"{message.user} vous a adressé un message : <br/><em>{force_escape(text)}</em>",
+        description=format_html("{} vous a adressé un message : <br/><em>{}</em>", message.user, text),
         action=message.get_absolute_url(),
         app="minichat",
         key=message.pk,

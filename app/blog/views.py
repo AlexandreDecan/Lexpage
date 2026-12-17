@@ -6,8 +6,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
+from django.utils.html import format_html
 from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
 from django.views.generic.dates import MonthArchiveView
@@ -36,8 +36,8 @@ def notify_pending_new(user, post):
         Notification.objects.get_or_create(
             recipient=recipient,
             title="Un billet est en attente de validation",
-            description=(
-                f"Le billet <em>{force_escape(post.title)}</em> proposé par {post.author} est en attente de validation."
+            description=format_html(
+                "Le billet <em>{}</em> proposé par {} est en attente de validation.", post.title, post.author
             ),
             action=reverse("blog_pending_edit", kwargs={"pk": post.pk}),
             app="blog",
@@ -61,8 +61,11 @@ def notify_pending_approve(user, post):
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été accepté",
-            description=f"Le billet <em>{force_escape(post.title)}</em> que vous avez proposé a été accepté par "
-            f"{user.get_username()} et sera prochainement publié.",
+            description=format_html(
+                "Le billet <em>{}</em> que vous avez proposé a été accepté par {} et sera prochainement publié.",
+                post.title,
+                user.get_username(),
+            ),
             app="blog",
             key=f"validate-{post.pk}",
         )
@@ -77,8 +80,9 @@ def notify_pending_delete(user, post):
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été refusé",
-            description=f"Le billet <em>{force_escape(post.title)}</em> que vous avez proposé a été refusé par "
-            f"{user.get_username()}.",
+            description=format_html(
+                "Le billet <em>{}</em> que vous avez proposé a été refusé par {}.", post.title, user.get_username()
+            ),
             app="blog",
             key=f"validate-{post.pk}",
         )

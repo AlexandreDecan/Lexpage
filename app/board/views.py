@@ -4,9 +4,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
 from django.utils.functional import cached_property
+from django.utils.html import format_html
 from django.views.generic import ListView
 from django.views.generic.base import RedirectView
 from django.views.generic.edit import FormView
@@ -320,8 +320,11 @@ class MessageEditView(UserPassesTestMixin, FormView):
                 Notification.objects.get_or_create(
                     recipient=self.message.author,
                     title="Message modéré",
-                    description=f"L'un de vos messages a été modéré par {self.request.user.get_username()} dans "
-                    f"la discussion <em>{force_escape(self.message.thread.title)}</em>.",
+                    description=format_html(
+                        "L'un de vos messages a été modéré par {} dans la discussion <em>{}</em>.",
+                        self.request.user.get_username(),
+                        self.message.thread.title,
+                    ),
                     action=reverse("board_message_show", kwargs={"message": self.message.pk}),
                     app="board",
                     key=f"thread-{self.message.thread.pk}",

@@ -53,6 +53,14 @@ class SlogansNotificationsTests(TestCase):
 
         self.assertEqual(Notification.objects.count(), 1)
 
+    def test_notification_is_escaped(self):
+        Slogan(author="<b>auteur</b>", slogan="<i>Dura lex</i> sed lex!").save()
+        self.assertEqual(
+            Notification.objects.get().description,
+            "Le slogan <em>&lt;i&gt;Dura lex&lt;/i&gt; sed lex!</em> a été proposé par &lt;b&gt;auteur&lt;/b&gt; "
+            "et doit être validé pour être visible.",
+        )
+
     def test_notification_deleted_when_approved(self):
         slogan = Slogan(author="auteur", slogan="Dura lex sed lex!")
         slogan.save()
