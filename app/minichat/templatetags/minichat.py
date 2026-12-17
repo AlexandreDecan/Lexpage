@@ -5,6 +5,7 @@ from django.template.defaultfilters import stringfilter
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 from helpers.regex import RE_ESCAPED_BARE_URL
+from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH
 
 register = template.Library()
 
@@ -65,3 +66,15 @@ def urlize3(value, autoescape=True):
 register.filter("highlight_anchor", highlight_anchor, needs_autoescape=True)
 register.filter("urlize2", urlize2, needs_autoescape=True)
 register.filter("urlize3", urlize3, needs_autoescape=True)
+
+
+@register.simple_tag
+def minichat_input_max_length():
+    """Maximal length of a message submitted in the minichat."""
+    return INPUT_MAX_LENGTH
+
+
+@register.simple_tag
+def minichat_message_max_length():
+    """Maximal length of a stored message, longer messages being split."""
+    return MESSAGE_MAX_LENGTH

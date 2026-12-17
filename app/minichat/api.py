@@ -4,6 +4,7 @@ from profile.api import UserSerializer
 
 from commons.templatetags.smiley import smiley
 from django.core.cache import cache
+from django.db import transaction
 from minichat.templatetags.minichat import urlize3
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -13,7 +14,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import ModelSerializer, ValidationError
 
-from .models import Message
+from .models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 
 
 class BadSubstituteException(APIException):
@@ -57,6 +58,13 @@ class PostedMessageSerializer(MessageSerializer):
         model = Message
         fields = ("text",)
 
+    def build_standard_field(self, field_name, model_field):
+        field_class, field_kwargs = super().build_standard_field(field_name, model_field)
+        if field_name == "text":
+            # Longer messages are split before being stored
+            field_kwargs["max_length"] = INPUT_MAX_LENGTH
+        return field_class, field_kwargs
+
 
 class MinichatLatestMessagesView(ListAPIView):
     model = Message
@@ -90,27 +98,39 @@ class MinichatMessagePostView(CreateAPIView):
         """Handles simple substitution and message posting"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
-        validated_data["user"] = self.request.user
-        message = Message(**validated_data)
+        message = Message(user=self.request.user, text=serializer.validated_data["text"])
         substitute = message.substitute()
         if substitute:
-            if datetime.datetime.now() - substitute.date <= datetime.timedelta(minutes=5):
-                substitute.save()
-                headers = self.get_success_headers(serializer.data)
-                data = serializer.data
-
-                data["substituted"] = PostedMessageSerializer(substitute).data
-                return Response(data, status=status.HTTP_200_OK, headers=headers)
-            else:
+            if datetime.datetime.now() - substitute.date > datetime.timedelta(minutes=5):
                 # Notice that ValidationError comes from rest_framework.serializers, not Django!
                 raise ValidationError("Un message ne peut être modifié que dans les 5 minutes qui suivent sa création.")
-        else:
-            self.perform_create(serializer)
-            data_with_anchors = serializer.data
-            data_with_anchors["anchors"] = [anchor.get_username() for anchor in message.parse_anchors()]
+            if len(substitute.text) > MESSAGE_MAX_LENGTH:
+                raise ValidationError(
+                    {"text": [f"Le message modifié ne peut dépasser {MESSAGE_MAX_LENGTH} caractères."]}
+                )
+            substitute.save()
             headers = self.get_success_headers(serializer.data)
-            return Response(data_with_anchors, status=status.HTTP_201_CREATED, headers=headers)
+            data = serializer.data
+            data["substituted"] = PostedMessageSerializer(substitute).data
+            return Response(data, status=status.HTTP_200_OK, headers=headers)
+        else:
+            # Split long messages into several ones
+            with transaction.atomic():
+                messages = [
+                    Message.objects.create(user=self.request.user, text=part) for part in split_text(message.text)
+                ]
+
+            anchors = []
+            for part in messages:
+                for anchor in part.parse_anchors():
+                    if anchor not in anchors:
+                        anchors.append(anchor)
+
+            data = serializer.data
+            data["messages"] = [PostedMessageSerializer(part).data for part in messages]
+            data["anchors"] = [anchor.get_username() for anchor in anchors]
+            headers = self.get_success_headers(serializer.data)
+            return Response(data, status=status.HTTP_201_CREATED, headers=headers)
 
     class Meta:
         fields = ("text",)

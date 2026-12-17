@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.contrib.humanize.templatetags.humanize import naturalday
 from django.urls import reverse
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
-from minichat.models import Message
+from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 from minichat.templatetags.minichat import highlight_anchor
 from selenium.webdriver.common.keys import Keys
 
@@ -82,8 +82,8 @@ class RemainingChars(MinichatSeleniumTests):
     def get_remaining_chars(self):
         return int(self.remaining_element.text.split()[0])
 
-    def test_starts_with_150(self):
-        self.assertEqual(self.initial, 150)
+    def test_starts_with_300(self):
+        self.assertEqual(self.initial, 300)
 
     def test_decreases_when_typing(self):
         for i, char in enumerate("Hello! How are you? Did you known that the minichat is currently working?"):
@@ -135,6 +135,121 @@ class RemainingChars(MinichatSeleniumTests):
         message = self.selenium.find_element(By.CSS_SELECTOR, ".contrib-messages .alert-danger")
         self.assertNotIn('{"text":["Ce champ ne peut être vide."]}', message.text)
         self.assertIn("Ce champ ne peut être vide.", message.text)
+
+
+class SplitInputTests(MinichatSeleniumTests):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.wait_for_minichat()
+        self.input_element = self.selenium.find_element(
+            By.CSS_SELECTOR, self.selenium.execute_script("return app_minichat._input_text_selector;")
+        )
+
+    def set_text(self, text):
+        self.selenium.execute_script(
+            "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input'));",
+            self.input_element,
+            text,
+        )
+
+    def marks(self):
+        return self.selenium.find_elements(By.CSS_SELECTOR, "#minichat_form .minichat-split")
+
+    def js_split(self, text):
+        """Split given text using the positions computed by minichat.js."""
+        positions = self.selenium.execute_script(
+            "return app_minichat.split_positions(arguments[0], arguments[1]);", text, MESSAGE_MAX_LENGTH
+        )
+        bounds = [0, *positions, len(text)]
+        parts = [text[start:end].strip() for start, end in zip(bounds, bounds[1:], strict=False)]
+        return [part for part in parts if part]
+
+    def test_is_textarea(self):
+        self.assertEqual(self.input_element.tag_name, "textarea")
+        self.assertEqual(self.input_element.get_attribute("maxlength"), str(INPUT_MAX_LENGTH))
+        self.assertEqual(self.input_element.get_attribute("data-split-length"), str(MESSAGE_MAX_LENGTH))
+
+    def test_same_split_as_server(self):
+        texts = [
+            "",
+            "   ",
+            "Hello World!",
+            "a" * MESSAGE_MAX_LENGTH,
+            "a" * (MESSAGE_MAX_LENGTH + 1),
+            "a" * INPUT_MAX_LENGTH,
+            "a" * MESSAGE_MAX_LENGTH + " b",
+            "a" * (MESSAGE_MAX_LENGTH - 1) + " b",
+            "a" * (MESSAGE_MAX_LENGTH + 1) + " b",
+            "a" * (MESSAGE_MAX_LENGTH - 5) + " " * 10 + "b" * 10,
+            "a " + "b" * (INPUT_MAX_LENGTH - 2),
+            "  " + "word " * 60,
+            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 5,
+            "é" * MESSAGE_MAX_LENGTH + " " + "x" * 10,
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(self.js_split(text), split_text(text.strip()))
+
+    def test_no_mark_up_to_limit(self):
+        self.set_text("a" * MESSAGE_MAX_LENGTH)
+        self.assertEqual(len(self.marks()), 0)
+
+    def test_marks(self):
+        self.set_text("a" * (MESSAGE_MAX_LENGTH + 1))
+        self.assertEqual(len(self.marks()), 1)
+
+        self.set_text("a " + "b" * (INPUT_MAX_LENGTH - 2))
+        self.assertEqual(len(self.marks()), 2)
+
+        self.set_text("Hello")
+        self.assertEqual(len(self.marks()), 0)
+
+    def test_mark_tooltip(self):
+        self.set_text("word " * 60)
+        mark = self.marks()[0]
+        self.assertEqual(mark.get_attribute("data-bs-original-title"), "Votre message sera scindé ici.")
+
+    def test_mark_position(self):
+        # The mark is located right after the last word of the first part
+        self.set_text("word " * 60)
+        text = self.selenium.execute_script("return arguments[0].previousSibling.textContent;", self.marks()[0])
+        self.assertEqual(text, split_text("word " * 60)[0])
+
+    def test_grows_and_shrinks(self):
+        initial = self.input_element.size["height"]
+        self.set_text("word " * 60)
+        self.assertGreater(self.input_element.size["height"], initial)
+        self.set_text("")
+        self.assertEqual(self.input_element.size["height"], initial)
+
+    def test_backdrop_matches_textarea(self):
+        self.set_text("word " * 60)
+        backdrop = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form .minichat-input-backdrop")
+        self.assertEqual(backdrop.size, self.input_element.size)
+        self.selenium.save_screenshot("/tmp/claude-1000/s/486583023818/scratchpad/minichat.png")
+
+    def test_no_newline(self):
+        self.set_text("Hello\nWorld")
+        self.assertEqual(self.input_element.get_attribute("value"), "Hello World")
+
+    def test_enter_submits(self):
+        Message.objects.all().delete()
+        self.input_element.send_keys("Hello world!")
+        self.input_element.send_keys(Keys.ENTER)
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: Message.objects.exists())
+        self.assertEqual(list(Message.objects.values_list("text", flat=True)), ["Hello world!"])
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: self.input_element.get_attribute("value") == "")
+
+    def test_post_split_message(self):
+        Message.objects.all().delete()
+        text = "word " * 59 + "end"
+        self.set_text(text)
+        self.input_element.send_keys(Keys.ENTER)
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: Message.objects.count() == 2)
+        self.assertEqual(list(Message.objects.order_by("pk").values_list("text", flat=True)), split_text(text))
 
 
 class MessageVisibilityTests(MinichatSeleniumTests):

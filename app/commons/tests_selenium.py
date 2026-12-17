@@ -33,7 +33,7 @@ class AutocompleteTests(FrontendSeleniumTests):
         self.login()
 
     def test_suggests_usernames_after_at_sign(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
         field.send_keys("Salut @al")
 
         self.wait_for(".autocomplete-suggestion")
@@ -41,14 +41,14 @@ class AutocompleteTests(FrontendSeleniumTests):
         self.assertCountEqual(suggestions, ["@albert", "@alice"])
 
     def test_selecting_a_suggestion_completes_the_message(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
         field.send_keys("Salut @alic")
 
         self.wait_for(".autocomplete-suggestion").click()
         self.assertEqual(field.get_attribute("value"), "Salut @alice")
 
     def test_no_suggestion_without_at_sign(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form input.form-control")
+        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
         field.send_keys("Salut ali")
 
         self.sleep(1)

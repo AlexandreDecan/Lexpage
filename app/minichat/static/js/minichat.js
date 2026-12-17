@@ -18,13 +18,16 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this._button_selector = null;
     this._input_text_selector = null;
     this._remaining_chars_selector = null;
+    this._backdrop_selector = null;
+    this._split_tooltip = "Votre message sera scindé ici.";
 
     this.init = function() {
         var _this = this;
 
         _this._button_selector = _this.form_selector + " button[type='submit']";
-        _this._input_text_selector = _this.form_selector + " input[type='text']";
+        _this._input_text_selector = _this.form_selector + " textarea";
         _this._remaining_chars_selector = _this.form_selector + " .minichat-remainingChars";
+        _this._backdrop_selector = _this.form_selector + " .minichat-input-backdrop";
 
         $(_this._button_selector).on('click', function(e) {
             e.preventDefault();
@@ -33,9 +36,16 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         });
 
 
-        $(_this._input_text_selector).on('change', function() { _this.update_chars_count(); });
-        $(_this._input_text_selector).on('keyup', function() { _this.update_chars_count(); });
-        _this.update_chars_count();
+        $(_this._input_text_selector).on('keydown', function(e) {
+            // Enter submits the message (no newline in messages)
+            if (e.which == 13 && !(e.originalEvent && e.originalEvent.isComposing)) {
+                e.preventDefault();
+                $(_this._button_selector).trigger('click');
+            }
+        });
+        $(_this._input_text_selector).on('input change', function() { _this.update_input(); });
+        $(window).on('resize', function() { _this.update_input(); });
+        _this.update_input();
 
         _this.refresh();
     };
@@ -99,7 +109,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         _this.start_timer();
         _this.last_hash = null;
         _this.refresh_content_with([]);
-        _this.update_chars_count();
+        _this.update_input();
     };
 
     this.refresh_content_with = function(data) {
@@ -154,7 +164,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
             }
             $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin fa-triangle-exclamation btn-warning');
             $(_this._input_text_selector).val("");
-            _this.update_chars_count();
+            _this.update_input();
             _this.refresh();
         }).fail(function(data, textStatus) {
             $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin').addClass('fa-triangle-exclamation');
@@ -167,6 +177,100 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
             console.log(data.responseText);
             _this.refresh();
         });
+    };
+
+    this.split_positions = function (text, limit) {
+        // Return the positions (in code points) where given text will be split by the server.
+        // Must be kept in sync with minichat.models.split_text.
+        var chars = Array.from(text);
+        var start = 0, end = chars.length;
+        var positions = [];
+
+        // Leading and trailing whitespaces are removed by the server
+        while (start < end && /\s/.test(chars[start])) start++;
+        while (end > start && /\s/.test(chars[end - 1])) end--;
+
+        while (end - start > limit) {
+            var cut = -1;
+            for (var i = start + limit; i > start; i--) {
+                if (chars[i] == " ") { cut = i; break; }
+            }
+            if (cut > 0) {
+                // Mark the split right after the last kept character
+                var mark = cut;
+                while (mark > start && chars[mark - 1] == " ") mark--;
+                positions.push(mark);
+                start = cut + 1;
+            } else {
+                positions.push(start + limit);
+                start = start + limit;
+            }
+            while (start < end && chars[start] == " ") start++;
+        }
+        return positions;
+    };
+
+    this.update_input = function () {
+        var _this = this;
+
+        var $input = $(_this._input_text_selector);
+        var input = $input[0];
+        if (!input) return;
+
+        // Messages are single-line (e.g., pasted text)
+        if (/[\r\n]/.test(input.value)) {
+            var caret = input.selectionStart;
+            input.value = input.value.replace(/\r\n|\r|\n/g, " ");
+            input.setSelectionRange(caret, caret);
+        }
+
+        _this.update_height();
+        _this.update_split_marks();
+        _this.update_chars_count();
+    };
+
+    this.update_height = function () {
+        var _this = this;
+
+        var input = $(_this._input_text_selector)[0];
+        var style = window.getComputedStyle(input);
+        input.style.height = "auto";
+        input.style.height = (input.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)) + "px";
+    };
+
+    this.update_split_marks = function () {
+        var _this = this;
+
+        var $input = $(_this._input_text_selector);
+        var $backdrop = $(_this._backdrop_selector);
+        if ($backdrop.length == 0) return;
+
+        $backdrop.find(".minichat-split").each(function () {
+            var tooltip = bootstrap.Tooltip.getInstance(this);
+            if (tooltip) tooltip.dispose();
+        });
+        $backdrop.empty();
+
+        var limit = parseInt($input.data("split-length"), 10);
+        var chars = Array.from($input.val());
+        var positions = limit ? _this.split_positions($input.val(), limit) : [];
+        if (positions.length == 0) return;
+
+        // The backdrop must render the text exactly as the textarea does
+        var style = window.getComputedStyle($input[0]);
+        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "wordSpacing",
+         "textIndent", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+         "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing"
+        ].forEach(function (property) { $backdrop[0].style[property] = style[property]; });
+
+        var last = 0;
+        positions.forEach(function (position) {
+            $backdrop.append(document.createTextNode(chars.slice(last, position).join("")));
+            $("<span>", {"class": "minichat-split", "data-bs-toggle": "tooltip", "title": _this._split_tooltip}).appendTo($backdrop);
+            last = position;
+        });
+        $backdrop.append(document.createTextNode(chars.slice(last).join("")));
+        activate_tooltips($backdrop);
     };
 
     this.update_chars_count = function () {

@@ -5,10 +5,42 @@ from django.db import models
 from django.urls import reverse
 from helpers.mentions import find_mentioned_users
 
+# Maximal length of a message, as stored in the database
+MESSAGE_MAX_LENGTH = 180
+
+# Maximal length of a message submitted in the minichat. Longer messages than
+# MESSAGE_MAX_LENGTH are automatically split into several messages.
+INPUT_MAX_LENGTH = 300
+
+
+def split_text(text, limit=MESSAGE_MAX_LENGTH):
+    """
+    Split given text into a list of parts whose length does not exceed given limit.
+    Text is split on spaces (that are not kept). If a part cannot be split on a space,
+    it is split at the limit.
+
+    :param text: text to split
+    :param limit: maximal length of each part
+    :return: list of non-empty parts
+    """
+    parts = []
+    text = text.strip(" ")
+    while len(text) > limit:
+        cut = text.rfind(" ", 0, limit + 1)
+        if cut > 0:
+            parts.append(text[:cut].rstrip(" "))
+            text = text[cut + 1 :].lstrip(" ")
+        else:
+            parts.append(text[:limit])
+            text = text[limit:].lstrip(" ")
+    if text:
+        parts.append(text)
+    return parts
+
 
 class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
-    text = models.CharField(max_length=180, verbose_name="Message")
+    text = models.CharField(max_length=MESSAGE_MAX_LENGTH, verbose_name="Message")
     date = models.DateTimeField(verbose_name="Heure", auto_now_add=True)
 
     class Meta:

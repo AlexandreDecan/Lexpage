@@ -5,7 +5,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
-from minichat.models import Message
+from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 from minichat.templatetags.minichat import highlight_anchor, urlize2
 from notifications.models import Notification
 from rest_framework.test import APITestCase
@@ -92,6 +92,113 @@ class FiltersTests(TestCase):
         self.assertEqual(
             urlize2('"https://a.com"', "lien"), '&quot;<a href="https://a.com" rel="nofollow">lien</a>&quot;'
         )
+
+
+class SplitTextTests(TestCase):
+    def assertValidParts(self, parts, limit=MESSAGE_MAX_LENGTH):
+        for part in parts:
+            self.assertGreater(len(part), 0)
+            self.assertLessEqual(len(part), limit)
+            self.assertEqual(part, part.strip(" "))
+
+    def test_limits(self):
+        self.assertEqual(MESSAGE_MAX_LENGTH, Message._meta.get_field("text").max_length)
+        self.assertEqual(INPUT_MAX_LENGTH, 300)
+
+    def test_empty(self):
+        self.assertEqual(split_text(""), [])
+        self.assertEqual(split_text("   "), [])
+
+    def test_short_text(self):
+        self.assertEqual(split_text("Hello World!"), ["Hello World!"])
+
+    def test_strip_spaces(self):
+        self.assertEqual(split_text("  Hello World!  "), ["Hello World!"])
+
+    def test_below_limit(self):
+        text = "a" * (MESSAGE_MAX_LENGTH - 1)
+        self.assertEqual(split_text(text), [text])
+
+    def test_at_limit(self):
+        text = "a" * MESSAGE_MAX_LENGTH
+        self.assertEqual(split_text(text), [text])
+
+    def test_at_limit_with_spaces(self):
+        text = "a " * (MESSAGE_MAX_LENGTH // 2 - 1) + "ab"
+        self.assertEqual(len(text), MESSAGE_MAX_LENGTH)
+        self.assertEqual(split_text(text), [text])
+
+    def test_above_limit_without_space(self):
+        text = "a" * (MESSAGE_MAX_LENGTH + 1)
+        self.assertEqual(split_text(text), ["a" * MESSAGE_MAX_LENGTH, "a"])
+
+    def test_input_limit_without_space(self):
+        text = "a" * INPUT_MAX_LENGTH
+        self.assertEqual(split_text(text), ["a" * MESSAGE_MAX_LENGTH, "a" * (INPUT_MAX_LENGTH - MESSAGE_MAX_LENGTH)])
+
+    def test_many_hard_cuts(self):
+        text = "a" * (3 * MESSAGE_MAX_LENGTH)
+        self.assertEqual(split_text(text), ["a" * MESSAGE_MAX_LENGTH] * 3)
+
+    def test_space_right_after_limit(self):
+        # Space at index MESSAGE_MAX_LENGTH: first part has exactly MESSAGE_MAX_LENGTH chars
+        first, second = "a" * MESSAGE_MAX_LENGTH, "b" * 10
+        self.assertEqual(split_text(f"{first} {second}"), [first, second])
+
+    def test_space_at_limit(self):
+        # Space at index MESSAGE_MAX_LENGTH - 1: the text exceeds the limit by one char
+        first, second = "a" * (MESSAGE_MAX_LENGTH - 1), "b"
+        text = f"{first} {second}"
+        self.assertEqual(len(text), MESSAGE_MAX_LENGTH + 1)
+        self.assertEqual(split_text(text), [first, second])
+
+    def test_space_two_after_limit(self):
+        # Space at index MESSAGE_MAX_LENGTH + 1: no space can be used, hard cut
+        text = "a" * (MESSAGE_MAX_LENGTH + 1) + " b"
+        self.assertEqual(split_text(text), ["a" * MESSAGE_MAX_LENGTH, "a b"])
+
+    def test_split_on_last_space(self):
+        words_ = ["word"] * 100
+        text = " ".join(words_)
+        parts = split_text(text)
+        self.assertValidParts(parts)
+        self.assertEqual(" ".join(parts), text)
+        # Parts are as long as possible
+        for part, following in zip(parts, parts[1:], strict=False):
+            self.assertGreater(len(part) + 1 + len(following.split(" ")[0]), MESSAGE_MAX_LENGTH)
+
+    def test_no_word_is_cut(self):
+        text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 5
+        parts = split_text(text)
+        self.assertValidParts(parts)
+        self.assertEqual(" ".join(parts), text.strip())
+
+    def test_multiple_spaces_at_cut(self):
+        first, second = "a" * (MESSAGE_MAX_LENGTH - 5), "b" * 10
+        self.assertEqual(split_text(f"{first}{' ' * 10}{second}"), [first, second])
+
+    def test_spaces_around_limit(self):
+        first, second = "a" * (MESSAGE_MAX_LENGTH - 2), "b" * 10
+        self.assertEqual(split_text(f"{first}    {second}"), [first, second])
+
+    def test_long_word_after_short_one(self):
+        # Splitting on the first space leads to a part that still needs a hard cut
+        text = "a " + "b" * (INPUT_MAX_LENGTH - 2)
+        parts = split_text(text)
+        self.assertEqual(parts, ["a", "b" * MESSAGE_MAX_LENGTH, "b" * (INPUT_MAX_LENGTH - 2 - MESSAGE_MAX_LENGTH)])
+
+    def test_mixed_hard_cut_and_space(self):
+        text = "a" * (MESSAGE_MAX_LENGTH + 20) + " " + "b" * 50
+        self.assertEqual(split_text(text), ["a" * MESSAGE_MAX_LENGTH, "a" * 20 + " " + "b" * 50])
+
+    def test_custom_limit(self):
+        self.assertEqual(split_text("ab cd ef", 5), ["ab cd", "ef"])
+        self.assertEqual(split_text("abcdef", 5), ["abcde", "f"])
+        self.assertEqual(split_text("abcde f", 5), ["abcde", "f"])
+
+    def test_non_ascii(self):
+        text = "é" * MESSAGE_MAX_LENGTH + " " + "😀" * 10
+        self.assertEqual(split_text(text), ["é" * MESSAGE_MAX_LENGTH, "😀" * 10])
 
 
 class SubstituteTests(TestCase):
@@ -246,6 +353,84 @@ class ApiTests(APITestCase):
         self.assertEqual(response.data["text"], "Hello World!")
         self.assertEqual(Message.objects.last().text, "Hello World!")
         self.client.logout()
+
+    def post(self, text):
+        self.client.login(username="user1", password="user1")
+        Message.objects.all().delete()
+        return self.client.post(reverse("minichat_post"), {"text": text})
+
+    def stored_texts(self):
+        return list(Message.objects.order_by("pk").values_list("text", flat=True))
+
+    def test_post_at_message_limit(self):
+        text = "a" * MESSAGE_MAX_LENGTH
+        response = self.post(text)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.stored_texts(), [text])
+        self.assertEqual(len(response.data["messages"]), 1)
+
+    def test_post_above_message_limit(self):
+        text = "a" * MESSAGE_MAX_LENGTH + " b"
+        response = self.post(text)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.stored_texts(), ["a" * MESSAGE_MAX_LENGTH, "b"])
+        self.assertEqual(len(response.data["messages"]), 2)
+
+    def test_post_above_message_limit_without_space(self):
+        text = "a" * (MESSAGE_MAX_LENGTH + 1)
+        response = self.post(text)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.stored_texts(), ["a" * MESSAGE_MAX_LENGTH, "a"])
+
+    def test_post_at_input_limit(self):
+        text = " ".join(["word"] * 60)[:INPUT_MAX_LENGTH]
+        self.assertEqual(len(text), INPUT_MAX_LENGTH - 1)
+        text = text + "s"
+        response = self.post(text)
+        self.assertEqual(response.status_code, 201)
+        texts = self.stored_texts()
+        self.assertEqual(len(texts), 2)
+        self.assertEqual(" ".join(texts), text)
+        for stored in texts:
+            self.assertLessEqual(len(stored), MESSAGE_MAX_LENGTH)
+
+    def test_post_at_input_limit_without_space(self):
+        response = self.post("a" * INPUT_MAX_LENGTH)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.stored_texts(), ["a" * MESSAGE_MAX_LENGTH, "a" * (INPUT_MAX_LENGTH - MESSAGE_MAX_LENGTH)])
+
+    def test_post_above_input_limit(self):
+        response = self.post("a" * (INPUT_MAX_LENGTH + 1))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("text", response.data)
+        self.assertEqual(self.stored_texts(), [])
+
+    def test_post_split_notifications(self):
+        User.objects.create_user(username="fake1", email="fake1@example.com", password="fake1")
+        User.objects.create_user(username="fake2", email="fake2@example.com", password="fake2")
+        Notification.objects.all().delete()
+        text = "@fake1 " + "a" * (MESSAGE_MAX_LENGTH - 10) + " @fake2 @fake1"
+        response = self.post(text)
+        self.assertEqual(response.status_code, 201)
+        texts = self.stored_texts()
+        self.assertEqual(len(texts), 2)
+        self.assertEqual(response.data["anchors"], ["fake1", "fake2"])
+        # One notification per message mentioning the user
+        self.assertEqual(Notification.objects.filter(recipient__username="fake1").count(), 2)
+        self.assertEqual(Notification.objects.filter(recipient__username="fake2").count(), 1)
+
+    def test_substitute_above_message_limit(self):
+        self.post("Hello World!")
+        response = self.client.post(reverse("minichat_post"), {"text": "s/World/" + "a" * MESSAGE_MAX_LENGTH})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.stored_texts(), ["Hello World!"])
+
+    def test_substitute_at_message_limit(self):
+        self.post("Hello World!")
+        new_text = "a" * (MESSAGE_MAX_LENGTH - len("Hello !"))
+        response = self.client.post(reverse("minichat_post"), {"text": f"s/World/{new_text}"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stored_texts(), [f"Hello {new_text}!"])
 
     def test_latest_minichat(self):
         Message.objects.all().delete()

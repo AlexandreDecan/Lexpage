@@ -118,6 +118,58 @@
   }
 }
 
+/* Auto-growing textarea, with marks where long messages will be split */
+.minichat-input {
+  position: relative;
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+
+  > textarea.form-control {
+    display: block;
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  &:focus-within {
+    z-index: 5;
+  }
+}
+
+/* Mirrors the textarea (font, padding and borders are copied in minichat.js) */
+.minichat-input-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: transparent;
+  border-style: solid;
+  border-color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.minichat-split {
+  position: relative;
+  pointer-events: auto;
+  cursor: help;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    width: 8px;
+    background: linear-gradient(to right, transparent 3px, var(--bs-danger) 3px, var(--bs-danger) 5px, transparent 5px);
+  }
+}
+
 .minichat-remainingChars {
   margin-top: $padding-large-vertical;
   text-align: center;
