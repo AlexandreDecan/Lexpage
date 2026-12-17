@@ -44,7 +44,7 @@
                 {% load minichat %}
                 <div class="input-group">
                     <div class="minichat-input">
-                        <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" data-split-length="{% minichat_message_max_length %}" class="form-control" placeholder="Nouveau message"></textarea>
+                        <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" data-split-length="{% minichat_message_max_length %}" class="form-control mention-input" data-mention-url="{% url 'profile_api_list' %}" placeholder="Nouveau message"></textarea>
                         <div class="minichat-input-backdrop" aria-hidden="true"></div>
                     </div>
                     <button class="btn btn-default btn-circle" type="submit">
@@ -57,25 +57,6 @@
 
             </form>
 
-            <script>
-                $(document).ready(function () {
-                    $("#minichat_form textarea.form-control").autocomplete({
-                        serviceUrl: "{% url 'profile_api_list' %}",
-                        minChars: 3,
-                        autoSelectFirst:true,
-                        delimiter: " ",
-                        params: {'prefix': '@'},
-                        tabDisabled: true,
-                        onSearchStart: function (query) {
-                            if (query.query.toLowerCase().charAt(0)=="@") {
-                                return true;
-                            } else {
-                                return false;
-                            }
-                        },
-                    });
-                });
-            </script>
 
         </div><!-- minichat_content -->
 

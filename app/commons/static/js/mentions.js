@@ -42,6 +42,8 @@
             },
         });
         tribute.attach(field);
+        // Allow other scripts to know whether the menu is open (e.g., Enter submits the minichat)
+        field.tribute = tribute;
     }
 
     function init() {

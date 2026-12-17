@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
+from minichat.models import Message
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.keys import Keys
 
@@ -23,36 +24,54 @@ class FrontendSeleniumTests(LexpageSeleniumTestCase):
         )
 
 
-class AutocompleteTests(FrontendSeleniumTests):
-    """jQuery Autocomplete (devbridge-autocomplete) on the minichat input."""
+class MinichatMentionTests(FrontendSeleniumTests):
+    """Tribute.js on the textarea of the minichat."""
 
     def setUp(self):
         super().setUp()
         for username in ("alice", "albert", "bob"):
             User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
         self.login()
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.mention-input")
+
+    def suggestions(self):
+        self.wait_for(".tribute-container li")
+        return [e.text for e in self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")]
 
     def test_suggests_usernames_after_at_sign(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
-        field.send_keys("Salut @al")
-
-        self.wait_for(".autocomplete-suggestion")
-        suggestions = [e.text for e in self.selenium.find_elements(By.CSS_SELECTOR, ".autocomplete-suggestion")]
-        self.assertCountEqual(suggestions, ["@albert", "@alice"])
+        self.field.send_keys("Salut @al")
+        self.assertCountEqual(self.suggestions(), ["@albert", "@alice"])
 
     def test_selecting_a_suggestion_completes_the_message(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
-        field.send_keys("Salut @alic")
+        self.field.send_keys("Salut @alic")
+        self.assertEqual(self.suggestions(), ["@alice"])
+        self.selenium.find_element(By.CSS_SELECTOR, ".tribute-container li").click()
+        self.assertEqual(self.field.get_attribute("value"), "Salut @alice ")
 
-        self.wait_for(".autocomplete-suggestion").click()
-        self.assertEqual(field.get_attribute("value"), "Salut @alice")
+    def test_enter_selects_without_posting(self):
+        Message.objects.all().delete()
+        self.field.send_keys("Salut @alic")
+        self.assertEqual(self.suggestions(), ["@alice"])
+        self.field.send_keys(Keys.ENTER)
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.field.get_attribute("value") == "Salut @alice ")
+        self.sleep(1)
+        self.assertFalse(Message.objects.exists())
+
+        # The menu is closed: Enter now posts the message
+        self.field.send_keys("ça va ?", Keys.ENTER)
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: Message.objects.exists())
+        self.assertEqual(Message.objects.get().text, "Salut @alice ça va ?")
+
+    def test_enter_posts_without_suggestion(self):
+        Message.objects.all().delete()
+        self.field.send_keys("Salut @zzz", Keys.ENTER)
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: Message.objects.exists())
+        self.assertEqual(Message.objects.get().text, "Salut @zzz")
 
     def test_no_suggestion_without_at_sign(self):
-        field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.form-control")
-        field.send_keys("Salut ali")
-
+        self.field.send_keys("Salut ali")
         self.sleep(1)
-        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".autocomplete-suggestion")), 0)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")), 0)
 
 
 class MentionAutocompleteTests(FrontendSeleniumTests):

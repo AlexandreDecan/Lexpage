@@ -37,9 +37,17 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
 
 
         $(_this._input_text_selector).on('keydown', function(e) {
-            // Enter submits the message (no newline in messages)
-            if (e.which == 13 && !(e.originalEvent && e.originalEvent.isComposing)) {
-                e.preventDefault();
+            if (e.which != 13 || (e.originalEvent && e.originalEvent.isComposing)) return;
+
+            // Enter never inserts a newline (messages are single-line)...
+            var already_handled = e.isDefaultPrevented();
+            e.preventDefault();
+
+            // ... and submits the message, unless it selects a mention in the menu of Tribute.js
+            var tribute = this.tribute;
+            var items = tribute && tribute.current ? tribute.current.filteredItems : null;
+            var selecting_mention = already_handled || (tribute && tribute.isActive && items && items.length > 0);
+            if (!selecting_mention) {
                 $(_this._button_selector).trigger('click');
             }
         });
