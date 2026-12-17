@@ -1,12 +1,14 @@
+from datetime import timedelta
 from profile.models import ActiveUser
 
 from blog.models import BlogPost
 from board.forms import MessageModerateForm
-from board.models import Flag, Message, Thread
+from board.models import BlogBoardLink, Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.timezone import now
 from helpers.mentions import strip_bbcode_quotes
 from notifications.models import Notification
 
@@ -343,3 +345,123 @@ class FormsTests(TestCase):
 
     def test_invalid_moderated(self):
         self.assertIn("moderated", MessageModerateForm({"text": "Texte", "moderated": "yes"}).errors)
+
+
+class BoardViewsBehaviourTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.user1 = User.objects.get(username="user1")
+        self.thread = Thread.objects.create(title="Sujet de test")
+        self.messages = []
+        base = now() - timedelta(hours=1)
+        for i in range(11):
+            message = Message.objects.create(author=self.admin, thread=self.thread, text=f"Message {i}")
+            Message.objects.filter(pk=message.pk).update(date=base + timedelta(minutes=i))
+            message.refresh_from_db()
+            self.messages.append(message)
+        self.thread.refresh_from_db()
+
+    def thread_url(self, page):
+        kwargs = {"thread": self.thread.pk, "slug": self.thread.slug, "page": page}
+        return reverse("board_thread_show", kwargs=kwargs) + "#new"
+
+    def message_url(self, message):
+        return reverse("board_message_show", kwargs={"message": message.pk})
+
+    def test_unread_redirect(self):
+        self.client.login(username="user1", password="user1")
+        url = reverse("board_thread_show_unread", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        # Position of the last read message, and page of the first unread one (or of the last message)
+        for index, page in [(0, 1), (8, 1), (9, 2), (10, 2)]:
+            Flag.objects.read(self.user1, self.messages[index], force=True)
+            response = self.client.get(url)
+            self.assertRedirects(response, self.thread_url(page), fetch_redirect_response=False, msg_prefix=str(index))
+
+    def test_delete_redirects_to_previous_message(self):
+        self.client.login(username="admin", password="admin")
+        response = self.client.get(reverse("board_message_delete", kwargs={"message": self.messages[5].pk}))
+        self.assertRedirects(response, self.message_url(self.messages[4]), fetch_redirect_response=False)
+        self.assertFalse(Message.objects.filter(pk=self.messages[5].pk).exists())
+
+    def test_delete_redirects_to_next_message(self):
+        self.client.login(username="admin", password="admin")
+        response = self.client.get(reverse("board_message_delete", kwargs={"message": self.messages[0].pk}))
+        self.assertRedirects(response, self.message_url(self.messages[1]), fetch_redirect_response=False)
+        self.assertFalse(Message.objects.filter(pk=self.messages[0].pk).exists())
+
+    def test_delete_own_recent_message(self):
+        message = Message.objects.create(author=self.user1, thread=self.thread, text="Récent")
+        self.client.login(username="user1", password="user1")
+        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        self.assertRedirects(response, self.message_url(self.messages[-1]), fetch_redirect_response=False)
+        self.assertFalse(Message.objects.filter(pk=message.pk).exists())
+
+    def test_delete_own_old_message(self):
+        message = self.messages[-1]
+        Message.objects.filter(pk=message.pk).update(author=self.user1)
+        self.client.login(username="user1", password="user1")
+        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        self.assertRedirects(response, self.message_url(message), fetch_redirect_response=False)
+        self.assertTrue(Message.objects.filter(pk=message.pk).exists())
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)],
+            ["Vous ne disposez que de 5 minutes pour supprimer ce message, et elles sont malheureusement écoulées."],
+        )
+
+    def test_delete_message_of_someone_else(self):
+        message = self.messages[-1]
+        self.client.login(username="user1", password="user1")
+        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        self.assertRedirects(response, self.message_url(message), fetch_redirect_response=False)
+        self.assertTrue(Message.objects.filter(pk=message.pk).exists())
+
+    def test_create_thread(self):
+        self.client.login(username="user1", password="user1")
+        response = self.client.post(reverse("board_create"), {"title": "Nouveau sujet", "text": "Premier message"})
+        thread = Thread.objects.latest()
+        self.assertEqual(thread.title, "Nouveau sujet")
+        self.assertEqual(thread.number, 1)
+        self.assertEqual(thread.last_message.text, "Premier message")
+        self.assertEqual(thread.last_message.author, self.user1)
+        self.assertFalse(BlogBoardLink.objects.filter(thread=thread).exists())
+        self.assertRedirects(
+            response,
+            reverse("board_thread_show_last", kwargs={"thread": thread.pk, "slug": thread.slug}),
+            fetch_redirect_response=False,
+        )
+
+    def test_create_thread_for_post(self):
+        post = BlogPost.objects.published().latest()
+        BlogBoardLink.objects.filter(post=post).delete()
+        self.client.login(username="user1", password="user1")
+        response = self.client.post(
+            reverse("board_create_for_post", kwargs={"post": post.pk}), {"title": "Commentaire", "text": "Salut @admin"}
+        )
+        thread = Thread.objects.latest()
+        self.assertEqual(thread.title, "Commentaire")
+        self.assertEqual(thread.number, 1)
+        self.assertEqual(thread.last_message.text, "Salut @admin")
+        self.assertEqual(thread.last_message.author, self.user1)
+        self.assertEqual(BlogBoardLink.objects.get(thread=thread).post, post)
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)], ["Une notification a été envoyée à admin."]
+        )
+        self.assertRedirects(
+            response,
+            reverse("board_thread_show_last", kwargs={"thread": thread.pk, "slug": thread.slug}),
+            fetch_redirect_response=False,
+        )
+
+    def test_thread_lists_are_annotated(self):
+        Flag.objects.read(self.user1, self.messages[3])
+        self.client.login(username="user1", password="user1")
+        for url in ["board_latests", "board_archives"]:
+            response = self.client.get(reverse(url))
+            for thread in response.context["thread_list"]:
+                self.assertIn(thread.status, (Thread.STATUS_UNREAD, Thread.STATUS_READ, Thread.STATUS_UPDATED), url)
+        response = self.client.get(reverse("board_latests"))
+        thread = next(thread for thread in response.context["thread_list"] if thread.pk == self.thread.pk)
+        self.assertEqual(thread.status, Thread.STATUS_UPDATED)
+        self.assertEqual(thread.flag.message, self.messages[3])

@@ -17,7 +17,10 @@ class SearchForm(forms.Form):
         coerce=int, label="Rechercher dans...", choices=[(i, v["title"]) for i, v in enumerate(SEARCH)]
     )
     author = forms.CharField(
-        required=False, label="Filtrer par auteur", help_text="Laissez vide si vous ne souhaitez pas ce critère."
+        required=False,
+        label="Filtrer par auteur",
+        help_text="Laissez vide si vous ne souhaitez pas ce critère.",
+        widget=forms.TextInput(attrs={"class": "author_complete"}),
     )
     date_start = forms.DateField(
         required=False,
@@ -32,21 +35,8 @@ class SearchForm(forms.Form):
         widget=DateInput(),
     )
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["author"].widget.attrs.update({"class": "author_complete"})
-
-    def clean_query_text(self):
-        if len(self.cleaned_data["query_text"].strip()) == 0:
-            raise forms.ValidationError("Ce champ ne peut pas être vide.")
-        return self.cleaned_data["query_text"]
-
     def clean_date_start(self):
-        if not self.cleaned_data["date_start"]:
-            return datetime.date.min
-        return self.cleaned_data["date_start"]
+        return self.cleaned_data["date_start"] or datetime.date.min
 
     def clean_date_end(self):
-        if not self.cleaned_data["date_end"]:
-            return today() + datetime.timedelta(1)
-        return self.cleaned_data["date_end"]
+        return self.cleaned_data["date_end"] or today() + datetime.timedelta(1)

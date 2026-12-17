@@ -34,6 +34,28 @@ def report_mentions(request, users):
     messages.info(request, f"Une notification a été envoyée à {recipients}.")
 
 
+def create_thread(request, title, text):
+    """
+    Create a thread with its first message, and tell the author which users were mentioned.
+    """
+    thread = Thread.objects.create(title=title)
+    message = Message.objects.create(author=request.user, thread=thread, text=text)
+    report_mentions(request, message.parse_anchors())
+    return thread
+
+
+class AnnotateFlagMixin:
+    """
+    Annotate the threads of the current page with the flag of the current user.
+    """
+
+    def paginate_queryset(self, queryset, page_size):
+        paginator, page, object_list, is_paginated = super().paginate_queryset(queryset, page_size)
+        for thread in object_list:
+            thread.annotate_flag(self.request.user)
+        return paginator, page, object_list, is_paginated
+
+
 # Provide form
 class ThreadView(ListView):
     """
@@ -84,11 +106,8 @@ class ThreadUnreadRedirectView(LoginRequiredMixin, RedirectView):
         message = get_object_or_404(Flag, thread=kwargs["thread"], user=self.request.user).message
         position = message.position()
 
-        # If the last read is the last message (ie. "doubleclick" on flag)
-        if message == message.thread.last_message:
-            pass
-        else:
-            # First new message is at position + 1
+        # First new message is at position + 1, unless the last read is the last message (ie. "doubleclick" on flag)
+        if message != message.thread.last_message:
             position += 1
 
         page = (position // MESSAGES_PER_THREADPAGE) + 1
@@ -174,17 +193,7 @@ class ThreadCreateView(LoginRequiredMixin, FormView):
     success_url = None
 
     def form_valid(self, form):
-        data = form.cleaned_data
-
-        thread = Thread(title=data["title"])
-        thread.save()
-
-        message = Message(author=self.request.user, thread=thread, text=data["text"])
-        message.save()
-        report_mentions(self.request, message.parse_anchors())
-
-        self.thread = thread  # For success url
-
+        self.thread = create_thread(self.request, form.cleaned_data["title"], form.cleaned_data["text"])
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -223,23 +232,8 @@ class ThreadCreateForPostView(LoginRequiredMixin, FormView):
         return context
 
     def form_valid(self, form):
-        data = form.cleaned_data
-        # Create thread
-        thread = Thread(title=data["title"])
-        thread.save()
-
-        # Post message
-        message = Message(author=self.request.user, thread=thread, text=data["text"])
-        message.save()
-        report_mentions(self.request, message.parse_anchors())
-
-        # Create link with blogpost
-        link = BlogBoardLink(thread=thread, post=self.blogpost)
-        link.save()
-
-        # We'll need this in get_succes_url()
-        self.thread = thread
-
+        self.thread = create_thread(self.request, form.cleaned_data["title"], form.cleaned_data["text"])
+        BlogBoardLink.objects.create(thread=self.thread, post=self.blogpost)
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -353,8 +347,7 @@ class MessageDeleteView(LoginRequiredMixin, RedirectView):
         if self.request.user.has_perm("board.can_destroy") or (
             self.request.user == message.author and message.is_time_to_delete()
         ):
-            previous = message.previous_message()
-            anchor = previous if previous else message.next_message()
+            anchor = message.previous_message() or message.next_message()
             message.delete()
 
             messages.success(self.request, "Le message a été supprimé.")
@@ -362,15 +355,12 @@ class MessageDeleteView(LoginRequiredMixin, RedirectView):
                 return reverse_lazy("board_message_show", kwargs={"message": anchor.pk})
             messages.success(self.request, "La discussion étant vide, elle a été supprimée également.")
             return reverse_lazy("board_latests")
-        if not self.request.user.has_perm("board.can_destroy"):
-            # User is not an admin, display a nicer message than 404.
-            messages.error(
-                self.request,
-                "Vous ne disposez que de 5 minutes pour supprimer ce message, et elles "
-                + "sont malheureusement écoulées.",
-            )
-            return reverse_lazy("board_message_show", kwargs={"message": message.pk})
-        raise Http404
+        # User is not an admin, display a nicer message than 404.
+        messages.error(
+            self.request,
+            "Vous ne disposez que de 5 minutes pour supprimer ce message, et elles sont malheureusement écoulées.",
+        )
+        return reverse_lazy("board_message_show", kwargs={"message": message.pk})
 
 
 class MessageMarkUnreadView(LoginRequiredMixin, RedirectView):
@@ -387,7 +377,7 @@ class MessageMarkUnreadView(LoginRequiredMixin, RedirectView):
         return reverse_lazy("board_latests")
 
 
-class BoardLatestsView(ListView):
+class BoardLatestsView(AnnotateFlagMixin, ListView):
     """
     List of threads ordered by last message date.
     """
@@ -399,14 +389,8 @@ class BoardLatestsView(ListView):
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 
-    def paginate_queryset(self, queryset, page_size):
-        (paginator, page, object_list, is_paginated) = super().paginate_queryset(queryset, page_size)
-        for thread in object_list:
-            thread.annotate_flag(self.request.user)
-        return paginator, page, object_list, is_paginated
 
-
-class BoardArchivesView(ListView):
+class BoardArchivesView(AnnotateFlagMixin, ListView):
     """
     List of threads ordered by first message date.
     """
@@ -417,12 +401,6 @@ class BoardArchivesView(ListView):
     queryset = Thread.objects.all()
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
-
-    def paginate_queryset(self, queryset, page_size):
-        (paginator, page, object_list, is_paginated) = super().paginate_queryset(queryset, page_size)
-        for thread in object_list:
-            thread.annotate_flag(self.request.user)
-        return paginator, page, object_list, is_paginated
 
 
 class BoardArchivesMessagesView(ListView):

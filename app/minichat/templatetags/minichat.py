@@ -31,14 +31,7 @@ def urlize2(value, arg, autoescape=True):
     Look into value for url (http://....) and replace
     those URL by <a href="url">arg</a>.
     """
-    if autoescape:
-        esc = conditional_escape
-    else:
-
-        def esc(value):
-            return value
-
-    value = esc(value)
+    value = conditional_escape(value) if autoescape else value
     substitute = rf'<a href="\1" rel="nofollow">{arg}</a>'
     return mark_safe(url_re.sub(substitute, value))
 
@@ -48,14 +41,7 @@ def urlize3(value, autoescape=True):
     """
     Look into value for url and replace by a glyphicon.
     """
-    if autoescape:
-        esc = conditional_escape
-    else:
-
-        def esc(value):
-            return value
-
-    value = esc(value)
+    value = conditional_escape(value) if autoescape else value
     substitute = (
         r'<a href="\1" title="\1" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-container="body" '
         r'class="fa-solid fa-up-right-from-square" rel="nofollow"></a>'

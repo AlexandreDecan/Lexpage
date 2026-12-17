@@ -90,3 +90,56 @@ class ManagersTests(TestCase):
         self.assertNotIn(archived, MessageBox.objects.unarchived())
         self.assertNotIn(deleted, MessageBox.objects.unarchived())
         self.assertNotIn(deleted, MessageBox.objects.archived())
+
+
+class ThreadModelTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.user1 = ActiveUser.objects.get(username="user1")
+        self.admin = ActiveUser.objects.get(username="admin")
+        self.other = ActiveUser.objects.get(pk=ActiveUser.objects.create_user("carol", "carol@example.com", "carol").pk)
+
+    def test_create_thread(self):
+        box = Thread.objects.create_thread(self.user1, "", "Premier message", [self.admin, self.other])
+        thread = box.thread
+        self.assertEqual(box.user, self.user1)
+        self.assertEqual(thread.title, "Conversation entre admin, carol et user1")
+        self.assertEqual(thread.recipients, sorted([self.user1, self.admin, self.other], key=lambda u: u.username))
+        self.assertEqual(thread.last_message.text, "Premier message")
+        self.assertEqual(thread.last_message.author, self.user1)
+        self.assertEqual(thread.number, 1)
+        box.refresh_from_db()
+        self.assertTrue(box.is_read)
+        self.assertFalse(MessageBox.objects.get(thread=thread, user=self.admin).is_read)
+
+    def test_create_thread_with_title(self):
+        box = Thread.objects.create_thread(self.user1, "Titre", "Texte", [self.admin])
+        self.assertEqual(box.thread.title, "Titre")
+
+    def test_post_message(self):
+        box = Thread.objects.create_thread(self.user1, "Titre", "Texte", [self.admin, self.other])
+        thread = box.thread
+        admin_box = MessageBox.objects.get(thread=thread, user=self.admin)
+        admin_box.mark_read()
+        admin_box.mark_archived()
+        admin_box.mark_starred()
+        other_box = MessageBox.objects.get(thread=thread, user=self.other)
+        other_box.mark_deleted()
+
+        result = thread.post_message(self.user1, "Réponse")
+        self.assertEqual(result, box)
+        thread.refresh_from_db()
+        self.assertEqual(thread.last_message.text, "Réponse")
+        self.assertEqual(thread.number, 2)
+
+        admin_box.refresh_from_db()
+        other_box.refresh_from_db()
+        box.refresh_from_db()
+        self.assertEqual(admin_box.status, MessageBox.STATUS_NORMAL)
+        self.assertTrue(admin_box.is_starred)
+        self.assertFalse(admin_box.is_read)
+        self.assertEqual(other_box.status, MessageBox.STATUS_NORMAL)
+        self.assertFalse(other_box.is_read)
+        self.assertTrue(box.is_read)
+        self.assertTrue(result.is_read)

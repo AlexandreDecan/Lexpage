@@ -2,9 +2,10 @@ from datetime import datetime, timedelta
 from profile.models import ActiveUser
 from unittest import mock
 
-from blog.forms import StaffCreatePostForm, UserCreatePostForm
+from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
 from blog.models import BlogPost
 from django.contrib.auth.models import Group, User
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -254,6 +255,38 @@ class FormsTests(TestCase):
         form = UserCreatePostForm({"title": "Titre", "abstract": "Chapeau", "priority": "5", "action": "4"})
         self.assertIn("action", form.errors)
 
+    def test_clean_tags(self):
+        self.assertEqual(clean_tags(""), [])
+        self.assertEqual(clean_tags("  Foo bar\tFOO  baz-1 bar_2 "), ["foo", "bar", "baz-1", "bar_2"])
+        self.assertEqual(clean_tags("Été ÉTÉ"), ["été"])
+
+    def test_clean_tags_errors(self):
+        for tags, message in [
+            ("ok a bb", 'Le tag "a" est trop court, il doit au moins faire 2 caractères.'),
+            ("ok b@d a", 'Le tag "b@d" contient des caractères non-autorisés.'),
+            ("ok a b@d", 'Le tag "a" est trop court, il doit au moins faire 2 caractères.'),
+        ]:
+            with self.assertRaisesMessage(ValidationError, message):
+                clean_tags(tags)
+
+    def test_tags_are_cleaned_by_forms(self):
+        form = UserCreatePostForm(
+            {"title": "Titre", "tags": "Foo bar foo", "abstract": "Chapeau", "priority": "5", "action": "1"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["tags"], "foo bar")
+        form = SearchByTagsForm({"tags": "Foo bar foo"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["tags"], "foo bar")
+
+    def test_widgets(self):
+        form = UserCreatePostForm()
+        self.assertEqual(form.fields["tags"].widget.attrs["class"], "tags_complete")
+        self.assertEqual(form.fields["abstract"].widget.attrs["rows"], 2)
+        self.assertEqual(form.fields["abstract"].widget.attrs["class"], "markup-input markup-input-markdown")
+        self.assertEqual(form.fields["text"].widget.attrs["class"], "markup-input markup-input-markdown")
+        self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["class"], "tags_complete")
+
 
 class ManagersTests(TestCase):
     def setUp(self):
@@ -301,3 +334,130 @@ class ManagersTests(TestCase):
             BlogPost.objects.published().get_tags_list(by_number=True, relative=False), [("b", 2), ("a", 1)]
         )
         self.assertEqual(BlogPost.objects.drafts().get_tags_list(), [])
+
+
+class EditBehaviourTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        Notification.objects.all().delete()
+        self.user1 = User.objects.get(username="user1")
+        self.user2 = User.objects.create_user("user2", "user2@example.com", "user2")
+
+    def create_post(self, status=BlogPost.STATUS_DRAFT, tags="hello", author=None, **kwargs):
+        return BlogPost.objects.create(
+            title="Titre", author=author or self.user1, tags=tags, abstract="Chapeau", status=status, **kwargs
+        )
+
+    def form(self, action, **kwargs):
+        return {"title": "Modifié", "tags": "aa bb", "abstract": "Nouveau", "text": "Texte", "priority": 2} | {
+            "action": action,
+            **kwargs,
+        }
+
+    def test_edit_by_another_user_is_hidden(self):
+        post = self.create_post()
+        self.client.login(username="user2", password="user2")
+        for url in ["blog_draft_edit", "blog_pending_edit"]:
+            url = reverse(url, kwargs={"pk": post.pk})
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url, self.form(UserCreatePostForm.ACTION_DRAFT)).status_code, 404)
+        post.refresh_from_db()
+        self.assertEqual(post.title, "Titre")
+
+    def test_edit_missing_post(self):
+        self.client.login(username="user1", password="user1")
+        url = reverse("blog_draft_edit", kwargs={"pk": 999999})
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, self.form(UserCreatePostForm.ACTION_DRAFT)).status_code, 404)
+
+    def test_edit_by_author(self):
+        post = self.create_post()
+        self.client.login(username="user1", password="user1")
+        url = reverse("blog_draft_edit", kwargs={"pk": post.pk})
+        response = self.client.get(url)
+        self.assertEqual(response.context["post"], post)
+        self.assertEqual(response.context["form"].initial["title"], "Titre")
+        self.assertEqual(response.context["form"].initial["action"], BlogPost.STATUS_DRAFT)
+        self.assertNotIsInstance(response.context["form"], StaffEditPostForm)
+
+        response = self.client.post(url, self.form(UserCreatePostForm.ACTION_DRAFT))
+        self.assertRedirects(response, reverse("blog_draft_list"), fetch_redirect_response=False)
+        post.refresh_from_db()
+        self.assertEqual((post.title, post.tags, post.abstract, post.text), ("Modifié", "aa bb", "Nouveau", "Texte"))
+        self.assertEqual(post.priority, 2)
+
+    def test_edit_published_quickshare(self):
+        post = self.create_post(status=BlogPost.STATUS_PUBLISHED, tags="quickshare", date_published=timezone.now())
+        self.client.login(username="user1", password="user1")
+        response = self.client.get(reverse("blog_post_edit", kwargs={"pk": post.pk}))
+        choices = list(response.context["form"].fields["action"].choices)
+        self.assertEqual(choices, [(UserCreatePostForm.ACTION_PUBLISH, "Modifier le billet")])
+
+    def test_edit_by_staff(self):
+        post = self.create_post(status=BlogPost.STATUS_SUBMITTED)
+        self.client.login(username="admin", password="admin")
+        response = self.client.get(reverse("blog_pending_edit", kwargs={"pk": post.pk}))
+        self.assertIsInstance(response.context["form"], StaffEditPostForm)
+
+    def test_approve_notifies_only_once(self):
+        post = self.create_post(status=BlogPost.STATUS_SUBMITTED)
+        self.client.login(username="admin", password="admin")
+        url = reverse("blog_pending_edit", kwargs={"pk": post.pk})
+        self.client.post(url, self.form(UserCreatePostForm.ACTION_APPROVE))
+        post.refresh_from_db()
+        self.assertEqual(post.status, BlogPost.STATUS_APPROVED)
+        self.assertEqual(post.approved_by.username, "admin")
+        self.assertEqual(Notification.objects.filter(recipient=self.user1, key=f"validate-{post.pk}").count(), 1)
+
+        Notification.objects.all().delete()
+        self.client.post(url, self.form(UserCreatePostForm.ACTION_APPROVE))
+        post.refresh_from_db()
+        self.assertEqual(post.status, BlogPost.STATUS_APPROVED)
+        self.assertFalse(Notification.objects.exists())
+
+    def test_pending_list_of_draft_page(self):
+        now = timezone.now()
+        drafts = [self.create_post(), self.create_post(status=BlogPost.STATUS_PUBLISHED)]
+        others = [self.create_post(status=BlogPost.STATUS_SUBMITTED, author=self.user2)]
+        pending = [
+            self.create_post(status=BlogPost.STATUS_APPROVED, priority=BlogPost.PRIORITY_NORMAL),
+            self.create_post(status=BlogPost.STATUS_SUBMITTED, priority=BlogPost.PRIORITY_NORMAL),
+            self.create_post(status=BlogPost.STATUS_SUBMITTED, priority=BlogPost.PRIORITY_HIGH),
+        ]
+        for i, post in enumerate(drafts + others + pending):
+            BlogPost.objects.filter(pk=post.pk).update(date_created=now + timedelta(minutes=i))
+
+        self.client.login(username="user1", password="user1")
+        response = self.client.get(reverse("blog_draft_list"))
+        self.assertEqual(list(response.context["pending_list"]), [pending[2], pending[0], pending[1]])
+
+
+class NextPreviousTests(TestCase):
+    def setUp(self):
+        author = User.objects.create_user("author", "author@example.com", "author")
+        now = timezone.now()
+
+        def post(status, minutes):
+            return BlogPost.objects.create(
+                title="Titre",
+                author=author,
+                abstract="Chapeau",
+                status=status,
+                date_published=now + timedelta(minutes=minutes),
+            )
+
+        self.p1 = post(BlogPost.STATUS_PUBLISHED, 1)
+        self.hidden = post(BlogPost.STATUS_HIDDEN, 2)
+        self.p3 = post(BlogPost.STATUS_PUBLISHED, 3)
+        self.p2 = post(BlogPost.STATUS_PUBLISHED, 2)
+
+    def test_next(self):
+        self.assertEqual(self.p1.get_next(), self.p2)
+        self.assertEqual(self.p2.get_next(), self.p3)
+        self.assertIsNone(self.p3.get_next())
+
+    def test_previous(self):
+        self.assertEqual(self.p3.get_previous(), self.p2)
+        self.assertEqual(self.p2.get_previous(), self.p1)
+        self.assertIsNone(self.p1.get_previous())

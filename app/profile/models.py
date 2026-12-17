@@ -55,9 +55,7 @@ class ActivationKeyManager(models.Manager):
         """
         Create a new user and return a pair user, key.
         """
-        new_user = User.objects.create_user(username, email, password)
-        new_user.is_active = False
-        new_user.save()
+        new_user = User.objects.create_user(username, email, password, is_active=False)
 
         salt = hashlib.sha1(str(random.random()).encode("utf-8")).hexdigest()[:5]
         key = hashlib.sha1((salt + username).encode("utf-8")).hexdigest()

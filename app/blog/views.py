@@ -7,6 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
@@ -156,9 +157,9 @@ class DraftPostListView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["pending_list"] = BlogPost.objects.submitted().filter(
-            author=self.request.user
-        ) | BlogPost.objects.approved().filter(author=self.request.user)
+        context["pending_list"] = BlogPost.objects.filter(
+            author=self.request.user, status__in=(BlogPost.STATUS_SUBMITTED, BlogPost.STATUS_APPROVED)
+        ).order_by("priority", "date_created")
         return context
 
 
@@ -190,12 +191,11 @@ def _handle_status(request, post, action):
         messages.success(request, "Le billet va être soumis aux modérateurs.")
     elif action == UserCreatePostForm.ACTION_APPROVE:
         # Only notify if the post wasn't yet accepted
-        if post.status != BlogPost.STATUS_APPROVED:
-            # Change status before doing the notification so that "pk" is always available
-            post.change_status(request.user, BlogPost.STATUS_APPROVED)
+        already_approved = post.status == BlogPost.STATUS_APPROVED
+        # Change status before doing the notification so that "pk" is always available
+        post.change_status(request.user, BlogPost.STATUS_APPROVED)
+        if not already_approved:
             notify_pending_approve(request.user, post)
-        else:
-            post.change_status(request.user, BlogPost.STATUS_APPROVED)
         messages.success(request, "Le billet a été approuvé pour la publication.")
     elif action == UserCreatePostForm.ACTION_PUBLISH:
         post.change_status(request.user, BlogPost.STATUS_PUBLISHED)
@@ -289,53 +289,47 @@ class PostEditView(LoginRequiredMixin, FormView):
         # not PUBLISHED...
         return reverse_lazy("blog_post_show", kwargs={"pk": self.kwargs["pk"]})
 
-    def get_initial(self):
-        # Raise 404 if post does not exist
+    @cached_property
+    def blogpost(self):
         post = get_object_or_404(BlogPost, pk=self.kwargs["pk"])
         if not post.can_be_viewed_by(self.request.user):
             # Raise 404, do not expose that this id exists with 403
             raise Http404
+        return post
 
+    def get_initial(self):
         return {
-            "title": post.title,
-            "tags": post.tags,
-            "abstract": post.abstract,
-            "text": post.text,
-            "priority": post.priority,
-            "action": post.status,
+            "title": self.blogpost.title,
+            "tags": self.blogpost.tags,
+            "abstract": self.blogpost.abstract,
+            "text": self.blogpost.text,
+            "priority": self.blogpost.priority,
+            "action": self.blogpost.status,
         }
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
-        context["post"] = BlogPost.objects.get(pk=self.kwargs["pk"])
+        context["post"] = self.blogpost
         return context
 
-    def get_form(self, form_class=None):
+    def get_form_class(self):
         # Change the form if user has permission...
-        if self.request.user.has_perm("blog.can_approve"):
-            form_class = StaffEditPostForm
-            return super().get_form(form_class)
+        return StaffEditPostForm if self.request.user.has_perm("blog.can_approve") else self.form_class
 
-        form = super().get_form()
-        post = get_object_or_404(BlogPost, pk=self.kwargs["pk"])
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
         if (
-            post.is_quickshare()
-            and post.status == BlogPost.STATUS_PUBLISHED
-            and post.can_be_viewed_by(self.request.user)
+            not self.request.user.has_perm("blog.can_approve")
+            and self.blogpost.is_quickshare()
+            and self.blogpost.status == BlogPost.STATUS_PUBLISHED
         ):
             form.fields["action"].choices = [(form.ACTION_PUBLISH, "Modifier le billet")]
             form.fields["action"].value = form.ACTION_PUBLISH
         return form
 
     def form_valid(self, form):
-        # Raise 404 if post does not exist
-        post = get_object_or_404(BlogPost, pk=self.kwargs["pk"])
-        if not post.can_be_viewed_by(self.request.user):
-            # Raise 404, do not expose that this id exists with 403
-            raise Http404
-
         data = form.cleaned_data
-        post = BlogPost.objects.get(pk=self.kwargs["pk"])
+        post = self.blogpost
         post.title = data["title"]
         post.tags = data["tags"]
         post.abstract = data["abstract"]

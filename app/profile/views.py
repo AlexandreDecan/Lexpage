@@ -20,16 +20,11 @@ class ProfileChangeView(LoginRequiredMixin, FormView):
     template_name = "profile/profile_edit.html"
 
     def get_initial(self):
-        initial = {}
         user = self.request.user
-        for field in user_fields:
-            initial[field] = getattr(user, field)
-
         profile = Profile.objects.get(user=user)
-        for field in profile_fields:
-            initial[field] = getattr(profile, field)
-
-        return initial
+        return {field: getattr(user, field) for field in user_fields} | {
+            field: getattr(profile, field) for field in profile_fields
+        }
 
     def form_valid(self, form):
         user = self.request.user
@@ -104,12 +99,9 @@ class RegistrationView(FormView):
 
     def form_valid(self, form):
         # Create new user
-        username, email, password = (
-            form.cleaned_data["username"],
-            form.cleaned_data["email"],
-            form.cleaned_data["password1"],
+        _, new_key = ActivationKey.objects.create_inactive_user(
+            form.cleaned_data["username"], form.cleaned_data["email"], form.cleaned_data["password1"]
         )
-        new_user, new_key = ActivationKey.objects.create_inactive_user(username, email, password)
 
         # Send email
         context = new_key.send_activation_email()

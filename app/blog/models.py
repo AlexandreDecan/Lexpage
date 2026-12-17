@@ -198,22 +198,12 @@ class BlogPost(models.Model):
     def get_next(self):
         """Return the next published post."""
 
-        return (
-            BlogPost.objects.published()
-            .filter(date_published__gt=self.date_published)
-            .order_by("date_published")
-            .first()
-        )
+        return BlogPost.objects.published().filter(date_published__gt=self.date_published).first()
 
     def get_previous(self):
         """Return the previous published post."""
 
-        return (
-            BlogPost.objects.published()
-            .filter(date_published__lt=self.date_published)
-            .order_by("-date_published")
-            .first()
-        )
+        return BlogPost.objects.published().filter(date_published__lt=self.date_published).last()
 
     def can_be_viewed_by(self, user):
         """

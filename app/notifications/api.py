@@ -24,7 +24,6 @@ class NotificationSerializer(ModelSerializer):
 
 
 class NotificationApiView(DestroyAPIView):
-    model = Notification
     serializer_class = NotificationSerializer
     permission_classes = (IsAuthenticated,)
 
@@ -40,7 +39,6 @@ class NotificationApiView(DestroyAPIView):
 
 
 class NotificationsListApiView(ListAPIView):
-    model = Notification
     serializer_class = NotificationSerializer
     permission_classes = (IsAuthenticated,)
 

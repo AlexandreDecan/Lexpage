@@ -22,9 +22,7 @@ class ThreadManager(models.Manager):
             usernames = sorted([user.get_username(), *(target.get_username() for target in targets)])
             title = f"Conversation entre {', '.join(usernames[:-1])} et {usernames[-1]}"
 
-        # Create thread
-        thread = Thread(title=title)
-        thread.save()  # Needed to have a PK value
+        thread = Thread.objects.create(title=title)
 
         # Create the message boxes of the user and of the targets
         user_box = MessageBox.objects.create(user=user, thread=thread)
@@ -72,25 +70,17 @@ class Thread(models.Model):
         :param text: text of the new message
         :return: user's MessageBox instance
         """
-        # Create message
-        message = Message(author=user, thread=self, text=text)
-        message.save()
-
-        self.last_message = message
+        self.last_message = Message.objects.create(author=user, thread=self, text=text)
         self.save()
 
-        # Update MessageBoxes
-        message_boxes = MessageBox.objects.filter(thread=self)
-        for message_box in message_boxes:
-            if message_box.status in (MessageBox.STATUS_DELETED, MessageBox.STATUS_ARCHIVED):
-                message_box.mark_normal()
-            message_box.save()
+        # Deleted and archived conversations are moved back to the inbox of the participants
+        MessageBox.objects.filter(
+            thread=self, status__in=(MessageBox.STATUS_DELETED, MessageBox.STATUS_ARCHIVED)
+        ).update(status=MessageBox.STATUS_NORMAL)
 
         # Update current user MessageBox's date_read
         message_box = MessageBox.objects.get(user=user, thread=self)
         message_box.mark_read()
-        message_box.save()
-
         return message_box
 
 

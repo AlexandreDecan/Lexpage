@@ -1,6 +1,7 @@
 import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
@@ -12,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers import dates
 
+from . import forms_search
 from .forms_search import SearchForm
 from .search import SEARCH
 from .templatetags import misc
@@ -434,3 +436,27 @@ class SearchFormTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["target"], 2)
         self.assertIn("target", SearchForm({"query_text": "lex", "target": "99"}).errors)
+
+    def test_query_text(self):
+        form = SearchForm({"query_text": "  lex  ", "target": "0"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["query_text"], "lex")
+        for query in ["", "   "]:
+            form = SearchForm({"query_text": query, "target": "0"})
+            self.assertEqual(form.errors["query_text"], ["Ce champ est obligatoire."])
+
+    def test_default_dates(self):
+        with mock.patch.object(forms_search, "today", return_value=datetime.date(2024, 2, 28)):
+            form = SearchForm({"query_text": "lex", "target": "0"})
+            self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["date_start"], datetime.date.min)
+        self.assertEqual(form.cleaned_data["date_end"], datetime.date(2024, 2, 29))
+
+    def test_given_dates(self):
+        form = SearchForm({"query_text": "lex", "target": "0", "date_start": "2020-01-02", "date_end": "2021-03-04"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["date_start"], datetime.date(2020, 1, 2))
+        self.assertEqual(form.cleaned_data["date_end"], datetime.date(2021, 3, 4))
+
+    def test_author_widget(self):
+        self.assertEqual(SearchForm().fields["author"].widget.attrs["class"], "author_complete")

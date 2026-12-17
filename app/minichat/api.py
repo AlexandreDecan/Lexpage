@@ -67,7 +67,6 @@ class PostedMessageSerializer(MessageSerializer):
 
 
 class MinichatLatestMessagesView(ListAPIView):
-    model = Message
     serializer_class = MessageSerializer
 
     def get_queryset(self):
@@ -90,7 +89,6 @@ class MinichatMessagePostView(CreateAPIView):
     We need CreateAPIView because there is ONE method we do not overwrite: get_success_headers
     """
 
-    model = Message
     permission_classes = (IsAuthenticated,)
     serializer_class = PostedMessageSerializer
 
@@ -117,17 +115,10 @@ class MinichatMessagePostView(CreateAPIView):
         with transaction.atomic():
             messages = [Message.objects.create(user=self.request.user, text=part) for part in split_text(message.text)]
 
-        anchors = []
-        for part in messages:
-            for anchor in part.parse_anchors():
-                if anchor not in anchors:
-                    anchors.append(anchor)
+        anchors = dict.fromkeys(anchor for part in messages for anchor in part.parse_anchors())
 
         data = serializer.data
         data["messages"] = [PostedMessageSerializer(part).data for part in messages]
         data["anchors"] = [anchor.get_username() for anchor in anchors]
         headers = self.get_success_headers(serializer.data)
         return Response(data, status=status.HTTP_201_CREATED, headers=headers)
-
-    class Meta:
-        fields = ("text",)

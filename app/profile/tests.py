@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -104,6 +105,37 @@ class RegisterViewsTests(TestCase):
     def test_register_failed(self):
         response = self.client.get(reverse("registration_activation_failed"))
         self.assertEqual(response.status_code, 200)
+
+    def test_create_inactive_user(self):
+        user, key = ActivationKey.objects.create_inactive_user("newbie", "newbie@example.com", "password-123")
+        user.refresh_from_db()
+        self.assertEqual((user.username, user.email), ("newbie", "newbie@example.com"))
+        self.assertFalse(user.is_active)
+        self.assertTrue(user.check_password("password-123"))
+        self.assertTrue(Profile.objects.filter(user=user).exists())
+        self.assertEqual(key.user, user)
+        self.assertRegex(key.key, r"^[0-9a-f]{40}$")
+
+    @patch("django_recaptcha.fields.ReCaptchaField.validate", return_value=None)
+    def test_register_post(self, _validate):
+        form = {
+            "username": "newbie",
+            "email": "newbie@example.com",
+            "password1": "password-123",
+            "password2": "password-123",
+            "g-recaptcha-response": "PASSED",
+        }
+        response = self.client.post(reverse("registration_register"), form)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "profile/registration_complete.html")
+        user = User.objects.get(username="newbie")
+        self.assertFalse(user.is_active)
+        self.assertEqual(user.email, "newbie@example.com")
+        self.assertTrue(user.check_password("password-123"))
+        self.assertEqual(response.context["user"], user)
+        self.assertEqual(response.context["activation_key"], ActivationKey.objects.get(user=user).key)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["newbie@example.com"])
 
     def test_register_activate(self):
         response = self.client.post(reverse("registration_activate"), {"key": "error"})
@@ -254,6 +286,32 @@ class ProfileViewsTests(TestCase):
         # Check only some field.
         self.assertEqual(profile.city, "hello")
         self.assertEqual(profile.website_name, "Lexpage")
+
+    def test_edit_initial(self):
+        user = User.objects.get(username="user1")
+        user.first_name, user.last_name, user.email = "Prénom", "Nom", "user1@example.com"
+        user.save()
+        profile = Profile.objects.get(user=user)
+        profile.city, profile.country, profile.birthdate = "Mons", 28, datetime.date(1980, 5, 6)
+        profile.save()
+
+        initial = self.client.get(reverse("profile_edit")).context["form"].initial
+        self.assertEqual(
+            initial,
+            {
+                "first_name": "Prénom",
+                "last_name": "Nom",
+                "email": "user1@example.com",
+                "gender": profile.gender,
+                "birthdate": datetime.date(1980, 5, 6),
+                "country": 28,
+                "city": "Mons",
+                "website_name": profile.website_name,
+                "website_url": profile.website_url,
+                "theme": profile.theme,
+                "avatar": profile.avatar,
+            },
+        )
 
 
 class AvatarValidationTests(TestCase):

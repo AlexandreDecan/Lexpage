@@ -13,18 +13,13 @@ def clean_tags(tagstr):
     Take a string and returns a list of unique tags,
     in lowercase. Raise a forms.ValidationError if there is
     one tag with less than 2 chars."""
-    re_tag = re.compile(r"^[\w\-]{2,}$", re.UNICODE)
-
-    tags = [x.lower().strip() for x in tagstr.split()]
-    new_tags = []
+    tags = list(dict.fromkeys(tagstr.lower().split()))
     for tag in tags:
         if len(tag) < 2:
             raise forms.ValidationError(f'Le tag "{tag}" est trop court, il doit au moins faire 2 caractères.')
-        if re_tag.match(tag) is None:
+        if not re.fullmatch(r"[\w\-]+", tag):
             raise forms.ValidationError(f'Le tag "{tag}" contient des caractères non-autorisés.')
-        if tag not in new_tags:
-            new_tags.append(tag)
-    return new_tags
+    return tags
 
 
 class SearchByTagsForm(forms.ModelForm):
@@ -101,8 +96,7 @@ class UserCreatePostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["tags"].widget.attrs.update({"class": "tags_complete"})
-        self.fields["abstract"].widget.attrs.update({"rows": 2})
-        self.fields["abstract"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
+        self.fields["abstract"].widget.attrs.update({"rows": 2, "class": "markup-input markup-input-markdown"})
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
 
     def clean_tags(self):

@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
 from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
-from minichat.templatetags.minichat import highlight_anchor, urlize2
+from minichat.templatetags.minichat import highlight_anchor, urlize2, urlize3
 from notifications.models import Notification
 from rest_framework.test import APITestCase
 
@@ -104,6 +104,20 @@ class FiltersTests(TestCase):
         self.assertEqual(
             urlize2('"https://a.com"', "lien"), '&quot;<a href="https://a.com" rel="nofollow">lien</a>&quot;'
         )
+
+    def test_urlize_autoescape(self):
+        link = '<a href="https://a.com" rel="nofollow">lien</a>'
+        self.assertEqual(urlize2("<b>https://a.com</b>", "lien"), f"&lt;b&gt;{link}&lt;/b&gt;")
+        self.assertEqual(urlize2("<b> https://a.com </b>", "lien", autoescape=False), f"<b> {link} </b>")
+
+    def test_urlize3(self):
+        icon = (
+            '<a href="https://a.com" title="https://a.com" data-bs-toggle="tooltip" data-bs-placement="top" '
+            'data-bs-container="body" class="fa-solid fa-up-right-from-square" rel="nofollow"></a>'
+        )
+        self.assertEqual(urlize3("<b>https://a.com</b>"), f"&lt;b&gt;{icon}&lt;/b&gt;")
+        self.assertEqual(urlize3("<b> https://a.com </b>", autoescape=False), f"<b> {icon} </b>")
+        self.assertEqual(urlize3("Pas de lien"), "Pas de lien")
 
 
 class SplitTextTests(TestCase):
