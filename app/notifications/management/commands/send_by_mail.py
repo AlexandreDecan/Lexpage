@@ -4,6 +4,8 @@ from commons.context_processors import global_settings
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
+from django.utils.timezone import now
+from helpers.dates import local_now
 from notifications.models import Notification
 
 
@@ -43,13 +45,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # Check if current hour is in task_hours. If not, stop.
-        if datetime.datetime.now().hour not in Command.task_hours:
+        if local_now().hour not in Command.task_hours:
             return
 
         print("Task: notifications by mail.")
 
-        min_date = datetime.datetime.now() - Command.min_delay
-        max_date = datetime.datetime.now() - Command.max_delay
+        min_date = now() - Command.min_delay
+        max_date = now() - Command.max_delay
 
         # Retrieve the list of pending notifications
         notifications = Notification.objects.filter(date__gte=max_date, date__lt=min_date)

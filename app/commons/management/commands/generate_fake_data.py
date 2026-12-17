@@ -25,6 +25,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
+from django.utils import timezone
 from django.utils.text import slugify
 from messaging.models import Message as PrivateMessage
 from messaging.models import MessageBox
@@ -91,7 +92,7 @@ class Command(BaseCommand):
 
         self.rng = random.Random(options["seed"])
         self.prefix = options["prefix"]
-        self.now = datetime.datetime.now().replace(microsecond=0)
+        self.now = timezone.now().replace(microsecond=0)
         scale = options["scale"]
 
         if User.objects.filter(username__startswith=self.prefix + "_").exists():

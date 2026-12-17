@@ -1,6 +1,6 @@
-from datetime import datetime
 from profile.models import Profile
 
+from django.utils.timezone import now
 from helpers.request import is_incognito
 
 
@@ -15,5 +15,5 @@ class SetLastVisitMiddleware:
             # We ignore status code 302 so the last_visit is not updated at the login page redirect
             # Without this, when a user would log in, the last_visit datetime would be the login
             # time and not the time we reach the home page.
-            Profile.objects.filter(user=request.user).update(last_visit=datetime.now())
+            Profile.objects.filter(user=request.user).update(last_visit=now())
         return response

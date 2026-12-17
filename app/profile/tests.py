@@ -405,13 +405,8 @@ class AutocompleteTests(TestCase):
 
 class BirthdayTests(TestCase):
     def age_at(self, today, birthdate):
-        class FakeDate(datetime.date):
-            @classmethod
-            def today(cls):
-                return today
-
         profile = Profile(birthdate=birthdate)
-        with patch("profile.models.datetime.date", FakeDate):
+        with patch("profile.models.today", return_value=today):
             return profile.get_birthdate(), profile.get_birthday_age()
 
     def test_yesterday_today_tomorrow(self):

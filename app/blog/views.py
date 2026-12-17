@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.defaultfilters import force_escape
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
+from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
 from django.views.generic.dates import MonthArchiveView
 from django.views.generic.edit import FormView
@@ -223,7 +224,7 @@ class QuickShareCreateView(FormView):
             tags=" ".join(data["tags"]),
             abstract=data["content"],
             priority=BlogPost.PRIORITY_HIGH,
-            date_published=datetime.datetime.now(),
+            date_published=now(),
         )
         post.save()
 

@@ -1,4 +1,3 @@
-import datetime
 import difflib
 
 from blog.models import BlogPost
@@ -6,6 +5,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils.timezone import now
 from helpers.mentions import find_mentioned_users, strip_bbcode_quotes
 
 USE_DIFF_FOR_HISTORY = True
@@ -125,7 +125,7 @@ class Message(models.Model):
         message is not moderated.
         :return: Boolean
         """
-        return not self.moderated and (datetime.datetime.now() - self.date).total_seconds() <= 5 * 60
+        return not self.moderated and (now() - self.date).total_seconds() <= 5 * 60
 
     def previous_message(self):
         """

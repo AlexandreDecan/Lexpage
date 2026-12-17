@@ -1,7 +1,6 @@
-import datetime
-
 from django import template
 from django.template.defaultfilters import date as _date
+from django.utils.timezone import now
 
 register = template.Library()
 
@@ -16,7 +15,7 @@ def split(value, key):
 
 @register.filter(name="shorttimesince")
 def shorttimesince(date, other_date=None):
-    other_date = datetime.datetime.now() if other_date is None else other_date
+    other_date = now() if other_date is None else other_date
     delta = (other_date - date).total_seconds()
 
     if delta < 60:

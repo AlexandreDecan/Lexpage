@@ -1,6 +1,7 @@
 import datetime
 
 from django import forms
+from helpers.dates import today
 
 from .search import SEARCH
 from .widgets import DateInput
@@ -46,7 +47,7 @@ class SearchForm(forms.Form):
 
     def clean_date_end(self):
         if not self.cleaned_data["date_end"]:
-            return datetime.date.today() + datetime.timedelta(1)
+            return today() + datetime.timedelta(1)
         return self.cleaned_data["date_end"]
 
     def clean_target(self):

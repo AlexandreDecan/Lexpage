@@ -5,6 +5,7 @@ from profile.api import UserSerializer
 from commons.templatetags.smiley import smiley
 from django.core.cache import cache
 from django.db import transaction
+from django.utils.timezone import now
 from minichat.templatetags.minichat import urlize3
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -101,7 +102,7 @@ class MinichatMessagePostView(CreateAPIView):
         message = Message(user=self.request.user, text=serializer.validated_data["text"])
         substitute = message.substitute()
         if substitute:
-            if datetime.datetime.now() - substitute.date > datetime.timedelta(minutes=5):
+            if now() - substitute.date > datetime.timedelta(minutes=5):
                 # Notice that ValidationError comes from rest_framework.serializers, not Django!
                 raise ValidationError("Un message ne peut être modifié que dans les 5 minutes qui suivent sa création.")
             if len(substitute.text) > MESSAGE_MAX_LENGTH:

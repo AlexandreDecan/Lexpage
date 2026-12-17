@@ -9,6 +9,8 @@ from django.core.paginator import Paginator
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
+from helpers import dates
 
 from .search import SEARCH
 from .templatetags import misc
@@ -394,3 +396,16 @@ class SlicedPaginationTests(TestCase):
         for tag in ("{% sliced_pagination page 5 %}", "{% sliced_pagination page 5 to sliced %}"):
             with self.subTest(tag=tag), self.assertRaisesMessage(TemplateSyntaxError, "sliced_pagination takes"):
                 Template("{% load sliced_pagination %}" + tag)
+
+
+class DatesHelpersTests(TestCase):
+    def test_naive(self):
+        self.assertTrue(timezone.is_naive(dates.local_now()))
+        self.assertEqual(dates.today(), dates.local_now().date())
+
+    @override_settings(USE_TZ=True)
+    def test_aware(self):
+        current = dates.local_now()
+        self.assertTrue(timezone.is_aware(current))
+        self.assertEqual(str(current.tzinfo), "Europe/Brussels")
+        self.assertEqual(dates.today(), timezone.localdate())

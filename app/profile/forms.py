@@ -7,6 +7,7 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, Se
 from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
+from helpers.dates import today
 
 from .models import Profile
 
@@ -98,8 +99,8 @@ class ChangeProfileForm(forms.ModelForm):
 
     def clean_birthdate(self):
         if self.cleaned_data["birthdate"]:
-            if (self.cleaned_data["birthdate"] > datetime.date.today() - datetime.timedelta(365 * 5)) or (
-                self.cleaned_data["birthdate"] < datetime.date.today() - datetime.timedelta(365 * 100)
+            if (self.cleaned_data["birthdate"] > today() - datetime.timedelta(365 * 5)) or (
+                self.cleaned_data["birthdate"] < today() - datetime.timedelta(365 * 100)
             ):
                 raise forms.ValidationError("La date choisie n'est pas cohérente.")
         return self.cleaned_data["birthdate"]

@@ -3,12 +3,13 @@ from profile.models import ActiveUser
 
 from django import template
 from django.db.models import Q
+from helpers.dates import today as current_date
 
 register = template.Library()
 
 
 def birthday():
-    today = datetime.date.today()
+    today = current_date()
     yesterday = today - datetime.timedelta(1)
     tomorrow = today + datetime.timedelta(1)
 

@@ -1,7 +1,7 @@
-import datetime
-
 from blog.models import BlogPost
 from django.core.management.base import BaseCommand
+from django.utils.timezone import now
+from helpers.dates import today as current_date
 
 
 class Command(BaseCommand):
@@ -12,7 +12,7 @@ class Command(BaseCommand):
     # number_per_day = [(1, 2), ]
 
     def handle(self, *args, **options):
-        today = datetime.date.today()
+        today = current_date()
 
         # Do not publish on sunday and in public holiday
         if today.weekday() == 6:
@@ -39,7 +39,7 @@ class Command(BaseCommand):
         # Time of latest published post today
         try:
             latest_post = BlogPost.published.filter(date_published__gte=today).order_by("date_published").last()
-            latest_delay = (datetime.datetime.now() - latest_post.date_published).total_seconds()
+            latest_delay = (now() - latest_post.date_published).total_seconds()
         except Exception:
             latest_delay = 10 * delay  # Ensure a new publication
 

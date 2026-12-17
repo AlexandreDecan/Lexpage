@@ -8,11 +8,8 @@ from django.contrib.auth.models import User, UserManager
 from django.db import models
 from django.template.loader import render_to_string
 from django.urls import reverse
-
-try:
-    from django.utils.timezone import now as datetime_now
-except ImportError:
-    datetime_now = datetime.datetime.now
+from django.utils.timezone import now
+from helpers.dates import today
 
 
 class ActiveUserManager(UserManager):
@@ -98,7 +95,7 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
         Return true if the current activation key has expired.
         """
         exp_date = datetime.timedelta(days=settings.ACCOUNT_ACTIVATION_DAYS)
-        return self.user.date_joined + exp_date <= datetime_now()
+        return self.user.date_joined + exp_date <= now()
 
     def send_activation_email(self):
         """
@@ -438,10 +435,9 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
     def get_age(self):
         """Return the age of the user, or None if birthdate is unset."""
         if self.birthdate:
-            # return int(((datetime.date.today() - self.birthdate).days) / 365.2425)
-            today = datetime.date.today()
+            current = today()
             born = self.birthdate
-            return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+            return current.year - born.year - ((current.month, current.day) < (born.month, born.day))
         else:
             return None
 
@@ -449,14 +445,14 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         """Return the occurrence of the birthday that is the closest to today
         (possibly in the previous or next year, e.g. around new year).
         This is mainly useful for 'naturalday' filter."""
-        today = datetime.date.today()
+        current = today()
         candidates = []
-        for year in (today.year - 1, today.year, today.year + 1):
+        for year in (current.year - 1, current.year, current.year + 1):
             try:
                 candidates.append(datetime.date(year, self.birthdate.month, self.birthdate.day))
             except ValueError:  # February 29th on a non-leap year
                 pass
-        return min(candidates, key=lambda d: abs(d - today))
+        return min(candidates, key=lambda d: abs(d - current))
 
     def get_birthday_age(self):
         """Return the age of the user at the birthday returned by get_birthdate."""
