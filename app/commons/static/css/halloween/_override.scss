@@ -22,14 +22,7 @@ h2 {
 }
 
 .pagecontent, .sidebar-block {
-  background-color: white;
-  padding: 0px $padding-large-horizontal $padding-large-vertical $padding-large-horizontal;
-  margin-bottom: 30px;
-
-  @include z-depth(4);
-
-  border-radius: 0px 0px $border-radius $border-radius;
-  border-top: 6px solid $brand-primary;
+  border-top-color: $brand-primary;
   background-image: linear-gradient(color.adjust($brand-primary-alt, $lightness: 50%), white 45px);
 }
 

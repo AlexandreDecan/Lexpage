@@ -22,9 +22,10 @@ form .markup-toolbar {
 
   padding: 4px;
 
-  .btn-group {
-    float: none;
-  }
+  // On one line that scrolls, with a space between the groups (as with Bootstrap 3, whose .btn-toolbar
+  // spaced its groups by 5px; Bootstrap 5 makes it a flexbox without spacing)
+  flex-wrap: nowrap;
+  gap: 5px;
 
   .btn {
     background-color: #ffffff;

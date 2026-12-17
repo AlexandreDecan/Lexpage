@@ -15,6 +15,31 @@ h4, h5, h6 {
   margin-top: 0;
 }
 
+// Blockquotes had a gray left border in Bootstrap 3
+blockquote {
+  padding: 10px 20px;
+  margin: 0 0 20px;
+  font-size: $font-size-base * 1.25;
+  border-left: 5px solid $gray-lighter;
+
+  p, ul, ol {
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  footer, small, .small {
+    display: block;
+    font-size: 80%;
+    line-height: $line-height-base;
+    color: $gray-light;
+
+    &::before {
+      content: "\2014\00A0"; // em dash, nbsp
+    }
+  }
+}
+
 // Wells
 .well {
   min-height: 20px;
@@ -23,7 +48,6 @@ h4, h5, h6 {
   background-color: $well-bg;
   border: 1px solid $well-border;
   border-radius: $border-radius;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .05);
 
   blockquote {
     border-color: rgba(0, 0, 0, .15);
@@ -57,6 +81,7 @@ h4, h5, h6 {
 
 // Pagination was an inline block, which its parent could center.
 .pagination {
+  --#{$prefix}pagination-border-radius: #{$border-radius};
   display: inline-flex;
   margin: 20px 0;
 }

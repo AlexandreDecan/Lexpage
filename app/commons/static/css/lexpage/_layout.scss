@@ -35,13 +35,11 @@ a[name] {
 
 .pagecontent, .sidebar-block {
   background-color: white;
-  padding: 0px $padding-large-horizontal $padding-large-vertical $padding-large-horizontal;
+  padding: 0 20px 20px 20px;
   margin-bottom: 30px;
-
-  @include z-depth(4);
-
-  border-radius: 0px 0px $border-radius $border-radius;
-  border-top: 6px solid $brand-primary-alt;
+  border-top: 4px solid $brand-primary-alt;
+  border-radius: $border-radius-lg;
+  box-shadow: $soft-shadow;
 }
 
 .form-text {
@@ -61,9 +59,10 @@ a[name] {
 }
 
 h2 {
-  font-size: $h2-font-size;
+  font-size: $h2-font-size * .9;
+  letter-spacing: -.01em;
   color: $brand-primary;
-  border-bottom: 2px dotted $brand-primary;
+  border-bottom: 2px solid rgba($brand-primary-alt, .15);
   padding-bottom: $padding-base-vertical;
 }
 
@@ -84,6 +83,13 @@ input[type="file"] {
   padding-top: 0px;
 }
 
+.form-control, .form-select {
+  &:focus {
+    border-color: $brand-primary-alt;
+    box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
+  }
+}
+
 
 
 // /////// Buttons
@@ -91,19 +97,17 @@ input[type="file"] {
 .pagination .page-link {
   text-align: center;
 
+  // Rise on hover without moving the layout
   &:hover {
-    box-shadow: 0 2px 4px 2px rgba(0, 0, 0, 0.25);
-
-    margin-top: -2px;
-    margin-bottom: 2px;
+    transform: translateY(-1px);
+    box-shadow: $soft-shadow-light;
   }
 }
 
 // Disable for pagination
 .pagination .disabled .page-link:hover {
+  transform: none;
   box-shadow: none;
-  margin-top: 0px;
-  margin-bottom: 0px;
 }
 
 .btn-default {

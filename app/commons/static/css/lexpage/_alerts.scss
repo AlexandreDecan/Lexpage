@@ -5,9 +5,7 @@
 .alert {
   margin-bottom: 30px;
   border: none;
-  border-top: 6px solid;
-  border-top-left-radius: 0px;
-  border-top-right-radius: 0px;
-
-  @include z-depth(4);
+  border-top: 4px solid;
+  border-radius: $border-radius;
+  box-shadow: $soft-shadow-light;
 }

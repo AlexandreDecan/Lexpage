@@ -1,75 +1,7 @@
 //
-// Overrides of the Lexpage theme only (style.scss): softer shapes and shadows
+// Overrides of the Lexpage theme only (style.scss)
 // --------------------------------------------------
-
-$soft-shadow:          0 6px 20px rgba(0, 0, 0, .25);
-$soft-shadow-light:    0 2px 8px rgba(0, 0, 0, .12);
-
-// Navbar
-.navbar {
-  box-shadow: $soft-shadow;
-
-  .navbar-brand {
-    letter-spacing: .02em;
-  }
-
-  .dropdown-menu {
-    border-radius: 0 0 $border-radius $border-radius;
-    box-shadow: $soft-shadow;
-  }
-}
 
 #slogan {
   color: color.adjust($brand-info, $lightness: 25%);
-}
-
-// Content blocks
-.pagecontent, .sidebar-block {
-  padding: 0 20px 20px 20px;
-  border-top: 4px solid $brand-primary-alt;
-  border-radius: $border-radius-lg;
-  box-shadow: $soft-shadow;
-}
-
-.alert {
-  border-top-width: 4px;
-  border-radius: $border-radius;
-  box-shadow: $soft-shadow-light;
-}
-
-h2 {
-  font-size: $h2-font-size * .9;
-  letter-spacing: -.01em;
-  border-bottom: 2px solid rgba($brand-primary-alt, .15);
-}
-
-// Buttons rise on hover without moving the layout
-.btn, .pagination .page-link {
-  &:hover {
-    margin-top: 0;
-    margin-bottom: 0;
-    transform: translateY(-1px);
-    box-shadow: $soft-shadow-light;
-  }
-}
-
-.pagination .disabled .page-link:hover {
-  transform: none;
-}
-
-.pagination {
-  --#{$prefix}pagination-border-radius: #{$border-radius};
-}
-
-.well {
-  border-color: rgba($brand-primary-alt, .15);
-  box-shadow: none;
-}
-
-// Forms
-.form-control, .form-select {
-  &:focus {
-    border-color: $brand-primary-alt;
-    box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
-  }
 }

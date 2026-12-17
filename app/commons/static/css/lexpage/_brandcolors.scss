@@ -1,20 +1,7 @@
 //
-// Brand colors and typography of the Lexpage theme, loaded before the variables (see _variables.scss).
-// Other themes have their own brand colors, and keep the default typography.
+// Brand colors of the Lexpage theme, loaded before the variables (see _variables.scss)
 // --------------------------------------------------
 
 $brand-primary:         color.adjust(#2c4250, $lightness: 10%);
 $brand-primary-alt:     color.adjust(#1565c0, $lightness: -10%);
 $brand-info:            #5a7ea8;
-
-$body-color:            #2b3440;
-$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-$font-size-base:        .9375rem;  // 15px
-$line-height-base:      1.5;
-$headings-font-weight:  600;
-// Icons of the buttons, centered for this font (measured with Noto Sans, the system font of Linux)
-$btn-icon-vertical-align: 0.0625em;
-
-$border-radius-sm:      4px;
-$border-radius:         8px;
-$border-radius-lg:      12px;

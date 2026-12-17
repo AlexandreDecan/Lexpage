@@ -178,10 +178,14 @@
 
   } // end of large screen
 
+  // Above the message, at its right: placed from its bottom, so that the gap does not depend on the font size
   .message-date {
-    float: right;
-    margin-top: -24px;
+    position: absolute;
+    bottom: 100%;
+    right: $padding-base-horizontal;
+    margin-bottom: 5px;
     font-size: $font-size-sm;
+    line-height: 1.2;
 
     &, a {
       color: $text-muted !important;

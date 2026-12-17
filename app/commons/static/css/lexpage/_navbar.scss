@@ -10,7 +10,7 @@
   min-height: $navbar-height;
   background-color: $navbar-default-bg;
   border: none;
-  @include z-depth(5);
+  box-shadow: $soft-shadow;
   // Hidden when scrolling down, see scripts.js
   transition: top .2s ease-in-out, box-shadow .3s ease-out;
 
@@ -20,6 +20,7 @@
     line-height: 20px;
     font-size: $font-size-lg;
     font-weight: bold;
+    letter-spacing: .02em;
   }
 
   .navbar-toggler {
@@ -65,7 +66,7 @@
     padding-top: $padding-large-vertical;
     padding-bottom: $padding-large-vertical;
     border-radius: 0 0 $border-radius $border-radius;
-    @include z-depth(4);
+    box-shadow: $soft-shadow;
   }
 
   // The notifications open on hover (see notifications.js)
