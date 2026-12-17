@@ -1,6 +1,7 @@
 from profile.models import ActiveUser
 
 from blog.models import BlogPost
+from board.forms import MessageModerateForm
 from board.models import Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
@@ -331,3 +332,14 @@ class MentionTests(TestCase):
         response = self.client.get(reverse("board_thread_show", kwargs={"thread": self.thread.pk}))
         self.assertContains(response, "mention-input")
         self.assertContains(response, f'data-mention-url="{reverse("profile_api_list")}"')
+
+
+class FormsTests(TestCase):
+    def test_moderated_is_a_boolean(self):
+        for value, expected in (("True", True), ("False", False)):
+            form = MessageModerateForm({"text": "Texte", "moderated": value})
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertIs(form.cleaned_data["moderated"], expected)
+
+    def test_invalid_moderated(self):
+        self.assertIn("moderated", MessageModerateForm({"text": "Texte", "moderated": "yes"}).errors)

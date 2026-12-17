@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers import dates
 
+from .forms_search import SearchForm
 from .search import SEARCH
 from .templatetags import misc
 from .templatetags.markup_bbcode import bbcode
@@ -425,3 +426,11 @@ class SmileyTests(TestCase):
     def test_missing_directory(self):
         with override_settings(STATIC_ROOT="/nonexistent", STATIC_URL="/static/"):
             self.assertEqual(smiley(":lol: ;-)"), ':lol: <img alt=";-)" src="/static/images/smiley/wink.gif"/>')
+
+
+class SearchFormTests(TestCase):
+    def test_target_is_an_integer(self):
+        form = SearchForm({"query_text": "lex", "target": "2"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["target"], 2)
+        self.assertIn("target", SearchForm({"query_text": "lex", "target": "99"}).errors)

@@ -2,7 +2,7 @@ from datetime import datetime
 from profile.models import ActiveUser
 from unittest import mock
 
-from blog.forms import UserCreatePostForm
+from blog.forms import StaffCreatePostForm, UserCreatePostForm
 from blog.models import BlogPost
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -238,3 +238,17 @@ class AutocompleteTests(TestCase):
         response = self.client.get(reverse("blog_api_tags"), {"query": "graveleux"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual({"query": "graveleux", "suggestions": []}, response.data)
+
+
+class FormsTests(TestCase):
+    def test_action_and_priority_are_integers(self):
+        form = StaffCreatePostForm(
+            {"title": "Titre", "tags": "tag", "abstract": "Chapeau", "text": "", "priority": "2", "action": "3"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["action"], BlogPost.STATUS_APPROVED)
+        self.assertEqual(form.cleaned_data["priority"], BlogPost.PRIORITY_HIGH)
+
+    def test_invalid_action(self):
+        form = UserCreatePostForm({"title": "Titre", "abstract": "Chapeau", "priority": "5", "action": "4"})
+        self.assertIn("action", form.errors)

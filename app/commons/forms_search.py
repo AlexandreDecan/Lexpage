@@ -13,7 +13,9 @@ class SearchForm(forms.Form):
         label="Texte à rechercher",
         help_text="Les termes doivent être séparés par un espace, et peuvent être groupés à l'aide de guillemets.",
     )
-    target = forms.ChoiceField(label="Rechercher dans...", choices=[(i, v["title"]) for i, v in enumerate(SEARCH)])
+    target = forms.TypedChoiceField(
+        coerce=int, label="Rechercher dans...", choices=[(i, v["title"]) for i, v in enumerate(SEARCH)]
+    )
     author = forms.CharField(
         required=False, label="Filtrer par auteur", help_text="Laissez vide si vous ne souhaitez pas ce critère."
     )
@@ -48,6 +50,3 @@ class SearchForm(forms.Form):
         if not self.cleaned_data["date_end"]:
             return today() + datetime.timedelta(1)
         return self.cleaned_data["date_end"]
-
-    def clean_target(self):
-        return int(self.cleaned_data["target"])

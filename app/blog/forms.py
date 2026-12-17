@@ -91,10 +91,12 @@ class UserCreatePostForm(forms.ModelForm):
         (ACTION_PUBLISH, "Publier directement"),
     )
 
-    priority = forms.ChoiceField(
-        choices=BlogPost.PRIORITY_CHOICES, label="Priorité", initial=BlogPost.PRIORITY_NORMAL, required=True
+    priority = forms.TypedChoiceField(
+        coerce=int, choices=BlogPost.PRIORITY_CHOICES, label="Priorité", initial=BlogPost.PRIORITY_NORMAL, required=True
     )
-    action = forms.ChoiceField(choices=ACTION_CHOICES[1:3], label="Action", initial=ACTION_DRAFT, required=True)
+    action = forms.TypedChoiceField(
+        coerce=int, choices=ACTION_CHOICES[1:3], label="Action", initial=ACTION_DRAFT, required=True
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -107,16 +109,14 @@ class UserCreatePostForm(forms.ModelForm):
         tags = clean_tags(self.cleaned_data["tags"])
         return " ".join(tags)
 
-    def clean_action(self):
-        return int(self.cleaned_data["action"])
-
     class Meta:
         model = BlogPost
         fields = ["title", "tags", "abstract", "text", "priority"]
 
 
 class StaffCreatePostForm(UserCreatePostForm):
-    action = forms.ChoiceField(
+    action = forms.TypedChoiceField(
+        coerce=int,
         choices=UserCreatePostForm.ACTION_CHOICES[1:],
         label="Action",
         initial=UserCreatePostForm.ACTION_DRAFT,
@@ -129,7 +129,8 @@ class StaffCreatePostForm(UserCreatePostForm):
 
 
 class UserEditPostForm(UserCreatePostForm):
-    action = forms.ChoiceField(
+    action = forms.TypedChoiceField(
+        coerce=int,
         choices=UserCreatePostForm.ACTION_CHOICES[:3],
         label="Action",
         initial=UserCreatePostForm.ACTION_DRAFT,
@@ -142,7 +143,8 @@ class UserEditPostForm(UserCreatePostForm):
 
 
 class StaffEditPostForm(UserEditPostForm):
-    action = forms.ChoiceField(
+    action = forms.TypedChoiceField(
+        coerce=int,
         choices=UserCreatePostForm.ACTION_CHOICES,
         label="Action",
         initial=UserCreatePostForm.ACTION_APPROVE,

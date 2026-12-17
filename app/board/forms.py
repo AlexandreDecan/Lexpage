@@ -26,17 +26,13 @@ class MessageForm(forms.ModelForm):
 
 class MessageModerateForm(forms.ModelForm):
     MODERATE_CHOICES = ((False, "Modifier le message"), (True, "Modérer le message"))
-    moderated = forms.ChoiceField(required=True, label="Action", choices=MODERATE_CHOICES)
+    moderated = forms.TypedChoiceField(
+        required=True, label="Action", choices=MODERATE_CHOICES, coerce=lambda value: value == "True"
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["text"].widget.attrs.update(text_widget_attrs())
-        # self.fields['moderated'].widget = forms.HiddenInput()
-
-    def clean_moderated(self):
-        if self.cleaned_data["moderated"] == "True":
-            return True
-        return False
 
     class Meta:
         model = Message
