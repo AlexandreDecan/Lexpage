@@ -36,6 +36,18 @@
 
         <a name="msg{{message.pk}}"></a>
 
+        {% if missed and message.pk == missed.message %}
+            <div class="alert alert-warning board-missed-messages">
+                <span class="fa-solid fa-triangle-exclamation"></span>
+                {% if missed.count == 1 %}
+                    Un message que vous n'aviez pas lu a été posté avant le vôtre.
+                {% else %}
+                    {{ missed.count }} messages que vous n'aviez pas lus ont été postés avant le vôtre.
+                {% endif %}
+                <a class="alert-link" href="{% url 'board_message_show' missed.first %}">{% if missed.count == 1 %}Voir ce message{% else %}Voir le premier{% endif %}</a>
+            </div>
+        {% endif %}
+
         {% include "board/_message.html" with message=message %}
 
         {% if thread.flag.message == message %}

@@ -18,6 +18,7 @@ from .models import BlogBoardLink, Flag, Message, MessageHistory, Thread
 MESSAGES_PER_THREADPAGE = 10
 THREADS_PER_PAGE = 20
 MESSAGES_PER_PAGE = 50  # archives
+MISSED_MESSAGES_SESSION_KEY = "board_missed_messages"
 
 
 def report_mentions(request, users):
@@ -91,6 +92,11 @@ class ThreadView(ListView):
         if self.request.user.is_authenticated:
             context["form"] = MessageForm()
 
+        # Warn, next to the message just posted, about the messages posted in between
+        missed = self.request.session.pop(MISSED_MESSAGES_SESSION_KEY, None)
+        if missed and any(message.pk == missed["message"] for message in context["message_list"]):
+            context["missed"] = missed
+
         return context
 
 
@@ -137,11 +143,37 @@ class ThreadReplyView(LoginRequiredMixin, FormView):
         context["thread"] = self.thread
         return context
 
+    def unread_messages(self):
+        """
+        Messages of the thread that the current user has not read yet, according to their flag.
+        Without a flag, we cannot tell what was read, so no message is considered.
+        """
+        flag = Flag.objects.filter(user=self.request.user, thread=self.thread).select_related("message").first()
+        if flag is None:
+            return Message.objects.none()
+        return Message.objects.filter(thread=self.thread, date__gt=flag.message.date)
+
     def form_valid(self, form):
+        unread = self.unread_messages()
+        count = unread.count()
+        first_unread = unread.first() if count else None
+
         data = form.cleaned_data
         message = Message(author=self.request.user, thread=self.thread, text=data["text"])
         message.save()
         report_mentions(self.request, message.parse_anchors())
+
+        if count:
+            self.request.session[MISSED_MESSAGES_SESSION_KEY] = {
+                "message": message.pk,
+                "first": first_unread.pk,
+                "count": count,
+            }
+            if count == 1:
+                text = "Un message que vous n'aviez pas lu a été posté avant le vôtre."
+            else:
+                text = f"{count} messages que vous n'aviez pas lus ont été postés avant le vôtre."
+            messages.warning(self.request, text)
 
         return super().form_valid(form)
 

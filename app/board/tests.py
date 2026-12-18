@@ -465,3 +465,58 @@ class BoardViewsBehaviourTests(TestCase):
         thread = next(thread for thread in response.context["thread_list"] if thread.pk == self.thread.pk)
         self.assertEqual(thread.status, Thread.STATUS_UPDATED)
         self.assertEqual(thread.flag.message, self.messages[3])
+
+    def reply(self, text="Ma réponse"):
+        return self.client.post(reverse("board_thread_reply", kwargs={"thread": self.thread.pk}), {"text": text})
+
+    def last_page(self):
+        return self.client.get(reverse("board_thread_show_last", kwargs={"thread": self.thread.pk}))
+
+    def test_reply_warns_about_unread_messages(self):
+        self.client.login(username="user1", password="user1")
+        Flag.objects.read(self.user1, self.messages[8], force=True)
+
+        response = self.reply()
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)],
+            ["2 messages que vous n'aviez pas lus ont été postés avant le vôtre."],
+        )
+
+        reply = Message.objects.filter(thread=self.thread).latest()
+        response = self.last_page()
+        self.assertEqual(response.context["missed"], {"message": reply.pk, "first": self.messages[9].pk, "count": 2})
+        self.assertContains(response, "2 messages que vous n&#x27;aviez pas lus ont été postés avant le vôtre.")
+        self.assertContains(response, reverse("board_message_show", kwargs={"message": self.messages[9].pk}))
+
+        # The banner is only displayed once
+        response = self.last_page()
+        self.assertNotIn("missed", response.context)
+
+    def test_reply_warns_about_message_posted_while_writing(self):
+        self.client.login(username="user1", password="user1")
+        self.last_page()
+        other = Message.objects.create(author=self.admin, thread=self.thread, text="Réponse concurrente")
+
+        response = self.reply()
+        self.assertEqual(
+            [str(m) for m in get_messages(response.wsgi_request)],
+            ["Un message que vous n'aviez pas lu a été posté avant le vôtre."],
+        )
+        response = self.last_page()
+        self.assertEqual(response.context["missed"]["first"], other.pk)
+        self.assertContains(response, "Un message que vous n&#x27;aviez pas lu a été posté avant le vôtre.")
+
+    def test_reply_without_unread_messages(self):
+        self.client.login(username="user1", password="user1")
+        self.last_page()
+
+        response = self.reply()
+        self.assertEqual(list(get_messages(response.wsgi_request)), [])
+        self.assertNotIn("missed", self.last_page().context)
+
+    def test_reply_without_flag(self):
+        self.client.login(username="user1", password="user1")
+
+        response = self.reply()
+        self.assertEqual(list(get_messages(response.wsgi_request)), [])
+        self.assertNotIn("missed", self.last_page().context)
