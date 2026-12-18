@@ -229,7 +229,6 @@ class SplitInputTests(MinichatSeleniumTests):
         self.set_text("word " * 60)
         backdrop = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form .minichat-input-backdrop")
         self.assertEqual(backdrop.size, self.input_element.size)
-        self.selenium.save_screenshot("/tmp/claude-1000/s/486583023818/scratchpad/minichat.png")
 
     def test_no_newline(self):
         self.set_text("Hello\nWorld")
