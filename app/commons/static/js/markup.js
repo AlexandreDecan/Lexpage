@@ -155,6 +155,87 @@ function board_add_quote(messageid, url, target) {
 };
 
 
+function board_selection_quote(target) {
+    /* Display a floating button next to the text selected in a message, that adds
+    the selected passage to the quoted parts in given target.
+     */
+    var button = $('<button>', {"type": "button", "class": "btn btn-sm btn-primary board-selection-quote"})
+        .append($('<span>', {"class": "fa-regular fa-comments"}))
+        .append(" Citer")
+        .hide()
+        .appendTo("body");
+    var message = null;     // .message-content containing the current selection
+    var pointerDown = false;
+    var timer = null;
+
+    function hide() {
+        message = null;
+        button.hide();
+    }
+
+    function containing_message(node) {
+        return $(node).closest(".board-message .message-text").closest(".message-content").get(0);
+    }
+
+    function update() {
+        var sel = window.getSelection();
+        if (sel.rangeCount === 0 || sel.isCollapsed || sel.toString().trim().length === 0) {
+            return hide();
+        }
+
+        // The selection must lie within the text of a single message
+        var range = sel.getRangeAt(0);
+        var start = containing_message(range.startContainer);
+        if (!start || start !== containing_message(range.endContainer)) {
+            return hide();
+        }
+        message = start;
+
+        // Place the button just below the end of the selection, so that it does not
+        // overlap the selection menu that mobile browsers display above it.
+        var rects = range.getClientRects();
+        var rect = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
+        button.show();
+        var maxLeft = document.documentElement.clientWidth - button.outerWidth() - 5;
+        button.css({
+            top: rect.bottom + window.scrollY + 8,
+            left: Math.max(5, Math.min(rect.right - button.outerWidth() / 2, maxLeft)) + window.scrollX
+        });
+    }
+
+    function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            if (!pointerDown) { update(); }
+        }, 150);
+    }
+
+    $(document).on("selectionchange", function () {
+        if (window.getSelection().isCollapsed) { hide(); }
+        schedule();
+    });
+    $(document).on("mousedown", function (e) {
+        if (!button.is(e.target) && !$.contains(button.get(0), e.target)) { pointerDown = true; }
+    });
+    $(document).on("mouseup", function () {
+        pointerDown = false;
+        schedule();
+    });
+    $(window).on("resize", schedule);
+
+    // Keep the selection when the button is clicked
+    button.on("mousedown", function (e) { e.preventDefault(); });
+    button.on("click", function () {
+        if (!message) { return; }
+        var link = $(message).find("a[data-addquote]");
+        $(message).closest(".board-message").addClass("message-quoted");
+        board_add_quote(link.attr("data-messageid"), link.attr("data-addquote"), target);
+        window.getSelection().removeAllRanges();
+        hide();
+    });
+};
+
+
 function preview_markup(url, source_text, target_element) {
     var text=source_text;
 
