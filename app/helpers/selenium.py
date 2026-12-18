@@ -3,6 +3,7 @@ from time import sleep
 from unittest import skipIf
 
 from django.conf import settings
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
 from django.test import LiveServerTestCase
 from django.urls import reverse
@@ -14,9 +15,13 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 
+# Without minification, the live server serves the source files (no collectstatic needed, changes are seen at once).
+# With minification (DJANGO_MINIFY=1, as in the CI), it serves the collected files of STATIC_ROOT, as in production.
+LiveServerBase = LiveServerTestCase if settings.MINIFY_JS or settings.MINIFY_CSS else StaticLiveServerTestCase
+
 
 @skipIf(not getattr(settings, "SELENIUM_WEBDRIVER", None), "Selenium webdriver is not defined")
-class LexpageSeleniumTestCase(LiveServerTestCase):
+class LexpageSeleniumTestCase(LiveServerBase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

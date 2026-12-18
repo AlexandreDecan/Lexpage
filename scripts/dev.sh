@@ -7,7 +7,8 @@
 #   init               migrate, loaddata devel et createsuperuser (première utilisation)
 #   run [args]         serveur de développement sur http://localhost:8000 (manage.py runserver)
 #   test [args]        tests unitaires, avec les réglages de la CI (settings_dev, fichiers minifiés)
-#   selenium [args]    tests Selenium dans Firefox sans interface (settings_dev, fichiers minifiés)
+#   selenium [args]    tests Selenium dans Firefox sans interface (settings_dev, fichiers minifiés et collectés ;
+#                      DJANGO_MINIFY=0 pour servir directement les fichiers sources)
 #   manage args...     n'importe quelle commande manage.py (settings_dev)
 #   psql               console psql sur la base de développement
 #   down               arrête les conteneurs (les données sont conservées)
@@ -97,12 +98,16 @@ case "$command" in
   selenium)
     need_frontend
     up
-    # LiveServerTestCase sert les fichiers statiques collectés (STATIC_ROOT), comme la CI.
-    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage collectstatic --noinput -v 0
+    # Par défaut, comme la CI : fichiers minifiés et collectés (STATIC_ROOT), servis par le serveur de test.
+    # DJANGO_MINIFY=0 : le serveur de test sert directement les fichiers sources, sans collectstatic.
+    minify="${DJANGO_MINIFY:-1}"
+    case "${minify,,}" in
+      1|true|yes|on) DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage collectstatic --noinput -v 0 ;;
+    esac
     # Firefox passe en mode sans interface dès que MOZ_HEADLESS est non vide, même « 0 » :
     # MOZ_HEADLESS=0 retire donc la variable pour afficher la fenêtre.
     if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; fi
-    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 \
+    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY="$minify" \
       SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver \
       manage test -p 'tests_selenium*.py' "$@"
     ;;
