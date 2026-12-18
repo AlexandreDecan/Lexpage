@@ -204,3 +204,11 @@
     text-align: right;
   }
 }
+
+// Floating button displayed when some text of a message is selected
+.board-selection-quote {
+  position: absolute;
+  z-index: $zindex-popover;
+  white-space: nowrap;
+  @include z-depth(1);
+}

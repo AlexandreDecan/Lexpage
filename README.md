@@ -174,6 +174,10 @@ scripts/dev.sh test blog.tests           # une application ou un module
 scripts/dev.sh selenium                  # tests Selenium (Firefox sans interface ; MOZ_HEADLESS=0 pour le voir)
 ```
 
+Comme la CI, `scripts/dev.sh selenium` teste les fichiers statiques minifiés et collectés (`collectstatic`). Avec
+`DJANGO_MINIFY=0 scripts/dev.sh selenium`, le serveur de test sert directement les fichiers sources : une
+modification d'un script ou d'une feuille de style (après `npm run build`) est prise en compte sans `collectstatic`.
+
 Django crée et supprime lui-même une base `test_appdb` sur le PostgreSQL de développement. Pour mesurer la couverture :
 
 ```sh

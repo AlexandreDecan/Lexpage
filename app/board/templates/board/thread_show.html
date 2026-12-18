@@ -91,6 +91,9 @@
                 $(this).closest(".board-message").addClass("message-quoted");
                 board_add_quote($(this).attr("data-messageid"), $(this).attr("data-addquote"), target);
             });
+
+            // Floating button to quote the text selected in a message
+            board_selection_quote(target);
         });
         </script>
 
