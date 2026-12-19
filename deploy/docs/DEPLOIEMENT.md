@@ -19,6 +19,7 @@ serveur
 ├── nginx (HTTPS, statiques)  ──►  127.0.0.1:8000  ──►  conteneur « web » (gunicorn)  ──►  conteneur « db » (PostgreSQL 19)
 │                                                         └──►  conteneur « redis »
 ├── volume Docker lexpage_pgdata  (données de PostgreSQL)
+├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post
 └── /srv/lexpage/repo  (clone Git)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
 ```
 
@@ -221,39 +222,55 @@ local : sa version est toujours celle du serveur, et aucun mot de passe ne circu
 dans les journaux). Le service `db` doit tourner : `deploy/update.sh` le démarre. `compose.prod.yaml` exige
 `LEXPAGE_IMAGE` pour tout le fichier : `backup.sh`, lancé seul (timer), y met une valeur factice
 (`lexpage:backup-unused`), le service `db` n'utilisant pas l'image de l'application. Cette sauvegarde est lancée à
-chaque mise à jour ; pour une sauvegarde **quotidienne hors serveur**, un timer systemd :
+chaque mise à jour ; la sauvegarde **quotidienne** est assurée par `deploy/systemd/lexpage-backup.timer` (03:30, 14
+sauvegardes conservées, voir « Tâches planifiées » ci-dessous).
 
-```ini
-# /etc/systemd/system/lexpage-backup.service
-[Unit]
-Description=Sauvegarde PostgreSQL de Lexpage
-After=docker.service
+Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en garder une copie ailleurs
+(surcharge `ExecStartPost=` de `lexpage-backup.service`, voir l'en-tête du fichier), et **vérifier** cette copie
+(`sha256sum -c`, `pg_restore --list`, restauration test dans un conteneur `postgres:19` jetable : voir la section 2 du
+runbook). Le dump ne contient **pas les avatars** (`static_pub/images/avatars`) : les copier hors serveur de la même façon.
 
-[Service]
-Type=oneshot
-User=deploy
-ExecStart=/srv/lexpage/repo/deploy/backup.sh --keep 14
-# Copie hors du serveur (à adapter : rsync, rclone, ...) :
-# ExecStartPost=/usr/bin/rclone copy /srv/lexpage/repo/deploy/backups remote:lexpage-backups --max-age 2d
+## Tâches planifiées : `deploy/systemd`
 
-# /etc/systemd/system/lexpage-backup.timer
-[Unit]
-Description=Sauvegarde quotidienne de Lexpage
+Les unités systemd sont versionnées dans `deploy/systemd/` :
 
-[Timer]
-OnCalendar=*-*-* 03:30:00
-Persistent=true
+| Fichier | Rôle |
+| --- | --- |
+| `lexpage-task@.service` | Modèle : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
+| `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
+| `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
+| `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures ; reprendre la fréquence de l'ancien crontab si elle était plus fine. |
+| `lexpage-backup.service`, `lexpage-backup.timer` | `deploy/backup.sh --keep 14`, chaque jour à 03:30. |
 
-[Install]
-WantedBy=timers.target
+Tous les timers ont `Persistent=true` : une exécution manquée pendant un arrêt du serveur est rattrapée au démarrage.
+Les journaux sont dans `journalctl`.
+
+**Installation** (en root, après le premier déploiement, puisque `task.sh` exige `.current-image`) :
+
+```sh
+install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage-* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer
+systemctl list-timers 'lexpage-*'
 ```
 
-Activer avec `systemctl enable --now lexpage-backup.timer`. Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en
-garder une copie ailleurs, et **vérifier** cette copie (`sha256sum -c`, `pg_restore --list`, restauration test dans un
-conteneur `postgres:19` jetable : voir la section 2 du runbook).
+Les fichiers supposent l'utilisateur `deploy` et le clone dans `/srv/lexpage/repo`. Pour d'autres valeurs, ne pas modifier
+les copies, mais créer une surcharge (`systemctl edit lexpage-task@.service`, puis de même pour `lexpage-backup.service`) :
 
-Les **tâches planifiées** de l'application (`send_by_mail`, `publish_next_post`, `clean`) sont aussi des timers systemd :
-voir la section 4 du runbook.
+```ini
+[Service]
+User=autre-utilisateur
+WorkingDirectory=/opt/lexpage/deploy
+ExecStart=
+ExecStart=/opt/lexpage/deploy/task.sh %i
+```
+
+(la ligne `ExecStart=` vide efface la commande d'origine). Les fichiers étant copiés, les **réinstaller** (`install` puis
+`daemon-reload`) quand une mise à jour du dépôt les modifie ; les surcharges sont conservées.
+
+**Test à la main** : `systemctl start lexpage-task@clean.service && journalctl -u lexpage-task@clean.service -n 20`, ou
+directement `deploy/task.sh clean` en tant que `deploy`. Pour suspendre une tâche : `systemctl disable --now
+lexpage-<tâche>.timer`.
 
 ## Variables d'environnement (`lexpage.env`)
 
