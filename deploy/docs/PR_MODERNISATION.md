@@ -40,7 +40,7 @@ L'étape 6 apporte notamment :
   modèles `deploy/lexpage.env.example` et `deploy/env.example`, commande `manage.py https_avatars` ;
 - `settings_production` : erreurs 500 envoyées aux `ADMINS`, clés reCAPTCHA **obligatoires**, `EMAIL_USE_SSL`,
   `DJANGO_SECURE_PROXY_SSL_HEADER` vrai par défaut (derrière nginx) ; gunicorn : journal d'accès et `GUNICORN_TIMEOUT` ;
-- runbook adapté à une **réinstallation sous CentOS Stream ou Fedora Server** (Docker CE,
+- runbook adapté à une **réinstallation sous AlmaLinux** (Docker CE,
   `firewalld`, SELinux, certbot, timers systemd) et à l'absence de snapshot : sauvegardes hors serveur vérifiées et
   répétition complète sur VM temporaire ;
 - correction de `manage.py clean` (`BaseCommand`) et de `Profile.avatar` (champ statique ; règle « https seulement en
@@ -105,7 +105,7 @@ L'étape 6 apporte notamment :
    **nouvelles clés reCAPTCHA v2 « case à cocher »** pour le domaine de production (**les deux clés sont obligatoires**),
    reprendre le SMTP (`EMAIL_USE_TLS` ou `EMAIL_USE_SSL`), définir `DJANGO_CSRF_TRUSTED_ORIGINS` et `DJANGO_ADMINS`
    (destinataires des erreurs 500), `ANALYTICS=false`.
-5. **Installer la pile sur le serveur** (CentOS Stream ou Fedora Server probable, runbook section 3) : Docker CE (pas
+5. **Installer la pile sur le serveur** (AlmaLinux 10, ou 9 si le processeur n'est pas x86-64-v3 ; runbook section 3) : Docker CE (pas
    Podman), `firewalld` (SSH, HTTP, HTTPS), **SELinux** (lecture des statiques par nginx : à valider sur le serveur
    réel), nginx et certbot. Rien à installer pour PostgreSQL : c'est le service `db`.
 6. **Restaurer** : `pg_restore` du dump dans le service `db`, avatars dans `static_pub/images/avatars/`, puis premier

@@ -29,14 +29,13 @@ sur l'hôte) et `redis:7`.
 ## Prérequis serveur
 
 - **Docker CE** (dépôt officiel Docker, pas Podman) avec le plugin `docker compose` (BuildKit est inclus), `curl` et
-  `git`. Sur CentOS Stream / Fedora Server (famille RHEL, `dnf`), Podman est souvent installé : ne pas installer
+  `git`. Serveur cible : **AlmaLinux** 10 (processeur x86-64-v3) ou 9. Podman peut y être installé : ne pas installer
   `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
-  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile). Debian et Ubuntu restent
-  possibles (dépôt apt de Docker).
+  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile).
 - Un utilisateur de déploiement membre du groupe `docker`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
   l'image (npm, PyPI) lors du build.
-- Sous SELinux (CentOS, Fedora, RHEL) et `firewalld` : voir plus bas (« SELinux et firewalld »).
+- SELinux (*enforcing* sur AlmaLinux) et `firewalld` : voir plus bas (« SELinux et firewalld »).
 - Un reverse proxy qui termine HTTPS (voir plus bas).
 - **Ni serveur ni client PostgreSQL sur l'hôte** : PostgreSQL est le service `db`, et `pg_dump`, `pg_restore` et `psql`
   s'exécutent dans son conteneur (`docker compose exec db ...`).
@@ -93,7 +92,7 @@ et restauration, dans une fenêtre de maintenance :
    (`docker compose -f compose.prod.yaml exec db rm -rf /var/lib/postgresql/19`), ce qui permet de revenir en arrière
    en remettant `postgres:19`.
 
-### SELinux et firewalld (CentOS Stream, Fedora Server)
+### SELinux et firewalld (AlmaLinux)
 
 À valider sur le serveur réel (ni la CI ni la répétition ne tournent sous SELinux ni `firewalld`) :
 
