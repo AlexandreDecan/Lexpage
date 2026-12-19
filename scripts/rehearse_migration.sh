@@ -374,19 +374,25 @@ ENV
   r "- Durée totale de \`update.sh\` (sauvegarde, build Docker sans cache local, migrate, démarrage, smoke test) : **${update_seconds} s**"
   r "- Sauvegarde \`pg_dump\` faite par update.sh dans le conteneur du service \`db\` : $(du -h "$backup" | cut -f1), $(wc -l < "$dir/backup.list") entrées lisibles par \`pg_restore --list\`"
   r "- Versions de l'image prod : $(compose_run python -c 'import sys, django, psycopg, gunicorn; print("Python", sys.version.split()[0], "; Django", django.get_version(), "; psycopg", psycopg.__version__, "; gunicorn", gunicorn.__version__)')"
-  # Exposition et authentification de PostgreSQL : aucun port publié sur l'hôte ; par TCP, le bon mot de passe est
-  # accepté et un mauvais refusé (SCRAM, règle « host » de l'image).
+  # Exposition et authentification de PostgreSQL : aucun port publié sur l'hôte ; depuis un AUTRE conteneur du réseau du
+  # compose (comme le service web, avec POSTGRES_HOST=db), le bon mot de passe est accepté et un mauvais refusé (SCRAM,
+  # règle « host all all all scram-sha-256 » de l'image). Le test ne peut pas se faire depuis le conteneur db lui-même :
+  # l'image y accepte sans mot de passe (trust) les connexions locales, 127.0.0.1 compris.
   [ -z "$(docker port "$name" 2>/dev/null)" ] || die "le service db publie un port sur l'hôte : $(docker port "$name")."
-  docker exec -e PGPASSWORD="$APP_PW" "$name" psql -h 127.0.0.1 -U "$APP_ROLE" -d "$APP_DB" -XAtc 'SELECT 1' \
-    > "$LOGS/auth-positive-pg$v.log" 2>&1 || { cat "$LOGS/auth-positive-pg$v.log"; die "connexion TCP avec le bon mot de passe refusée."; }
+  local db_net
+  db_net="$(docker inspect -f '{{range $k, $n := .NetworkSettings.Networks}}{{$k}} {{end}}' "$name" | awk '{print $1}')"
+  [ -n "$db_net" ] || die "réseau du service db introuvable."
+  net_psql() { docker run --rm --network "$db_net" -e PGPASSWORD="$1" "$LEXPAGE_PG_IMAGE" \
+    psql -h db -U "$APP_ROLE" -d "$APP_DB" -XAtc 'SELECT 1'; }
+  net_psql "$APP_PW" > "$LOGS/auth-positive-pg$v.log" 2>&1 \
+    || { cat "$LOGS/auth-positive-pg$v.log"; die "connexion par le réseau du compose avec le bon mot de passe refusée."; }
   local wrong_password_refused
-  if docker exec -e PGPASSWORD=wrong-password "$name" psql -h 127.0.0.1 -U "$APP_ROLE" -d "$APP_DB" -XAtc 'SELECT 1' \
-      > "$LOGS/auth-negative-pg$v.log" 2>&1; then
+  if net_psql wrong-password > "$LOGS/auth-negative-pg$v.log" 2>&1; then
     die "connexion avec un mauvais mot de passe acceptée !"
   fi
   wrong_password_refused="$(grep -o 'password authentication failed[^"]*' "$LOGS/auth-negative-pg$v.log" | head -n 1)"
   [ -n "$wrong_password_refused" ] || die "le refus d'un mauvais mot de passe n'a pas la forme attendue : $(cat "$LOGS/auth-negative-pg$v.log")"
-  r "- PostgreSQL : aucun port publié sur l'hôte ; connexion TCP avec le bon mot de passe **acceptée**, avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
+  r "- PostgreSQL : aucun port publié sur l'hôte ; depuis un autre conteneur du réseau du compose (hôte \`db\`), connexion avec le bon mot de passe **acceptée**, avec un mauvais mot de passe **refusée** (\`$wrong_password_refused\`)"
 
   # Diagnostic (deploy/check.sh) : service db, base, exposition, Redis, connexion de l'application.
   "$REPO/deploy/check.sh" > "$LOGS/check-pg$v.log" 2>&1 || { cat "$LOGS/check-pg$v.log"; die "deploy/check.sh a signalé un échec."; }
