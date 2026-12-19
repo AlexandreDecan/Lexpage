@@ -1,0 +1,12 @@
+# Sauvegarde quotidienne de Lexpage (lexpage-backup.service). Installation : docs/DEPLOIEMENT.md,
+# « Tâches planifiées : deploy/systemd ».
+
+[Unit]
+Description=Lexpage : sauvegarde quotidienne (03:30)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

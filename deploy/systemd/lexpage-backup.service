@@ -1,0 +1,20 @@
+# Sauvegarde PostgreSQL quotidienne (deploy/backup.sh, 14 sauvegardes conservées), lancée par lexpage-backup.timer.
+# Installation et chemins à adapter : docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
+#
+# ⚠️ Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : ajouter une copie ailleurs par une
+# surcharge (systemctl edit lexpage-backup.service), par exemple :
+#   [Service]
+#   ExecStartPost=/usr/bin/rclone copy /srv/lexpage/repo/deploy/backups remote:lexpage-backups --max-age 2d
+# Les avatars (static_pub/images/avatars) ne sont PAS dans le dump : les copier de la même façon.
+
+[Unit]
+Description=Lexpage : sauvegarde PostgreSQL
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/lexpage/repo/deploy
+ExecStart=/srv/lexpage/repo/deploy/backup.sh --keep 14
+TimeoutStartSec=1h

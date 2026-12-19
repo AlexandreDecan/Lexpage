@@ -474,50 +474,26 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    - ⚠️ Lors de ce **premier** déploiement, il n'y a **pas d'image précédente** : le retour automatique est sans effet.
      En cas d'échec, corriger la cause (`docker compose -f deploy/compose.prod.yaml logs web`) et relancer le script, ou
      restaurer le dump (section 7).
-4. **Tâches planifiées** à recréer, avec des **timers systemd** (plus naturels que cron ici : journaux dans
-   `journalctl`, exécution manuelle avec `systemctl start`). Elles lancent une commande de gestion dans l'image courante :
+4. **Tâches planifiées** à recréer, avec les **timers systemd** versionnés dans `deploy/systemd/` (plus naturels que cron
+   ici : journaux dans `journalctl`, exécution manuelle avec `systemctl start`, rattrapage après un arrêt). Ils lancent
+   une commande de gestion dans l'image courante, par `deploy/task.sh` :
    - `send_by_mail` : e-mails de notifications en attente, **toutes les heures** (le code n'envoie qu'à 12 h) ;
    - `publish_next_post` : publication planifiée des billets, **toutes les heures** (le code tolère 10 minutes
-     d'imprécision ; reprendre la fréquence de l'ancien crontab relevé en 1.2) ;
-   - `clean` : suppression des inscriptions non activées et expirées, **une fois par jour**. La commande est
-     **corrigée** dans cette PR (elle utilisait `NoArgsCommand`, supprimé de Django).
+     d'imprécision ; reprendre la fréquence de l'ancien crontab relevé en 1.2, en surchargeant `OnCalendar=`) ;
+   - `clean` : suppression des inscriptions non activées et expirées, **une fois par jour** (04:15). La commande est
+     **corrigée** dans cette PR (elle utilisait `NoArgsCommand`, supprimé de Django) ;
+   - et la **sauvegarde quotidienne** (`lexpage-backup.timer`, 03:30), à compléter par une copie hors serveur.
 
-   Une unité modèle commune (`/etc/systemd/system/lexpage-task@.service`) :
-   ```ini
-   [Unit]
-   Description=Lexpage : commande de gestion %i
-   After=docker.service
-   Requires=docker.service
-
-   [Service]
-   Type=oneshot
-   User=deploy
-   WorkingDirectory=/srv/lexpage/repo/deploy
-   # $$ : échappement systemd du signe dollar ; .current-image est écrit par deploy/update.sh
-   ExecStart=/bin/sh -c 'LEXPAGE_IMAGE=$$(cut -d" " -f1 .current-image) exec docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py %i'
+   Installation, chemins à adapter et test à la main : [DEPLOIEMENT.md](DEPLOIEMENT.md), « Tâches planifiées :
+   `deploy/systemd` ». En résumé :
+   ```sh
+   install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage-* /etc/systemd/system/
+   systemctl daemon-reload
+   systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer
+   systemctl start lexpage-task@clean.service && journalctl -u lexpage-task@clean.service -n 20
    ```
-   et un timer par tâche (`/etc/systemd/system/lexpage-send_by_mail.timer`, `lexpage-publish_next_post.timer`,
-   `lexpage-clean.timer`) :
-   ```ini
-   [Unit]
-   Description=Lexpage : send_by_mail
-
-   [Timer]
-   # pour clean : OnCalendar=*-*-* 04:15:00
-   OnCalendar=hourly
-   Unit=lexpage-task@send_by_mail.service
-   Persistent=true
-
-   [Install]
-   WantedBy=timers.target
-   ```
-   (pour les deux autres : `Unit=lexpage-task@publish_next_post.service` et `Unit=lexpage-task@clean.service`).
-   Puis `systemctl daemon-reload && systemctl enable --now lexpage-send_by_mail.timer lexpage-publish_next_post.timer
-   lexpage-clean.timer`. Test à la main : `systemctl start lexpage-task@clean.service && journalctl -u
-   'lexpage-task@clean.service' -n 20`. Si l'on préfère cron, la ligne équivalente est
-   `0 * * * * cd /srv/lexpage/repo/deploy && LEXPAGE_IMAGE=$(cut -d' ' -f1 .current-image) docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py send_by_mail`
-   (idem avec `clean` une fois par jour). Ajouter aussi le timer de sauvegarde quotidienne hors serveur
-   ([DEPLOIEMENT.md](DEPLOIEMENT.md)).
+   Si l'on préfère cron, la ligne équivalente est
+   `0 * * * * /srv/lexpage/repo/deploy/task.sh send_by_mail` (idem avec `clean` une fois par jour).
 5. **Basculer le DNS** (si l'adresse change), puis retirer la page de maintenance.
 
 ## 5. Vérifications post-déploiement
