@@ -17,10 +17,12 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`). Proc�
   (section 1.5, fortement recommandée : c'est ce qui remplace le retour arrière).
 - **D'autres services tournent sur ce serveur.** Leur migration est hors périmètre de ce runbook, mais ils doivent être
   inventoriés et sauvegardés avant la réinstallation (voir la section 1.4).
-- **Nouvelle distribution : probablement CentOS Stream ou Fedora Server** (famille RHEL, `dnf`, SELinux en mode
-  *enforcing*, `firewalld`). Toutes les commandes d'installation de ce runbook sont écrites pour cette famille.
-  *Debian et Ubuntu restent possibles* : les étapes sont les mêmes avec `apt`, `ufw` ou `nftables` à la place de
-  `firewalld`, et sans les contraintes SELinux.
+- **Nouvelle distribution : AlmaLinux**, installée de zéro (famille RHEL, `dnf`, SELinux en mode *enforcing*,
+  `firewalld`). Toutes les commandes de ce runbook sont écrites pour elle. **Version** : AlmaLinux 10 si le processeur
+  est au niveau **x86-64-v3** (AVX2), sinon **AlmaLinux 9**. Vérifier sur l'ancien serveur avant de l'effacer :
+  `/lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v3` doit afficher `supported`. Ne pas prendre la variante
+  « x86_64_v2 » d'AlmaLinux 10 : les paquets tiers (Docker CE, EPEL) visent x86-64-v3 sur EL10. La pile (Docker CE,
+  nginx, certbot) est identique sur les deux versions.
 - **Déploiement manuel** : pas de GitHub Actions de déploiement, pas de secrets GitHub, pas d'*environment*. On clone le
   dépôt sur le serveur, on se place sur le tag et on lance `deploy/update.sh`.
 - **Premier tag de production : `v4.4.0`**, créé par le mainteneur **après** la fusion de `update/modernisation` dans
@@ -210,8 +212,8 @@ sur une machine jetable, avec le **dump réel**, avant de toucher au serveur. To
 introuvable, pare-feu, SELinux, droits des répertoires, durée des migrations) est corrigé gratuitement ;
 sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans retour possible.
 
-- **Machine** : la **même distribution et la même version** que celle prévue pour le serveur (CentOS Stream ou Fedora
-  Server), en VM locale (libvirt/KVM, VirtualBox, Multipass, etc.) ou louée quelques heures chez un hébergeur facturé à
+- **Machine** : la **même distribution et la même version** que celle prévue pour le serveur (AlmaLinux 10 ou 9,
+  voir « Contexte et décisions »), en VM locale (libvirt/KVM, VirtualBox, Multipass, etc.) ou louée quelques heures chez un hébergeur facturé à
   l'heure. Ressources comparables au serveur (au moins 2 vCPU, 4 Go de RAM, disque pour le dump et le build Docker).
   **SELinux en *enforcing*, `firewalld` actif, exactement comme sur le serveur** : sinon la répétition ne prouve rien
   sur les points les plus risqués.
@@ -319,7 +321,7 @@ Sans snapshot, **ces sauvegardes sont la seule copie de l'ancien site** une fois
 ## 3. Réinstallation et installation de la pile
 
 Les services des autres applications sont hors périmètre : les réinstaller selon leurs propres procédures. Les commandes
-ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les exécuter en `root` ou avec `sudo`.
+ci-dessous sont celles d'AlmaLinux (9 ou 10) ; les exécuter en `root` ou avec `sudo`.
 
 1. **Nouvelle distribution.** Mises à jour (`dnf upgrade --refresh`, puis redémarrage si le noyau change), nom d'hôte
    (`hostnamectl set-hostname`), heure (`chronyd` est actif par défaut), langue UTF-8 (`localectl set-locale
@@ -339,24 +341,20 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    seulement) ne passent pas par `firewall-cmd --add-port`. Après toute modification du pare-feu, **redémarrer
    Docker** (`systemctl restart docker`) si les conteneurs perdent leur accès réseau, puis vérifier avec
    `docker run --rm curlimages/curl -sI https://example.org` (sortie réseau des conteneurs).
-3. **Docker CE (dépôt officiel Docker), et non Podman.** Sur CentOS et Fedora, **Podman est souvent installé par
-   défaut**, et le paquet **`podman-docker`** fournit une fausse commande `docker` qui appelle Podman : il faut l'éviter
+3. **Docker CE (dépôt officiel Docker), et non Podman.** Selon le profil d'installation d'AlmaLinux, **Podman peut être
+   installé par défaut**, et le paquet **`podman-docker`** fournit une fausse commande `docker` qui appelle Podman : il faut l'éviter
    ou le retirer, sinon `docker compose` et `deploy/update.sh` ne se comportent pas comme prévu. Ce runbook suppose
    **Docker CE** :
    ```sh
    dnf remove -y podman-docker          # sans erreur s'il n'est pas installé ; Podman lui-même peut rester installé
    # (en cas de conflit à l'installation de Docker avec podman/buildah/runc : dnf remove -y podman buildah)
    dnf install -y dnf-plugins-core
-   # CentOS Stream / RHEL :
-   dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
-   # Fedora Server (dnf5) :
-   #   dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+   dnf config-manager --add-repo https://download.docker.com/linux/alma/docker-ce.repo
    dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
    systemctl enable --now docker
    docker run --rm hello-world && docker compose version
    ```
-   Les commandes exactes dépendent de la version de la distribution : les confronter à
-   <https://docs.docker.com/engine/install/centos/> ou <https://docs.docker.com/engine/install/fedora/>. Contrôle :
+   Référence : <https://docs.docker.com/engine/install/almalinux/>. Contrôle :
    `docker --version` doit afficher « Docker version », pas « podman ».
 4. **Utilisateur de déploiement** (`deploy`), clé SSH, membre du groupe `docker` (le groupe existe après l'installation
    de Docker) :
@@ -400,8 +398,8 @@ ci-dessous sont celles de la famille RHEL (CentOS Stream, Fedora Server) ; les e
    `http://`) :
    ```sh
    dnf install -y nginx && systemctl enable --now nginx
-   # CentOS Stream / RHEL : certbot est dans EPEL ; Fedora : directement dans les dépôts.
-   dnf install -y epel-release && dnf config-manager --set-enabled crb      # CentOS Stream / RHEL seulement
+   # certbot est dans EPEL (CRB fournit certaines de ses dépendances).
+   dnf install -y epel-release && dnf config-manager --set-enabled crb
    dnf install -y certbot python3-certbot-nginx
    certbot --nginx -d www.example.org      # émission, ou restaurer /etc/letsencrypt depuis config.tgz
    ```
