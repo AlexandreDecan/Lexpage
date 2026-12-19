@@ -3,7 +3,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
 from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
@@ -484,6 +484,12 @@ class ApiTests(APITestCase):
         self.assertEqual(first_message["text"], "Last message")
 
 
+# Cache local au processus : en CI, les tests tournent en parallèle (--parallel) et partageraient sinon le même Redis.
+# Le cache.clear() d'un autre processus, ou un message créé ailleurs (le signal supprime la clé), invaliderait le hash
+# entre setUp et l'assertion.
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "minichat-tests"}}
+)
 class MinichatCachingTests(APITestCase):
     def setUp(self):
         cache.clear()

@@ -280,13 +280,19 @@ Sans snapshot, **ces sauvegardes sont la seule copie de l'ancien site** une fois
    ```sh
    umask 077; mkdir -p /root/final-backup && cd /root/final-backup
    pg_dump -Fc -U <role> -h localhost -f lexpage.dump <base>
-   pg_dumpall --globals-only -U postgres -f globals.sql
+   pg_dumpall --globals-only -U postgres -f globals.sql   # rôles et droits du serveur : archive seulement (voir ci-dessous)
    tar czf media_pub.tgz -C <répertoire du site>/app media_pub
    tar czf static_avatars.tgz -C <répertoire du site>/app static_pub/images/avatars
    tar czf config.tgz /etc/nginx /etc/letsencrypt /etc/cron* /var/spool/cron <chemin de settings_prod.py> /etc/systemd/system
    # + les données et la configuration des autres services (section 1.4)
    sha256sum * > SHA256SUMS
    ```
+   `globals.sql` contient ce qu'un `pg_dump` de la base ne contient pas : les rôles (avec leurs hachages de mot de
+   passe), leurs attributs et appartenances, et les tablespaces de **tout** le serveur 9.6. Il ne sert **pas** à la
+   restauration de Lexpage (le rôle est recréé par le service `db` à partir de `lexpage.env`, et le dump est restauré
+   avec `--no-owner --no-acl`) : c'est une archive, utile si une autre base de l'ancien serveur (section 1.4) doit être
+   reprise un jour, ou pour savoir quels rôles existaient.
+
    **Si `SHOW standard_conforming_strings;` ne valait pas `on`** (section 1.2), refaire le dump de la base avec les
    outils 19, par exemple avec un conteneur `postgres:19` pointé vers l'ancien serveur (depuis une machine qui a Docker
    et qui joint l'ancien serveur ; vérifier dans la documentation de `pg_dump` 19 qu'il accepte un serveur 9.6) :

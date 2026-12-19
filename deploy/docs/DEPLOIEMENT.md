@@ -147,6 +147,20 @@ cause et relancer `deploy/update.sh`.
 `.previous-image`) sont dans `deploy/` mais **ignorés par Git** (`.gitignore`) : ils ne bloquent pas `git checkout`.
 On peut aussi les placer ailleurs (voir « Réglages du serveur »).
 
+**Avatars et autres fichiers de l'hôte** : ce ne sont pas des volumes Docker mais des répertoires de l'hôte montés
+dans les conteneurs ; `docker compose down -v` ne les touche jamais. Ce qui peut les effacer :
+
+- **`git clean -x`** (ou `-X`) dans le clone : il supprime les fichiers ignorés par Git, donc `static_pub/` (avatars
+  compris), `lexpage.env`, `backups/` et les fichiers d'état. **Ne jamais l'utiliser sur le serveur** ; `git clean`
+  sans `-x` les épargne, mais il n'y a de toute façon rien à nettoyer dans un clone de déploiement ;
+- la suppression du clone (`rm -rf /srv/lexpage/repo`) : pour repartir d'un clone neuf, déplacer d'abord ces fichiers,
+  ou les placer hors du clone dès l'installation (`LEXPAGE_STATIC_DIR`, `LEXPAGE_BACKUP_DIR`, `LEXPAGE_ENV_FILE`,
+  `LEXPAGE_STATE_DIR` dans `deploy/.env`) ;
+- `deploy/prune-static.sh` n'examine jamais `images/avatars/`.
+
+Les avatars ne sont pas dans le dump PostgreSQL : leur copie hors serveur est à prévoir avec celle des sauvegardes
+(voir « Sauvegardes »).
+
 ## Mettre à jour (chaque version)
 
 ```sh

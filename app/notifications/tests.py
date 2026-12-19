@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
 from notifications.models import Notification
@@ -100,6 +101,12 @@ class NotificationTests(APITestCase):
         self.assertEqual(Notification.objects.filter(recipient=recipient, app="game", key="baz").count(), 1)
 
 
+# Cache local au processus : en CI, les tests tournent en parallèle (--parallel) et partageraient sinon le même Redis.
+# Le cache.clear() d'un autre processus, ou une notification créée ailleurs (le signal supprime la clé), invaliderait
+# le hash entre setUp et l'assertion.
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "notifications-tests"}}
+)
 class NotificationCachingTests(APITestCase):
     def setUp(self):
         cache.clear()
