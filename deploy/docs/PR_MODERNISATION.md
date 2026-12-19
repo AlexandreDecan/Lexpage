@@ -22,7 +22,7 @@ testée en CI, déployable à la main depuis un clone du dépôt avec un seul sc
 | Externe | #206, #207 (commit `f7c8186`) | Dockerfile modernisé et mise à jour des dépendances, contribution de Julien Dessaux (adyxax). |
 | 5 | #208 | CI/CD GitHub Actions, `settings_production` piloté par l'environnement, image Docker de production, Dependabot, CodeQL, audit hebdomadaire. |
 | 6 | #209, #210 | Préparation de la mise en production : répétition de migration, runbook, PostgreSQL 19, déploiement manuel `deploy/update.sh`, retrait du workflow de déploiement ; corrections de relecture. |
-| Suite | #212, #213, #214 et la présente branche | Test Selenium du minichat ; unités systemd versionnées (`deploy/systemd/`, `deploy/task.sh`) ; serveur cible AlmaLinux 10 ; volume PostgreSQL externe et documentation réorganisée (`deploy/docs/README.md`). |
+| Suite | #212, #213, #214, #215 | Test Selenium du minichat ; unités systemd versionnées (`deploy/systemd/`, `deploy/task.sh`) ; serveur cible AlmaLinux 10 ; volume PostgreSQL externe et documentation réorganisée (`deploy/docs/README.md`). |
 
 Les étapes 6 et suivantes apportent notamment :
 
