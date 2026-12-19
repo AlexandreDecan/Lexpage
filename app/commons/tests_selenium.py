@@ -128,14 +128,22 @@ class TagCloudTests(FrontendSeleniumTests):
             )
         self.go(reverse("blog_tags"))
 
-    def test_tags_are_sized_by_popularity(self):
-        sizes = self.selenium.execute_script(
+    def read_tag_sizes(self):
+        return self.selenium.execute_script(
             "var sizes = {};"
             "document.querySelectorAll('#tag_list a[data-tag]').forEach(function (a) {"
             "  sizes[a.dataset.tag] = parseFloat(a.style.fontSize);"
             "});"
             "return sizes;"
         )
+
+    def test_tags_are_sized_by_popularity(self):
+        # The tagcloud plugin sets the sizes once the page scripts have run: wait until every tag has one
+        # (parseFloat of an empty fontSize gives NaN, returned as None by Selenium).
+        WebDriverWait(self.selenium, self.timeout).until(
+            lambda _: (sizes := self.read_tag_sizes()) and all(size is not None for size in sizes.values())
+        )
+        sizes = self.read_tag_sizes()
         self.assertEqual(set(sizes), {"python", "django", "linux"})
         self.assertGreater(sizes["python"], sizes["django"])
         self.assertEqual(sizes["django"], sizes["linux"])
