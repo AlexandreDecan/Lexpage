@@ -17,12 +17,8 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`). Proc�
   (section 1.5, fortement recommandée : c'est ce qui remplace le retour arrière).
 - **D'autres services tournent sur ce serveur.** Leur migration est hors périmètre de ce runbook, mais ils doivent être
   inventoriés et sauvegardés avant la réinstallation (voir la section 1.4).
-- **Nouvelle distribution : AlmaLinux**, installée de zéro (famille RHEL, `dnf`, SELinux en mode *enforcing*,
-  `firewalld`). Toutes les commandes de ce runbook sont écrites pour elle. **Version** : AlmaLinux 10 si le processeur
-  est au niveau **x86-64-v3** (AVX2), sinon **AlmaLinux 9**. Vérifier sur l'ancien serveur avant de l'effacer :
-  `/lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v3` doit afficher `supported`. Ne pas prendre la variante
-  « x86_64_v2 » d'AlmaLinux 10 : les paquets tiers (Docker CE, EPEL) visent x86-64-v3 sur EL10. La pile (Docker CE,
-  nginx, certbot) est identique sur les deux versions.
+- **Nouvelle distribution : AlmaLinux 10**, installée de zéro (famille RHEL, `dnf`, SELinux en mode *enforcing*,
+  `firewalld`). Toutes les commandes de ce runbook sont écrites pour elle.
 - **Déploiement manuel** : pas de GitHub Actions de déploiement, pas de secrets GitHub, pas d'*environment*. On clone le
   dépôt sur le serveur, on se place sur le tag et on lance `deploy/update.sh`.
 - **Premier tag de production : `v4.4.0`**, créé par le mainteneur **après** la fusion de `update/modernisation` dans
@@ -212,8 +208,8 @@ sur une machine jetable, avec le **dump réel**, avant de toucher au serveur. To
 introuvable, pare-feu, SELinux, droits des répertoires, durée des migrations) est corrigé gratuitement ;
 sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans retour possible.
 
-- **Machine** : la **même distribution et la même version** que celle prévue pour le serveur (AlmaLinux 10 ou 9,
-  voir « Contexte et décisions »), en VM locale (libvirt/KVM, VirtualBox, Multipass, etc.) ou louée quelques heures chez un hébergeur facturé à
+- **Machine** : la **même distribution et la même version** que celle prévue pour le serveur (AlmaLinux 10), en VM
+  locale (libvirt/KVM, VirtualBox, Multipass, etc.) ou louée quelques heures chez un hébergeur facturé à
   l'heure. Ressources comparables au serveur (au moins 2 vCPU, 4 Go de RAM, disque pour le dump et le build Docker).
   **SELinux en *enforcing*, `firewalld` actif, exactement comme sur le serveur** : sinon la répétition ne prouve rien
   sur les points les plus risqués.
@@ -321,7 +317,7 @@ Sans snapshot, **ces sauvegardes sont la seule copie de l'ancien site** une fois
 ## 3. Réinstallation et installation de la pile
 
 Les services des autres applications sont hors périmètre : les réinstaller selon leurs propres procédures. Les commandes
-ci-dessous sont celles d'AlmaLinux (9 ou 10) ; les exécuter en `root` ou avec `sudo`.
+ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
 
 1. **Nouvelle distribution.** Mises à jour (`dnf upgrade --refresh`, puis redémarrage si le noyau change), nom d'hôte
    (`hostnamectl set-hostname`), heure (`chronyd` est actif par défaut), langue UTF-8 (`localectl set-locale
