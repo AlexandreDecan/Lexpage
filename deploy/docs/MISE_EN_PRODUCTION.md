@@ -8,8 +8,9 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`).
 > sert aussi après la bascule (restauration, tâches planifiées, reverse proxy, variables) : ces sujets n'y sont décrits
 > qu'une fois. Décisions établies et rôle de chaque document : [README.md](README.md).
 
-> Placeholders : `serveur.example.org`, `www.example.org`, `/srv/lexpage`, `deploy` (utilisateur), `lexpage` (rôle et
-> base). Aucune valeur réelle, aucun secret et aucun dump ne doit entrer dans le dépôt.
+> Valeurs réelles : utilisateur `alexandre` (le seul compte ajouté sur le serveur), clone dans `/srv/lexpage/repo`.
+> Placeholders : `serveur.example.org`, `www.example.org`, `lexpage` (rôle et base). Aucun autre réglage réel, aucun
+> secret et aucun dump ne doit entrer dans le dépôt.
 
 ## Contexte et décisions
 
@@ -239,7 +240,7 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
   - [ ] `deploy/update.sh` une **seconde fois** (idempotence), `deploy/backup.sh`, une **restauration** de cette
         sauvegarde, `deploy/update.sh --rollback` ;
   - [ ] les trois tâches planifiées (section 4.4) s'exécutent à la main (`systemctl start
-        lexpage-task@send_by_mail.service`, de même avec `publish_next_post` et `clean`, SMTP neutralisé) ;
+        lexpage@send_by_mail.service`, de même avec `publish_next_post` et `clean`, SMTP neutralisé) ;
   - [ ] `docker compose -f compose.prod.yaml down -v` (depuis `deploy/`, `LEXPAGE_IMAGE` exporté) puis
         `deploy/update.sh` : le volume `lexpage_pgdata` et les données sont **intacts** (volume externe) ;
   - [ ] relever **la durée réelle** de chaque phase pour la fenêtre annoncée.
@@ -367,12 +368,15 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    ```
    Référence : <https://docs.docker.com/engine/install/almalinux/>. Contrôle :
    `docker --version` doit afficher « Docker version », pas « podman ».
-4. **Utilisateur de déploiement** (`deploy`), clé SSH, membre du groupe `docker` (le groupe existe après l'installation
-   de Docker) :
+4. **Utilisateur `alexandre`** (le seul compte ajouté ; pas d'utilisateur de déploiement dédié), clé SSH, membre du
+   groupe `docker` (le groupe existe après l'installation de Docker) et de `wheel` (pour `sudo`) :
    ```sh
-   useradd -m deploy && usermod -aG docker deploy
-   install -d -m 700 -o deploy -g deploy /home/deploy/.ssh      # puis y copier la clé publique dans authorized_keys
+   useradd -m alexandre && passwd alexandre      # mot de passe utilisé par sudo
+   usermod -aG docker,wheel alexandre
+   install -d -m 700 -o alexandre -g alexandre /home/alexandre/.ssh   # puis y copier la clé publique dans authorized_keys
    ```
+   Le groupe `docker` donne un accès équivalent à `root` : c'est assumé, `alexandre` administre le serveur. Se
+   reconnecter après `usermod` pour que les groupes soient pris en compte (`id` doit afficher `docker`).
 5. **PostgreSQL : rien à installer sur l'hôte.** Il tourne dans le service `db` de `compose.prod.yaml` (image
    `postgres:19`, volume Docker `lexpage_pgdata`, aucun port publié), créé à la section 4.1 avec la base et le rôle de
    `lexpage.env`. Ne **pas** installer PostgreSQL sur l'hôte pour Lexpage : il n'en a pas besoin (`pg_dump`,
@@ -421,14 +425,15 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    proxy, voir le point 6.
 8. **Clone et répertoire de déploiement** :
    ```sh
-   install -d -o deploy -g deploy /srv/lexpage
-   sudo -u deploy git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
-   cd /srv/lexpage/repo && sudo -u deploy git checkout v4.4.0
+   sudo install -d -o alexandre -g alexandre /srv/lexpage
+   # La suite en tant qu'alexandre (pas en root) :
+   git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
+   cd /srv/lexpage/repo && git checkout v4.4.0
    cd deploy
-   install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
-   sudo -u deploy install -d -m 700 backups
+   sudo install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
+   install -d -m 700 backups
    # lexpage.env (copié depuis le gestionnaire de secrets), droits 600 :
-   sudo -u deploy install -m 600 /chemin/vers/lexpage.env lexpage.env
+   install -m 600 /chemin/vers/lexpage.env lexpage.env
    ```
    `static_pub` et `media_pub` appartiennent à l'UID **10001** (utilisateur `appuser` de l'image). `static_pub/images/avatars`
    est monté dans le conteneur : c'est là que sont écrits les avatars envoyés. Les étiquettes SELinux sont posées par

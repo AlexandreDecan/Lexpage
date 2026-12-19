@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lance une commande de gestion Django dans l'image COURANTE (celle de .current-image, écrite par deploy/update.sh),
 # dans un conteneur jetable du service web. Utilisé par les timers systemd des tâches planifiées
-# (deploy/systemd/lexpage-task@.service), et utilisable à la main.
+# (deploy/systemd/lexpage@.service), et utilisable à la main.
 #
 # Usage : deploy/task.sh COMMANDE [ARGUMENTS...]
 #   exemples : deploy/task.sh clean

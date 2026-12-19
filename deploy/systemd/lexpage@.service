@@ -2,10 +2,13 @@
 # lexpage-publish_next_post.timer) : %i est le nom de la commande, exécutée par deploy/task.sh dans l'image courante.
 #
 # Installation et chemins à adapter : deploy/docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
-# Les valeurs ci-dessous (utilisateur deploy, clone dans /srv/lexpage/repo) sont celles de la documentation ; pour
-# d'autres, ne pas modifier ce fichier mais créer une surcharge : systemctl edit lexpage-task@.service
+# Valeurs du serveur : utilisateur alexandre, clone dans /srv/lexpage/repo. Pour d'autres, ne pas modifier ce fichier
+# mais créer une surcharge : systemctl edit lexpage@.service
 #
-# Test à la main : systemctl start lexpage-task@clean.service && journalctl -u lexpage-task@clean.service -n 20
+# ExecStart passe par /usr/bin/bash : l'exécution ne dépend ni du bit x du script ni de son étiquette SELinux
+# (sinon, échec « status=203/EXEC » si systemd n'a pas le droit d'exécuter le fichier directement).
+#
+# Test à la main : systemctl start lexpage@clean.service && journalctl -u lexpage@clean.service -n 20
 
 [Unit]
 Description=Lexpage : commande de gestion %i
@@ -14,8 +17,8 @@ After=docker.service
 
 [Service]
 Type=oneshot
-User=deploy
+User=alexandre
 WorkingDirectory=/srv/lexpage/repo/deploy
-ExecStart=/srv/lexpage/repo/deploy/task.sh %i
+ExecStart=/usr/bin/bash /srv/lexpage/repo/deploy/task.sh %i
 # Garde-fou contre une commande bloquée (une exécution suivante ne démarre pas tant que celle-ci tourne).
 TimeoutStartSec=30min

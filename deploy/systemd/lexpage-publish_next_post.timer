@@ -1,6 +1,6 @@
 # Publication des billets planifiés. Toutes les heures : le code tolère 10 minutes d'imprécision ;
 # reprendre la fréquence de l'ancien crontab si elle était plus fine (OnCalendar=*:0/15 pour tous les quarts d'heure).
-# Lance lexpage-task@publish_next_post.service (deploy/task.sh publish_next_post). Installation : deploy/docs/DEPLOIEMENT.md,
+# Lance lexpage@publish_next_post.service (deploy/task.sh publish_next_post). Installation : deploy/docs/DEPLOIEMENT.md,
 # « Tâches planifiées : deploy/systemd ». Persistent=true rattrape une exécution manquée pendant un arrêt du serveur.
 
 [Unit]
@@ -8,7 +8,7 @@ Description=Lexpage : publish_next_post (toutes les heures)
 
 [Timer]
 OnCalendar=hourly
-Unit=lexpage-task@publish_next_post.service
+Unit=lexpage@publish_next_post.service
 Persistent=true
 
 [Install]

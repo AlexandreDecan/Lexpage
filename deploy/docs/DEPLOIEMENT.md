@@ -12,8 +12,10 @@ l'image : le serveur n'a besoin ni de Node ni de Python), applique les migration
 que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
 (`postgres:19`) ; rien n'est installé sur l'hôte pour lui.
 
-> Tous les noms d'hôte, chemins et valeurs ci-dessous sont des **placeholders**. Les vraies valeurs vont dans les
-> fichiers du serveur (`lexpage.env`, `.env`), jamais dans le dépôt.
+> L'utilisateur (`alexandre`) et l'emplacement du clone (`/srv/lexpage/repo`) sont les **valeurs réelles** du serveur,
+> reprises telles quelles par les unités de `deploy/systemd/`. Les noms d'hôte (`www.example.org`...) et les autres
+> valeurs sont des **placeholders** : les vraies valeurs vont dans les fichiers du serveur (`lexpage.env`, `.env`),
+> jamais dans le dépôt.
 
 ## Vue d'ensemble
 
@@ -23,7 +25,7 @@ serveur
 │                                                         └──►  conteneur « redis »
 ├── volume Docker externe lexpage_pgdata  (données de PostgreSQL ; jamais supprimé par docker compose)
 ├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post
-└── /srv/lexpage/repo  (clone Git)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
+└── /srv/lexpage/repo  (clone Git, propriétaire alexandre)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
@@ -36,7 +38,8 @@ sur l'hôte) et `redis:7`.
   `git`. Serveur cible : **AlmaLinux 10**. Podman peut y être installé : ne pas installer
   `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
   [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile).
-- Un utilisateur de déploiement membre du groupe `docker`.
+- L'utilisateur **`alexandre`** (le seul compte ajouté sur le serveur, pas d'utilisateur de déploiement dédié),
+  membre du groupe `docker` et propriétaire de `/srv/lexpage`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
   l'image (npm, PyPI) lors du build.
 - SELinux (*enforcing* sur AlmaLinux) et `firewalld` : voir plus bas (« SELinux et firewalld »).
@@ -286,7 +289,7 @@ Les unités systemd sont versionnées dans `deploy/systemd/` :
 
 | Fichier | Rôle |
 | --- | --- |
-| `lexpage-task@.service` | Modèle : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
+| `lexpage@.service` | Modèle (unité à instances : `lexpage@clean.service`...) : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
 | `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
 | `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
 | `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures ; reprendre la fréquence de l'ancien crontab si elle était plus fine. |
@@ -298,28 +301,28 @@ Les journaux sont dans `journalctl`.
 **Installation** (en root, après le premier déploiement, puisque `task.sh` exige `.current-image`) :
 
 ```sh
-install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage-* /etc/systemd/system/
+install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage* /etc/systemd/system/   # lexpage@.service et lexpage-*
 systemctl daemon-reload
 systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer
 systemctl list-timers 'lexpage-*'
 ```
 
-Les fichiers supposent l'utilisateur `deploy` et le clone dans `/srv/lexpage/repo`. Pour d'autres valeurs, ne pas modifier
-les copies, mais créer une surcharge (`systemctl edit lexpage-task@.service`, puis de même pour `lexpage-backup.service`) :
+Les fichiers contiennent les valeurs du serveur : utilisateur `alexandre`, clone dans `/srv/lexpage/repo`. Pour d'autres valeurs, ne pas modifier
+les copies, mais créer une surcharge (`systemctl edit lexpage@.service`, puis de même pour `lexpage-backup.service`) :
 
 ```ini
 [Service]
 User=autre-utilisateur
 WorkingDirectory=/opt/lexpage/deploy
 ExecStart=
-ExecStart=/opt/lexpage/deploy/task.sh %i
+ExecStart=/usr/bin/bash /opt/lexpage/deploy/task.sh %i
 ```
 
 (la ligne `ExecStart=` vide efface la commande d'origine). Les fichiers étant copiés, les **réinstaller** (`install` puis
 `daemon-reload`) quand une mise à jour du dépôt les modifie ; les surcharges sont conservées.
 
-**Test à la main** : `systemctl start lexpage-task@clean.service && journalctl -u lexpage-task@clean.service -n 20`, ou
-directement `deploy/task.sh clean` en tant que `deploy`. Pour suspendre une tâche : `systemctl disable --now
+**Test à la main** : `systemctl start lexpage@clean.service && journalctl -u lexpage@clean.service -n 20`, ou
+directement `deploy/task.sh clean` en tant qu'`alexandre`. Pour suspendre une tâche : `systemctl disable --now
 lexpage-<tâche>.timer`.
 
 ## Variables d'environnement (`lexpage.env`)
