@@ -4,7 +4,7 @@ Production settings, entirely driven by the environment. This module contains no
 Required variables: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS (comma-separated),
 DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, with scheme, e.g. https://example.org),
 RECAPTCHA_PUBLIC_KEY and RECAPTCHA_PRIVATE_KEY.
-See docs/DEPLOIEMENT.md for the complete list.
+See deploy/docs/DEPLOIEMENT.md for the complete list.
 
 Note: settings_prod.py (ignored by Git) may still be used locally on the current server.
 """
@@ -106,7 +106,7 @@ CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 if _bool("DJANGO_SECURE_PROXY_SSL_HEADER", default=True):
     # Enabled by default: the documented deployment is always behind a reverse proxy (nginx) that terminates HTTPS and
-    # overwrites X-Forwarded-Proto (docs/DEPLOIEMENT.md), and gunicorn only listens on 127.0.0.1. Without this
+    # overwrites X-Forwarded-Proto (deploy/docs/DEPLOIEMENT.md), and gunicorn only listens on 127.0.0.1. Without this
     # setting, Django believes every request is plain HTTP and builds http:// links. Set the variable to false when
     # no such proxy is in front; it must never be enabled if clients can reach gunicorn directly.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -3,7 +3,7 @@ name: Répétition de migration
 # Répète la migration de la production : ancien schéma (Python 3.6, Django 2.0, PostgreSQL 9.6) avec des
 # données volumineuses, pg_dump 9.6, pg_restore dans PostgreSQL 19 (service db de deploy/compose.prod.yaml), puis
 # deploy/update.sh (image prod, migrate, gunicorn, smoke tests). Voir scripts/rehearse_migration.sh et
-# docs/MISE_EN_PRODUCTION.md.
+# deploy/docs/MISE_EN_PRODUCTION.md.
 #
 # `workflow_dispatch` n'est utilisable que lorsque ce fichier est sur la branche par défaut (master) :
 # d'ici là, la répétition est lancée par les pull requests qui touchent les chemins ci-dessous.

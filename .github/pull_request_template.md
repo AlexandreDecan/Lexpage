@@ -17,5 +17,5 @@
 ## Impact sur la production
 
 - [ ] Aucun impact sur `settings_production` ni sur les variables d'environnement
-- [ ] Nouvelle variable d'environnement ou nouveau réglage (documenté dans `docs/DEPLOIEMENT.md`) :
+- [ ] Nouvelle variable d'environnement ou nouveau réglage (documenté dans `deploy/docs/DEPLOIEMENT.md`) :
 - [ ] Changement du `Dockerfile`, de `deploy/compose.prod.yaml` ou des scripts `deploy/*.sh`

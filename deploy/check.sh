@@ -51,7 +51,7 @@ STATE_DIR="${LEXPAGE_STATE_DIR:-.}"
 command -v docker >/dev/null 2>&1 || { fail "docker est introuvable."; exit 1; }
 docker compose version >/dev/null 2>&1 || { fail "le plugin « docker compose » est introuvable."; exit 1; }
 docker info >/dev/null 2>&1 || { fail "le démon Docker est inaccessible (utilisateur absent du groupe docker, ou Docker arrêté ?)."; exit 1; }
-[ -r "$ENV_FILE" ] || { fail "fichier d'environnement introuvable : $ENV_FILE (voir docs/DEPLOIEMENT.md)."; exit 1; }
+[ -r "$ENV_FILE" ] || { fail "fichier d'environnement introuvable : $ENV_FILE (voir deploy/docs/DEPLOIEMENT.md)."; exit 1; }
 ok "Docker et docker compose disponibles, ${ENV_FILE} lisible."
 
 IMAGE=""
@@ -170,5 +170,5 @@ if [ "$FAILURES" -eq 0 ]; then
   echo "Aucun échec. Les avertissements (s'il y en a) sont à lire ci-dessus."
   exit 0
 fi
-echo "${FAILURES} échec(s) : voir les lignes [ÉCHEC] ci-dessus et docs/DEPLOIEMENT.md."
+echo "${FAILURES} échec(s) : voir les lignes [ÉCHEC] ci-dessus et deploy/docs/DEPLOIEMENT.md."
 exit 1

@@ -1,6 +1,6 @@
 # Déploiement de Lexpage sur le serveur. L'image est CONSTRUITE LOCALEMENT depuis le clone du dépôt
 # (cible `prod` du Dockerfile) : le serveur n'a besoin ni de Node ni de Python, seulement de Docker.
-# Ne pas lancer ce fichier directement : utiliser deploy/update.sh (voir docs/DEPLOIEMENT.md).
+# Ne pas lancer ce fichier directement : utiliser deploy/update.sh (voir deploy/docs/DEPLOIEMENT.md).
 # Aucun secret ici : les variables d'environnement de settings_production sont lues dans un fichier
 # HORS du dépôt Git (par défaut deploy/lexpage.env, ignoré par Git).
 #
@@ -10,21 +10,25 @@
 #                      seuls (timer systemd), y mettent donc une valeur factice.
 #   LEXPAGE_PG_IMAGE   image du service `db` (défaut : docker.io/library/postgres:19). NE PAS changer de version MAJEURE par cette
 #                      variable : une autre majeure démarrerait sur un répertoire de données vide (voir
-#                      docs/DEPLOIEMENT.md, « Changer de version majeure de PostgreSQL »).
+#                      deploy/docs/DEPLOIEMENT.md, « Changer de version majeure de PostgreSQL »).
+#   LEXPAGE_PG_VOLUME  volume Docker des données PostgreSQL (défaut : lexpage_pgdata). Volume EXTERNE : créé par
+#                      deploy/update.sh au premier déploiement, jamais supprimé par compose (voir ci-dessous).
 #   LEXPAGE_ENV_FILE   chemin du fichier d'environnement (défaut : ./lexpage.env)
 #   LEXPAGE_STATIC_DIR répertoire hôte qui reçoit les statiques collectés (défaut : ./static_pub)
 #   LEXPAGE_MEDIA_DIR  répertoire hôte des avatars envoyés par les utilisateurs (défaut : ./media_pub)
 #   LEXPAGE_PORT       port local d'écoute du reverse proxy (défaut : 8000)
 #
 # PostgreSQL est le service `db` : la même image que compose.yaml (développement) et que la CI. Ses données sont dans
-# le volume nommé `pgdata` (lexpage_pgdata), qui survit à `down` mais PAS à `down -v` : ne jamais utiliser `-v` ici.
+# le volume Docker lexpage_pgdata, déclaré EXTERNE : compose ne le crée pas et ne le supprime jamais, même avec
+# `docker compose down -v`. Seul un `docker volume rm lexpage_pgdata` explicite le supprime. S'il manque, compose
+# refuse de démarrer (« external volume not found ») au lieu de créer silencieusement une base vide.
 # Son port n'est pas publié sur l'hôte : seuls les conteneurs du compose le joignent (POSTGRES_HOST=db). Au premier
 # démarrage, l'image crée la base POSTGRES_DB et le rôle POSTGRES_USER (mot de passe POSTGRES_PASSWORD, en SCRAM),
 # lus dans le même fichier d'environnement que l'application.
 #
 # Volumes de l'hôte : l'option `:z` (étiquette SELinux partagée) est sans effet sur un système sans SELinux ; sur
-# CentOS/Fedora/RHEL avec SELinux actif, elle permet aux conteneurs d'écrire dans les répertoires de l'hôte
-# (voir docs/MISE_EN_PRODUCTION.md, section SELinux).
+# AlmaLinux (SELinux actif), elle permet aux conteneurs d'écrire dans les répertoires de l'hôte
+# (voir deploy/docs/MISE_EN_PRODUCTION.md, section SELinux).
 
 name: lexpage
 
@@ -103,3 +107,5 @@ services:
 
 volumes:
   pgdata:
+    external: true
+    name: ${LEXPAGE_PG_VOLUME:-lexpage_pgdata}

@@ -21,19 +21,22 @@ testée en CI, déployable à la main depuis un clone du dépôt avec un seul sc
 | 4 | #205 | Environnement de développement Docker, Ruff, pre-commit, documentation. |
 | Externe | #206, #207 (commit `f7c8186`) | Dockerfile modernisé et mise à jour des dépendances, contribution de Julien Dessaux (adyxax). |
 | 5 | #208 | CI/CD GitHub Actions, `settings_production` piloté par l'environnement, image Docker de production, Dependabot, CodeQL, audit hebdomadaire. |
-| 6 | #209 | Préparation de la mise en production : répétition de migration, runbook, PostgreSQL 19, déploiement manuel `deploy/update.sh`, retrait du workflow de déploiement. |
+| 6 | #209, #210 | Préparation de la mise en production : répétition de migration, runbook, PostgreSQL 19, déploiement manuel `deploy/update.sh`, retrait du workflow de déploiement ; corrections de relecture. |
+| Suite | #212, #213, #214 et la présente branche | Test Selenium du minichat ; unités systemd versionnées (`deploy/systemd/`, `deploy/task.sh`) ; serveur cible AlmaLinux 10 ; volume PostgreSQL externe et documentation réorganisée (`deploy/docs/README.md`). |
 
-L'étape 6 apporte notamment :
+Les étapes 6 et suivantes apportent notamment :
 
 - `scripts/rehearse_migration.sh` et `.github/workflows/rehearse-migration.yml` : répétition complète de la migration
   (ancien schéma PostgreSQL 9.6 avec données volumineuses, `pg_dump` 9.6, `pg_restore` dans PostgreSQL 19,
   `deploy/update.sh`, smoke tests HTTP, rapport en artefact) ; commande `generate_fake_data` ;
-- `docs/MISE_EN_PRODUCTION.md` (runbook de la réinstallation du serveur) et `docs/DEPLOIEMENT.md` (procédure courante) ;
+- `deploy/docs/` : `MISE_EN_PRODUCTION.md` (runbook de la bascule, sert une fois), `DEPLOIEMENT.md` (référence
+  d'exploitation permanente) et `README.md` (rôle de chaque document, décisions établies) ;
 - **déploiement manuel** : `deploy/update.sh` (vérifications, sauvegarde, build local, migrations, démarrage, smoke test,
   `--rollback`) et `deploy/backup.sh` ; **suppression de `deploy.yml`** (plus de job SSH, de publication GHCR,
   d'*environment* `production` ni de secrets `DEPLOY_*`) ;
-- **PostgreSQL 19 en conteneur partout** : service `db` de `deploy/compose.prod.yaml` en production (volume `pgdata`,
-  aucun port publié, sauvegarde par `pg_dump` dans le conteneur), même image dans `compose.yaml` pour le développement
+- **PostgreSQL 19 en conteneur partout** : service `db` de `deploy/compose.prod.yaml` en production (volume **externe**
+  `lexpage_pgdata`, que `docker compose down -v` ne supprime pas ; aucun port publié ; sauvegarde par `pg_dump` dans le
+  conteneur), même image dans `compose.yaml` pour le développement
   (`scripts/dev.sh` ; plus de SQLite) et en CI ; avatars persistants (`static_pub/images/avatars`), montages de l'hôte
   avec `:z` (SELinux) ;
 - `deploy/check.sh` (diagnostic de PostgreSQL et de l'application), `deploy/prune-static.sh` (nettoyage des anciens statiques hachés),
@@ -91,48 +94,22 @@ L'étape 6 apporte notamment :
   `http://` restent stockés, et l'utilisateur qui réédite son profil devra passer l'adresse en `https://` (ou envoyer un
   fichier).
 
-## Actions manuelles obligatoires
+## Avant et après la fusion
 
-1. **Sauvegardes et répétition** (pas de snapshot possible : stratégie « corriger et avancer ») : sauvegardes complètes
-   **hors serveur** et vérifiées (sommes de contrôle, `pg_restore --list`, restauration test dans un conteneur
-   `postgres:19`), inventaire et sauvegarde des **autres services** hébergés ; **répétition complète de l'installation sur
-   une VM temporaire** (même distribution) avec le dump réel, avant de toucher au serveur. Runbook, sections 1.4, 1.5 et 2.
-2. **Vérifier sur l'ancien serveur** `SHOW standard_conforming_strings;` (doit valoir `on`, sinon refaire le dump avec les
-   outils 19) et l'encodage UTF8 (runbook 1.2).
-3. **Répéter la migration sur un dump réel** : `scripts/rehearse_migration.sh --dump prod.dump` (runbook 1.1).
-4. **Préparer `lexpage.env`** (`cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 ...`) : relire l'ancien
-   `settings_prod.py` (table et méthode du runbook 1.3), générer une **nouvelle `DJANGO_SECRET_KEY`**, créer de
-   **nouvelles clés reCAPTCHA v2 « case à cocher »** pour le domaine de production (**les deux clés sont obligatoires**),
-   reprendre le SMTP (`EMAIL_USE_TLS` ou `EMAIL_USE_SSL`), définir `DJANGO_CSRF_TRUSTED_ORIGINS` et `DJANGO_ADMINS`
-   (destinataires des erreurs 500), `ANALYTICS=false`.
-5. **Installer la pile sur le serveur** (AlmaLinux 10, runbook section 3) : Docker CE (pas
-   Podman), `firewalld` (SSH, HTTP, HTTPS), **SELinux** (lecture des statiques par nginx : à valider sur le serveur
-   réel), nginx et certbot. Rien à installer pour PostgreSQL : c'est le service `db`.
-6. **Restaurer** : `pg_restore` du dump dans le service `db`, avatars dans `static_pub/images/avatars/`, puis premier
-   déploiement (`deploy/update.sh` puis `deploy/check.sh`), `manage.py https_avatars` (une fois), et recréer les trois **tâches planifiées** `send_by_mail`, `publish_next_post` et `clean`
-   (timers systemd, runbook 4.4).
-7. **Passer cette PR (étape 6) en « prêt pour relecture »** (le mainteneur ; impossible depuis l'API REST utilisée ici).
-8. **Après la fusion** : créer le tag **`v4.4.0`**, restreindre la création des tags `v*`, lancer `audit.yml` et
-   `rehearse-migration.yml` à la main (possible seulement une fois sur `master`), mettre à jour les protections de branche.
-   **Supprimer l'*environment* `production` et les secrets `DEPLOY_*` s'ils existent** (probablement jamais créés).
-9. Mettre en place la **sauvegarde quotidienne hors serveur** (timer systemd, voir `docs/DEPLOIEMENT.md`) et augmenter
-   `DJANGO_SECURE_HSTS_SECONDS` progressivement.
+La procédure complète, avec ses critères de passage, est le runbook
+[`deploy/docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md) ; elle n'est pas répétée ici. En bref :
 
-Aucun secret ni *environment* GitHub n'est nécessaire (le déploiement n'est plus automatisé).
+1. **Avant la fusion** : répétition sur un dump réel (runbook 1.1) et sur une VM AlmaLinux 10 (1.5), relevé de l'ancien
+   serveur dont `standard_conforming_strings` (1.2), préparation de `lexpage.env` avec une nouvelle `DJANGO_SECRET_KEY`
+   et de nouvelles clés reCAPTCHA (1.3), inventaire des autres services (1.4).
+2. **Fusion** de cette PR, vérification de `ci.yml` sur `master`, puis tag **`v4.4.0`** sur le commit de fusion (1.6).
+3. **Fenêtre de maintenance** : sauvegardes finales vérifiées hors serveur (2), réinstallation et pile (3), reprise des
+   données et premier `deploy/update.sh` (4), vérifications (5).
+4. **Après** : surveillance, HSTS progressif, sauvegardes hors serveur, puis suppression de la répétition de migration
+   (8).
 
-## Ordre recommandé
-
-1. Fusionner la PR de l'étape 6 dans `update/modernisation`, puis relire une dernière fois la CI et le rapport de
-   répétition (artefact `rapport-repetition-pg19`).
-2. Répétition sur dump réel (runbook, section 1.1) et sur VM temporaire (1.5) ; préparation et sauvegardes vérifiées hors serveur (sections 1 et 2).
-3. **Fusionner cette PR** (`update/modernisation` vers `master`) ; vérifier que `ci.yml` est vert sur `master`.
-4. **Créer le tag `v4.4.0`** sur le commit de fusion (aucun workflow ne s'y déclenche).
-5. Pendant la fenêtre de maintenance, sur le serveur : `git clone`, `git checkout v4.4.0`, restauration, puis
-   `deploy/update.sh` (sections 3 et 4 du runbook).
-6. Vérifications post-déploiement, surveillance pendant 48 h, nettoyage (sections 5 à 8).
-
-Runbook complet : [`docs/MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md). Procédure courante :
-[`docs/DEPLOIEMENT.md`](DEPLOIEMENT.md).
+Aucun secret ni *environment* GitHub n'est nécessaire (le déploiement n'est pas automatisé). Exploitation courante :
+[`deploy/docs/DEPLOIEMENT.md`](DEPLOIEMENT.md).
 
 ## Points de vigilance
 

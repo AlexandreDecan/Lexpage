@@ -2,7 +2,11 @@
 
 Checklist exécutable pour passer de l'ancien site (Python 3.6, Django 2.0, gunicorn 19, `django-redis-cache`,
 `settings_prod.py` local, PostgreSQL 9.6 selon le mainteneur) à la nouvelle pile (Python 3.14, Django 5.2, image Docker
-construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`). Procédure courante de mise à jour : [DEPLOIEMENT.md](DEPLOIEMENT.md).
+construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`).
+
+> Ce runbook sert **une fois**. Il renvoie à [DEPLOIEMENT.md](DEPLOIEMENT.md), la référence permanente, pour tout ce qui
+> sert aussi après la bascule (restauration, tâches planifiées, reverse proxy, variables) : ces sujets n'y sont décrits
+> qu'une fois. Décisions établies et rôle de chaque document : [README.md](README.md).
 
 > Placeholders : `serveur.example.org`, `www.example.org`, `/srv/lexpage`, `deploy` (utilisateur), `lexpage` (rôle et
 > base). Aucune valeur réelle, aucun secret et aucun dump ne doit entrer dans le dépôt.
@@ -25,7 +29,9 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`). Proc�
   `master` (aucun workflow ne réagit aux tags).
 - **PostgreSQL cible : 19** (sortie le 2026-11-19), **dans un conteneur** : service `db` de `deploy/compose.prod.yaml`,
   image `postgres:19`, **la même qu'en développement (`compose.yaml`) et qu'en CI** (entrée de référence de `ci.yml`,
-  job Selenium, répétition `rehearse-migration.yml`). Rien à installer sur l'hôte, aucun port publié.
+  job Selenium, répétition `rehearse-migration.yml`). Rien à installer sur l'hôte, aucun port publié. Données dans le
+  volume Docker **externe** `lexpage_pgdata`, que `docker compose down -v` ne supprime pas
+  ([DEPLOIEMENT.md](DEPLOIEMENT.md#postgresql--le-service-db)).
 - **Nouvelle `DJANGO_SECRET_KEY`**, **nouvelles clés reCAPTCHA v2** : voir la section 1.3. Conséquence : tout le monde
   doit se reconnecter une fois (section 6).
 
@@ -86,7 +92,8 @@ Sur l'**ancien** serveur :
 - [ ] Tâches cron (`crontab -l` de chaque utilisateur, `/etc/cron.*`, timers systemd) : le code contient les commandes
       `send_by_mail` (e-mails de notifications en attente, passage horaire, envoi à 12 h), `publish_next_post`
       (publication planifiée des billets, voir la fréquence dans l'ancien crontab) et `clean` (suppression des
-      inscriptions non activées et expirées, **corrigée** dans cette PR). Les recréer (section 4) ;
+      inscriptions non activées et expirées, **corrigée** dans la v4.4.0). Elles sont recréées en timers systemd
+      (section 4.4) ;
 - [ ] Ancien `settings_prod.py` (copie hors du serveur, **jamais dans Git**) ;
 - [ ] Domaines et noms d'hôte servis, enregistrements DNS (TTL à abaisser à J-2).
 
@@ -231,8 +238,10 @@ sur le serveur réel, il coûterait des heures de fenêtre de maintenance, sans 
         `image/png` (`default_type`), les navigateurs reconnaissant le vrai format d'après le contenu ;
   - [ ] `deploy/update.sh` une **seconde fois** (idempotence), `deploy/backup.sh`, une **restauration** de cette
         sauvegarde, `deploy/update.sh --rollback` ;
-  - [ ] les trois tâches planifiées (section 4.4) s'exécutent à la main (`systemctl start lexpage-send_by_mail.service`,
-        etc., avec le SMTP neutralisé) ;
+  - [ ] les trois tâches planifiées (section 4.4) s'exécutent à la main (`systemctl start
+        lexpage-task@send_by_mail.service`, de même avec `publish_next_post` et `clean`, SMTP neutralisé) ;
+  - [ ] `docker compose -f compose.prod.yaml down -v` (depuis `deploy/`, `LEXPAGE_IMAGE` exporté) puis
+        `deploy/update.sh` : le volume `lexpage_pgdata` et les données sont **intacts** (volume externe) ;
   - [ ] relever **la durée réelle** de chaque phase pour la fenêtre annoncée.
 - **Ce que la VM ne prouve pas** : le DNS, les certificats Let's Encrypt (sauf avec un nom de domaine de test), les
   e-mails sortants réels, reCAPTCHA (domaine), la charge réelle, les autres services du serveur.
@@ -421,25 +430,12 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
 
 ## 4. Restauration et premier déploiement
 
-1. **Créer la base et restaurer le dump** dans le service `db`. Au premier démarrage, sur un volume neuf, l'image crée
-   la base et le rôle de `lexpage.env` (UTF8, mot de passe en SCRAM). Le dump est restauré avec ce rôle, propriétaire
-   de tous les objets (`--no-owner`). Le schéma `public` et le `plpgsql` du dump existent déjà dans la base cible (le
-   dump d'un PostgreSQL 9.6 contient `CREATE SCHEMA public`) : on les exclut de la restauration.
-   ```sh
-   cd /srv/lexpage/repo/deploy
-   export LEXPAGE_IMAGE=lexpage:aucune      # exigée par compose pour tout le fichier ; aucune image construite encore
-   docker compose -f compose.prod.yaml up -d --wait db
-   docker compose -f compose.prod.yaml cp /chemin/vers/lexpage.dump db:/tmp/lexpage.dump
-   docker compose -f compose.prod.yaml exec -T db sh -c '
-     pg_restore --list /tmp/lexpage.dump | grep -v -E " SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql" > /tmp/restore.list &&
-     pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exit-on-error -L /tmp/restore.list /tmp/lexpage.dump'
-   docker compose -f compose.prod.yaml exec -T db rm -f /tmp/lexpage.dump /tmp/restore.list
-   ```
-   (`pg_restore` est celui de PostgreSQL 19, dans le conteneur : les index sont reconstruits avec les règles de tri de
-   l'image, ce qui évite tout souci de collation.) Contrôle : comparer quelques `SELECT count(*)` (utilisateurs, billets,
-   messages du board) avec l'ancien serveur, dans la console SQL (`docker compose -f compose.prod.yaml exec db sh -c
-   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`). La répétition a vérifié l'absence de perte pour toutes les tables.
-   Supprimer ensuite la copie du dump de l'hôte si elle n'est plus utile (les sauvegardes finales restent hors serveur).
+1. **Créer la base et restaurer le dump** dans le service `db`, avec la procédure
+   [« Restaurer une sauvegarde > Dans une base neuve »](DEPLOIEMENT.md#dans-une-base-neuve) de DEPLOIEMENT.md, étapes 1 à
+   4, en partant du dump final (`lexpage.dump`, section 2). Sur ce serveur neuf, aucune image n'est encore construite :
+   `LEXPAGE_IMAGE` vaut `lexpage:aucune`, et le volume n'existe pas encore (rien à supprimer, seulement
+   `docker volume create lexpage_pgdata`). La répétition a vérifié l'absence de perte pour toutes les tables. Supprimer
+   ensuite la copie du dump de l'hôte (les sauvegardes finales restent hors serveur).
 2. **Restaurer les fichiers** : avatars dans `static_pub/images/avatars/` (`tar xzf static_avatars.tgz --strip-components=3`
    adapté au chemin de l'archive, puis `chown -R 10001:10001 static_pub/images/avatars`), et `media_pub` si besoin.
    Les avatars déjà enregistrés par adresse `http://` seront réécrits en `https://` après le premier déploiement (étape 3 ci-dessous, commande `https_avatars`).
@@ -467,7 +463,7 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
      La répétition (`rehearse_migration.sh`) l'exécute sur des avatars `http://` générés.
    - ⚠️ Lors de ce **premier** déploiement, il n'y a **pas d'image précédente** : le retour automatique est sans effet.
      En cas d'échec, corriger la cause (`docker compose -f deploy/compose.prod.yaml logs web`) et relancer le script, ou
-     restaurer le dump (section 7).
+     repartir d'une base neuve (section 7).
 4. **Tâches planifiées** à recréer, avec les **timers systemd** versionnés dans `deploy/systemd/` (plus naturels que cron
    ici : journaux dans `journalctl`, exécution manuelle avec `systemctl start`, rattrapage après un arrêt). Ils lancent
    une commande de gestion dans l'image courante, par `deploy/task.sh` :
@@ -475,19 +471,12 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    - `publish_next_post` : publication planifiée des billets, **toutes les heures** (le code tolère 10 minutes
      d'imprécision ; reprendre la fréquence de l'ancien crontab relevé en 1.2, en surchargeant `OnCalendar=`) ;
    - `clean` : suppression des inscriptions non activées et expirées, **une fois par jour** (04:15). La commande est
-     **corrigée** dans cette PR (elle utilisait `NoArgsCommand`, supprimé de Django) ;
+     **corrigée** dans la v4.4.0 (elle utilisait `NoArgsCommand`, supprimé de Django) ;
    - et la **sauvegarde quotidienne** (`lexpage-backup.timer`, 03:30), à compléter par une copie hors serveur.
 
-   Installation, chemins à adapter et test à la main : [DEPLOIEMENT.md](DEPLOIEMENT.md), « Tâches planifiées :
-   `deploy/systemd` ». En résumé :
-   ```sh
-   install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage-* /etc/systemd/system/
-   systemctl daemon-reload
-   systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer
-   systemctl start lexpage-task@clean.service && journalctl -u lexpage-task@clean.service -n 20
-   ```
-   Si l'on préfère cron, la ligne équivalente est
-   `0 * * * * /srv/lexpage/repo/deploy/task.sh send_by_mail` (idem avec `clean` une fois par jour).
+   Installation (trois commandes), chemins à adapter et test à la main :
+   [DEPLOIEMENT.md](DEPLOIEMENT.md#tâches-planifiées--deploysystemd). Ne pas activer `lexpage-send_by_mail.timer` avant
+   d'avoir vérifié le SMTP (section 5).
 5. **Basculer le DNS** (si l'adresse change), puis retirer la page de maintenance.
 
 ## 5. Vérifications post-déploiement
@@ -550,8 +539,8 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 | --- | --- | --- |
 | **Avant la réinstallation** (sections 1 et 2) | Rien à défaire : retirer la page de maintenance et rallumer l'ancienne application. **C'est la dernière possibilité de revenir à l'ancien site.** | 5 min |
 | **Réinstallation commencée ou terminée, avant la restauration** | Pas de retour. Poursuivre l'installation de la pile (section 3), qui a été répétée sur la VM. Si la distribution elle-même pose problème, la réinstaller (autre version ou autre distribution de la famille) en repartant de la section 3. | 1 à 4 h |
-| **Restauration ou premier déploiement en échec** (migrations, démarrage, smoke test) | Pas d'image précédente. Lire les journaux, corriger, relancer `deploy/update.sh`. Si la base est partiellement migrée : repartir d'un volume neuf (`docker compose -f compose.prod.yaml down`, **sans** `-v`, puis `docker volume rm lexpage_pgdata`) et refaire la restauration du dump (section 4.1). | 15 à 60 min |
-| **Défaut découvert après la mise en ligne** | Défaut mineur : correctif et nouveau tag (`deploy/update.sh`). Défaut bloquant : si les données sont saines, corriger et redéployer un tag corrigé (`deploy/update.sh --rollback` n'est utile qu'à partir de la seconde version déployée, et ne défait pas les migrations) ; si les données sont corrompues, restaurer le dump d'avant migration (`backups/` du serveur, ou le dump final hors serveur) et redéployer le tag corrigé. | 30 à 90 min |
+| **Restauration ou premier déploiement en échec** (migrations, démarrage, smoke test) | Pas d'image précédente. Lire les journaux, corriger, relancer `deploy/update.sh`. Si la base est partiellement migrée : repartir d'un volume neuf et refaire la restauration du dump final ([« Dans une base neuve »](DEPLOIEMENT.md#dans-une-base-neuve), étape 1 comprise). | 15 à 60 min |
+| **Défaut découvert après la mise en ligne** | Défaut mineur : correctif et nouveau tag (`deploy/update.sh`). Défaut bloquant : si les données sont saines, corriger et redéployer un tag corrigé (`deploy/update.sh --rollback` n'est utile qu'à partir de la seconde version déployée, et ne défait pas les migrations) ; si les données sont corrompues, restaurer une sauvegarde ([« Restaurer une sauvegarde »](DEPLOIEMENT.md#restaurer-une-sauvegarde) : sauvegarde récente de `backups/`, ou dump final de l'ancien site dans une base neuve) et redéployer le tag corrigé. | 30 à 90 min |
 
 **Critères de décision** (à valider avant la fenêtre) :
 
@@ -570,8 +559,8 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 - [ ] **Montée progressive de `DJANGO_SECURE_HSTS_SECONDS`** : 300, puis 86400, puis 31536000, en relançant
       `deploy/update.sh` après chaque modification de `lexpage.env` (HSTS est difficile à annuler : ne passer au palier
       suivant qu'une fois HTTPS validé partout, sous-domaines compris) ;
-- [ ] **Sauvegardes** : timer quotidien (`deploy/backup.sh --keep 14`, [DEPLOIEMENT.md](DEPLOIEMENT.md)) avec copie
-      **hors serveur** ; rétention suggérée : 14 quotidiennes sur le serveur, 8 hebdomadaires et 12 mensuelles hors
+- [ ] **Sauvegardes** : timer quotidien (`lexpage-backup.timer`, [DEPLOIEMENT.md](DEPLOIEMENT.md#sauvegardes--deploybackupsh))
+      avec copie **hors serveur**, avatars compris ; rétention suggérée : 14 quotidiennes sur le serveur, 8 hebdomadaires et 12 mensuelles hors
       serveur ; **test de restauration trimestriel** (conteneur `postgres:19` jetable, voir la section 2) ; conserver les
       sauvegardes d'avant mise à jour tant que la version n'est pas stabilisée. **Conserver aussi les sauvegardes
       finales de l'ancien site** (dump, avatars, configuration) plusieurs mois ;
@@ -579,8 +568,10 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
       pour supprimer les anciens statiques hachés (copie additive de `static-sync`) ; `images/avatars/` n'est jamais
       touché ([DEPLOIEMENT.md](DEPLOIEMENT.md#nettoyer-les-anciens-statiques--deployprune-staticsh)) ;
 - [ ] Supprimer les branches `update/etape-*` et `upgrade/*` (une fois la fusion faite) ;
-- [ ] Lancer manuellement `audit.yml` et `rehearse-migration.yml` depuis *Actions > Run workflow* (possible seulement
-      une fois ces workflows sur `master`) ;
+- [ ] Une fois la production stabilisée : **supprimer la répétition de migration** (`.github/workflows/rehearse-migration.yml`,
+      `scripts/rehearse_migration.sh`, `scripts/rehearse_checks.py` et leurs mentions dans la documentation) : elle
+      ne protège plus rien une fois l'ancienne base migrée. La commande `generate_fake_data` peut rester (base de
+      développement) ;
 - [ ] Supprimer l'ancien `settings_prod.py` et les anciennes archives de configuration du serveur (elles contiennent des
       secrets), après avoir vérifié qu'une copie chiffrée existe hors serveur.
 

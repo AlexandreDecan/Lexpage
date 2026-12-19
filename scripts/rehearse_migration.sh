@@ -14,7 +14,7 @@
 #
 # Usage : scripts/rehearse_migration.sh [options]
 #   --dump FICHIER     répéter sur un dump réel (pg_dump -Fc) : saute l'étape `old` (mode local, voir
-#                      docs/MISE_EN_PRODUCTION.md). Ne jamais versionner ce fichier.
+#                      deploy/docs/MISE_EN_PRODUCTION.md). Ne jamais versionner ce fichier.
 #   --stage old|new|all  étape à exécuter (défaut : all)
 #   --targets "19"     versions de PostgreSQL cibles (défaut : "19", celle de deploy/compose.prod.yaml)
 #   --workdir DIR      répertoire de travail et des rapports (défaut : artifacts/rehearsal)
@@ -97,7 +97,9 @@ cleanup() {
     for p in $TARGETS; do
       if [ -d "${WORKDIR}/pg${p}" ]; then
         (cd "$REPO/deploy" && LEXPAGE_IMAGE=lexpage:cleanup LEXPAGE_ENV_FILE="${WORKDIR}/pg${p}/lexpage.env" \
-          COMPOSE_PROJECT_NAME="lexrehearsal${p}" docker compose -f compose.prod.yaml down -v --remove-orphans >/dev/null 2>&1) || true
+          COMPOSE_PROJECT_NAME="lexrehearsal${p}" LEXPAGE_PG_VOLUME="lexrehearsal${p}_pgdata" \
+          docker compose -f compose.prod.yaml down --remove-orphans >/dev/null 2>&1) || true
+        docker volume rm -f "lexrehearsal${p}_pgdata" >/dev/null 2>&1 || true
       fi
     done
     # shellcheck disable=SC2046
@@ -246,11 +248,15 @@ ENV
   export LEXPAGE_ENV_FILE="$dir/lexpage.env" LEXPAGE_STATIC_DIR="$dir/static_pub" LEXPAGE_MEDIA_DIR="$dir/media_pub"
   export LEXPAGE_BACKUP_DIR="$dir/backups" LEXPAGE_STATE_DIR="$dir/state" LEXPAGE_PORT="$SITE_PORT"
   export LEXPAGE_PG_IMAGE="docker.io/library/postgres:$v" COMPOSE_PROJECT_NAME="lexrehearsal$v"
+  export LEXPAGE_PG_VOLUME="lexrehearsal${v}_pgdata"
   prod_compose() { (cd "$REPO/deploy" && LEXPAGE_IMAGE="lexpage:rehearsal-unused" docker compose -f compose.prod.yaml "$@"); }
 
   # Service db de production sur un volume neuf : l'image crée la base et le rôle de lexpage.env (mot de passe en
   # SCRAM), exactement comme au premier démarrage sur le serveur. Le rôle applicatif sert aussi aux requêtes.
-  prod_compose down -v --remove-orphans >/dev/null 2>&1 || true
+  # Le volume est externe (compose ne le supprime jamais) : on le recrée explicitement.
+  prod_compose down --remove-orphans >/dev/null 2>&1 || true
+  docker volume rm -f "$LEXPAGE_PG_VOLUME" >/dev/null 2>&1 || true
+  docker volume create "$LEXPAGE_PG_VOLUME" >/dev/null
   prod_compose up -d --wait db
   local name
   name="$(prod_compose ps -q db)"
@@ -316,7 +322,7 @@ ENV
   r ""
   r "## Serveur cible (PostgreSQL $v)"
   r ""
-  r "- PostgreSQL : service \`db\` de \`deploy/compose.prod.yaml\` (image \`postgres:$v\`, volume \`pgdata\` neuf), base et rôle créés par l'image à partir de \`lexpage.env\`, comme en production"
+  r "- PostgreSQL : service \`db\` de \`deploy/compose.prod.yaml\` (image \`postgres:$v\`, volume externe neuf), base et rôle créés par l'image à partir de \`lexpage.env\`, comme en production"
   r "- Encodage de la base \`$APP_DB\` : **$encoding** ; \`password_encryption\` : **$password_encryption**"
   r "- Mot de passe du rôle \`$APP_ROLE\` : vérifié **SCRAM-SHA-256** (préfixe \`$scram\`) ; règles \`md5\` dans pg_hba : **$hba_md5**"
   r "- Règles pg_hba de l'image :"
@@ -530,7 +536,8 @@ if [ "$STAGE" = "new" ] || [ "$STAGE" = "all" ]; then
     stage_new_target "$v"
     # Libère les ports et la mémoire avant la version suivante.
     if [ "$KEEP" != 1 ]; then
-      (cd "$REPO/deploy" && LEXPAGE_IMAGE="lexpage:cleanup" docker compose -f compose.prod.yaml down -v --remove-orphans >/dev/null 2>&1) || true
+      (cd "$REPO/deploy" && LEXPAGE_IMAGE="lexpage:cleanup" docker compose -f compose.prod.yaml down --remove-orphans >/dev/null 2>&1) || true
+      docker volume rm -f "$LEXPAGE_PG_VOLUME" >/dev/null 2>&1 || true
     fi
   done
 fi
