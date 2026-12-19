@@ -1,5 +1,5 @@
 # Suppression des inscriptions non activées et expirées, une fois par jour.
-# Lance lexpage-task@clean.service (deploy/task.sh clean). Installation : docs/DEPLOIEMENT.md,
+# Lance lexpage-task@clean.service (deploy/task.sh clean). Installation : deploy/docs/DEPLOIEMENT.md,
 # « Tâches planifiées : deploy/systemd ». Persistent=true rattrape une exécution manquée pendant un arrêt du serveur.
 
 [Unit]

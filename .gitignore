@@ -34,7 +34,7 @@ app/commons/static/libs/
 # Répétition de la migration (scripts/rehearse_migration.sh)
 artifacts/
 
-# Serveur de production : configuration et état locaux de deploy/ (voir docs/DEPLOIEMENT.md)
+# Serveur de production : configuration et état locaux de deploy/ (voir deploy/docs/DEPLOIEMENT.md)
 deploy/lexpage.env
 deploy/.env
 deploy/.current-image

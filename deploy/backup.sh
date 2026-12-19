@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sauvegarde PostgreSQL de Lexpage (pg_dump au format custom, horodatée).
 # Utilisé par deploy/update.sh avant chaque mise à jour, et réutilisable seul (par exemple depuis un
-# timer systemd quotidien, voir docs/DEPLOIEMENT.md).
+# timer systemd quotidien, voir deploy/docs/DEPLOIEMENT.md).
 #
 # Usage : deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]
 #   --dir   répertoire des sauvegardes (défaut : LEXPAGE_BACKUP_DIR ou ./backups, relatif à deploy/)

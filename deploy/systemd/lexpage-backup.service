@@ -1,5 +1,5 @@
 # Sauvegarde PostgreSQL quotidienne (deploy/backup.sh, 14 sauvegardes conservées), lancée par lexpage-backup.timer.
-# Installation et chemins à adapter : docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
+# Installation et chemins à adapter : deploy/docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
 #
 # ⚠️ Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : ajouter une copie ailleurs par une
 # surcharge (systemctl edit lexpage-backup.service), par exemple :

@@ -1,4 +1,8 @@
-# Déploiement de Lexpage (image Docker construite sur le serveur)
+# Déploiement de Lexpage : référence d'exploitation
+
+> Ce document est la **référence permanente** pour exploiter le serveur. La bascule depuis l'ancien serveur (une seule
+> fois) est décrite dans [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md) ; le rôle de chaque document et les décisions
+> établies sont résumés dans [README.md](README.md).
 
 Le déploiement est **manuel** : il n'y a ni déploiement automatique depuis GitHub, ni registre d'images, ni secret
 GitHub. À chaque version, le mainteneur se connecte au serveur, met à jour un clone du dépôt (`git checkout vX.Y.Z`)
@@ -6,8 +10,7 @@ et lance **un seul script**, `deploy/update.sh`. Ce script sauvegarde la base, c
 en local (les assets frontend, `collectstatic` et `DJANGO_SETTINGS_MODULE=settings_production` sont intégrés à
 l'image : le serveur n'a besoin ni de Node ni de Python), applique les migrations, démarre les conteneurs et vérifie
 que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
-(`postgres:19`). Voir aussi le runbook de la première mise en production :
-[MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
+(`postgres:19`) ; rien n'est installé sur l'hôte pour lui.
 
 > Tous les noms d'hôte, chemins et valeurs ci-dessous sont des **placeholders**. Les vraies valeurs vont dans les
 > fichiers du serveur (`lexpage.env`, `.env`), jamais dans le dépôt.
@@ -18,13 +21,13 @@ que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la m�
 serveur
 ├── nginx (HTTPS, statiques)  ──►  127.0.0.1:8000  ──►  conteneur « web » (gunicorn)  ──►  conteneur « db » (PostgreSQL 19)
 │                                                         └──►  conteneur « redis »
-├── volume Docker lexpage_pgdata  (données de PostgreSQL)
+├── volume Docker externe lexpage_pgdata  (données de PostgreSQL ; jamais supprimé par docker compose)
 ├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post
 └── /srv/lexpage/repo  (clone Git)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
-s'arrête), `web` (gunicorn, port local 8000), `db` (`postgres:19`, données dans le volume `pgdata`, **aucun port publié**
+s'arrête), `web` (gunicorn, port local 8000), `db` (`postgres:19`, données dans le volume `lexpage_pgdata`, **aucun port publié**
 sur l'hôte) et `redis:7`.
 
 ## Prérequis serveur
@@ -52,9 +55,15 @@ développement** (`compose.yaml`) **et qu'en CI**. Le conteneur `web` le joint p
   des pages, mots de passe en SCRAM) et crée la base `POSTGRES_DB` et le rôle `POSTGRES_USER` avec le mot de passe
   `POSTGRES_PASSWORD`, lus dans `lexpage.env` comme pour l'application. Ce rôle est superutilisateur de **ce cluster
   dédié**, qui ne contient que Lexpage et n'est joignable que par les conteneurs du compose.
-- **Données** : volume Docker nommé `lexpage_pgdata`, monté sur `/var/lib/postgresql` (les données sont dans le
-  sous-répertoire `19/docker`). Il survit à `docker compose down`, aux mises à jour et aux redémarrages, mais **pas à
-  `docker compose down -v`** : ne **jamais** utiliser `-v` avec `compose.prod.yaml`.
+- **Données** : volume Docker `lexpage_pgdata` (nom réglable par `LEXPAGE_PG_VOLUME`), monté sur `/var/lib/postgresql`
+  (les données sont dans le sous-répertoire `19/docker`). Il est déclaré **externe** dans `compose.prod.yaml` :
+  - `deploy/update.sh` le crée au **premier** déploiement (aucune version enregistrée) ; si une version est déjà
+    déployée et que le volume a disparu, le script s'arrête au lieu d'en créer un vide ;
+  - il survit aux mises à jour, aux redémarrages, à `docker compose down` **et à `docker compose down -v`** : compose
+    ne supprime jamais un volume externe ;
+  - s'il manque, `docker compose up` échoue (« external volume not found ») au lieu de démarrer une base vide ;
+  - **seul** `docker volume rm lexpage_pgdata` le supprime. Ne le faire que pour repartir volontairement d'une base
+    vide, sauvegarde vérifiée en main (voir « Restaurer une sauvegarde »).
 - **Changer le mot de passe** : modifier `POSTGRES_PASSWORD` dans `lexpage.env` ne suffit pas (il ne sert qu'à la
   création). Changer d'abord le mot de passe du rôle, puis `lexpage.env`, puis relancer `deploy/update.sh` :
   ```sh
@@ -81,13 +90,9 @@ et restauration, dans une fenêtre de maintenance :
    LEXPAGE_PG_IMAGE=docker.io/library/postgres:19 ./backup.sh               # affiche le chemin de la sauvegarde
    docker compose -f compose.prod.yaml stop web
    ```
-3. Démarrer la nouvelle version (le cluster `20/docker` est créé, avec la base et le rôle de `lexpage.env`) et y
-   restaurer la sauvegarde :
-   ```sh
-   docker compose -f compose.prod.yaml up -d --wait db
-   docker compose -f compose.prod.yaml exec -T db sh -c \
-     'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exit-on-error' < backups/lexpage-<horodatage>.dump
-   ```
+3. Démarrer la nouvelle version (le cluster `20/docker` est créé dans le même volume, avec la base et le rôle de
+   `lexpage.env`), puis y restaurer la sauvegarde avec la procédure « Restaurer une sauvegarde > Dans une base neuve »,
+   **à partir de son étape 2** (le volume existe déjà, il ne faut pas le supprimer).
 4. `deploy/update.sh`, puis les vérifications habituelles. Les anciennes données restent dans le sous-répertoire
    `19/docker` du volume tant qu'on ne les supprime pas
    (`docker compose -f compose.prod.yaml exec db rm -rf /var/lib/postgresql/19`), ce qui permet de revenir en arrière
@@ -128,40 +133,19 @@ deploy/check.sh                  # code de sortie 1 s'il y a au moins un [ÉCHEC
 
 Le script n'affiche jamais le mot de passe.
 
-## Premier déploiement
+## Installation du serveur
 
-1. Cloner le dépôt et se placer sur la version à déployer :
-   ```sh
-   git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
-   cd /srv/lexpage/repo && git checkout v4.4.0
-   ```
-2. Créer les répertoires de données. L'utilisateur de l'image (`appuser`, UID `10001`) doit pouvoir y écrire ; les
-   avatars envoyés par les utilisateurs sont stockés dans `static_pub/images/avatars`, qui est monté dans le conteneur :
-   ```sh
-   cd deploy
-   install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
-   install -d -m 700 backups
-   ```
-   Si l'ancien site avait des avatars, les restaurer dans `static_pub/images/avatars/` (voir le runbook). Sous SELinux,
-   les étiquettes sont posées par Docker au démarrage (`:z`).
-3. Créer `deploy/lexpage.env` à partir du modèle versionné (il ne contient que des valeurs factices et chaque variable y
-   est commentée), en droits `600` :
-   ```sh
-   cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 deploy/lexpage.env
-   ```
-   puis remplacer toutes les valeurs `CHANGE_ME...` et adapter le reste (tableau ci-dessous). `ANALYTICS=false` y figure.
-4. Facultatif : `deploy/.env` pour les réglages du serveur (voir plus bas) : `cp deploy/env.example deploy/.env`.
-5. Configurer le reverse proxy et le certificat.
-6. Vérifier sans rien modifier, puis lancer : `deploy/update.sh --dry-run`, puis `deploy/update.sh` (qui crée la base
-   au premier démarrage du service `db`), puis `deploy/check.sh`. Pour reprendre les données de l'ancien site, les
-   restaurer **avant** `deploy/update.sh` (runbook, section 4).
-   Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, il n'y a pas de retour automatique ;
-   corriger la cause et relancer le script.
-7. Augmenter `DJANGO_SECURE_HSTS_SECONDS` progressivement une fois HTTPS validé.
+L'installation complète (système, Docker, pare-feu, SELinux, nginx, répertoires, `lexpage.env`, reprise des données,
+premier `deploy/update.sh`) est décrite **une seule fois**, dans les sections 3 et 4 de
+[MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md). Pour réinstaller un jour le serveur, suivre ces mêmes sections, en
+restaurant la dernière sauvegarde de `backups/` (copie hors serveur) à la place du dump de l'ancien site.
+
+Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, pas de retour automatique ; corriger la
+cause et relancer `deploy/update.sh`.
 
 `lexpage.env`, `.env`, `static_pub/`, `media_pub/`, `backups/` et les fichiers d'état (`.current-image`,
 `.previous-image`) sont dans `deploy/` mais **ignorés par Git** (`.gitignore`) : ils ne bloquent pas `git checkout`.
-On peut aussi les placer ailleurs (voir `.env`).
+On peut aussi les placer ailleurs (voir « Réglages du serveur »).
 
 ## Mettre à jour (chaque version)
 
@@ -177,9 +161,10 @@ deploy/update.sh             # confirmation demandée ; --yes pour s'en passer
 1. **Vérifications** : Docker et `docker compose` disponibles, `lexpage.env` présent avec les droits `600`, arbre Git
    propre, répertoire des avatars présent. Il affiche la version à déployer (`git describe`), la version actuellement
    déployée, les commits et les migrations nouvelles, puis demande confirmation.
-2. **PostgreSQL et Redis** : démarrés s'ils ne tournent pas, et attendus jusqu'à leur healthcheck. **Garde-fou** : si
-   une version est déjà déployée mais que la base est vide (volume perdu, version majeure changée), le script
-   s'arrête sans rien modifier.
+2. **PostgreSQL et Redis** : volume `lexpage_pgdata` créé s'il manque **et** qu'aucune version n'est encore déployée,
+   puis services démarrés s'ils ne tournent pas, et attendus jusqu'à leur healthcheck. **Garde-fous** : si une version
+   est déjà déployée mais que le volume manque ou que la base est vide (version majeure changée), le script s'arrête
+   sans rien modifier.
 3. **Sauvegarde** `pg_dump -Fc` horodatée dans `backups/` (`deploy/backup.sh`), contrôlée par `pg_restore --list`.
 4. **Construction** de l'image locale `lexpage:<commit>` (`docker compose build`, cible `prod`), et mise à jour des
    images `postgres:19` et `redis:7` (versions correctives).
@@ -198,15 +183,8 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
 
 - **`deploy/update.sh --rollback`** relance l'image précédente **sans rebuild** (puis smoke test). Une seconde
   exécution revient en avant. Les migrations ne sont **pas** annulées.
-- Si l'ancien code est incompatible avec la base déjà migrée, restaurer d'abord la sauvegarde horodatée de `backups/` :
-  ```sh
-  cd /srv/lexpage/repo/deploy
-  export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"      # exigée par compose pour tout le fichier
-  docker compose -f compose.prod.yaml stop web
-  docker compose -f compose.prod.yaml exec -T db sh -c \
-    'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < backups/lexpage-<horodatage>.dump
-  ```
-  `pg_restore` s'exécute dans le conteneur `db`, le dump arrivant sur l'entrée standard ; puis
+- Si l'ancien code est incompatible avec la base déjà migrée, restaurer d'abord la sauvegarde horodatée de `backups/`
+  prise par `update.sh` juste avant la mise à jour (« Restaurer une sauvegarde > Par-dessus la base existante »), puis
   `deploy/update.sh --rollback`.
 - Ou revenir à un tag précédent : `git checkout vX.Y.Z-précédent && deploy/update.sh` (reconstruit l'image).
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
@@ -228,6 +206,65 @@ Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur :
 (surcharge `ExecStartPost=` de `lexpage-backup.service`, voir l'en-tête du fichier), et **vérifier** cette copie
 (`sha256sum -c`, `pg_restore --list`, restauration test dans un conteneur `postgres:19` jetable : voir la section 2 du
 runbook). Le dump ne contient **pas les avatars** (`static_pub/images/avatars`) : les copier hors serveur de la même façon.
+
+## Restaurer une sauvegarde
+
+Les sauvegardes sont des archives `pg_dump -Fc` (`backups/lexpage-<horodatage>.dump`, ou le dump de l'ancien site lors
+de la bascule). `pg_restore` s'exécute **dans le conteneur `db`** : c'est toujours celui de la version du serveur. Les
+commandes se lancent depuis `deploy/`, avec `LEXPAGE_IMAGE` exporté (compose l'exige pour tout le fichier, même pour
+le service `db` qui ne s'en sert pas) :
+
+```sh
+cd /srv/lexpage/repo/deploy
+export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image 2>/dev/null || echo lexpage:aucune)"
+```
+
+### Par-dessus la base existante
+
+Pour revenir à l'état d'une sauvegarde récente (retour arrière après une mise à jour). Les objets existants sont
+supprimés puis recréés :
+
+```sh
+docker compose -f compose.prod.yaml stop web
+docker compose -f compose.prod.yaml exec -T db sh -c \
+  'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < backups/lexpage-<horodatage>.dump
+```
+
+puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le tag voulu).
+
+### Dans une base neuve
+
+Pour la bascule depuis l'ancien site, un volume perdu ou abîmé, une base partiellement migrée, ou un changement de
+version majeure. La base et le rôle sont ceux que l'image crée à partir de `lexpage.env` ; le dump est restauré avec ce
+rôle, propriétaire de tous les objets (`--no-owner`).
+
+1. **Volume neuf** (sauter cette étape pour un changement de version majeure : le volume existe déjà). S'il existe un
+   volume à remplacer, le supprimer d'abord, **après avoir vérifié qu'une sauvegarde lisible existe ailleurs** :
+   ```sh
+   docker compose -f compose.prod.yaml down        # arrête tout ; ne supprime pas le volume (externe)
+   docker volume rm lexpage_pgdata                  # seulement s'il existe et doit être remplacé
+   docker volume create lexpage_pgdata
+   ```
+2. **Démarrer `db`** : au premier démarrage sur un volume vide, l'image crée la base et le rôle (UTF8, mot de passe en
+   SCRAM).
+   ```sh
+   docker compose -f compose.prod.yaml up -d --wait db
+   ```
+3. **Restaurer.** Le schéma `public` et le langage `plpgsql` existent déjà dans la base neuve (un dump de PostgreSQL 9.6
+   contient `CREATE SCHEMA public`) : on les retire de la liste, ce qui permet d'arrêter à la première vraie erreur.
+   ```sh
+   docker compose -f compose.prod.yaml cp /chemin/vers/lexpage.dump db:/tmp/lexpage.dump
+   docker compose -f compose.prod.yaml exec -T db sh -c '
+     pg_restore --list /tmp/lexpage.dump | grep -v -E " SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql" > /tmp/restore.list &&
+     pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exit-on-error -L /tmp/restore.list /tmp/lexpage.dump'
+   docker compose -f compose.prod.yaml exec -T db rm -f /tmp/lexpage.dump /tmp/restore.list
+   ```
+   `pg_restore` est celui de PostgreSQL 19 : les index sont reconstruits avec les règles de tri de l'image.
+4. **Contrôler** : comparer quelques comptages (utilisateurs, billets, messages du board) avec la source, dans la
+   console SQL (`docker compose -f compose.prod.yaml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`).
+5. **Redéployer** : `deploy/update.sh` (migrations éventuelles, démarrage, smoke test), puis `deploy/check.sh`.
+
+Les avatars ne sont pas dans le dump : les restaurer dans `static_pub/images/avatars/` (propriétaire UID 10001).
 
 ## Tâches planifiées : `deploy/systemd`
 
@@ -311,6 +348,7 @@ Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh` et `docker compo
 | `LEXPAGE_MEDIA_DIR` | `./media_pub` | Répertoire `media_pub` monté dans l'image (non utilisé aujourd'hui). |
 | `LEXPAGE_BACKUP_DIR` | `./backups` | Sauvegardes `pg_dump`. |
 | `LEXPAGE_PG_IMAGE` | `postgres:19` | Image du service `db`. Ne changer que le tag correctif : une autre version majeure démarre sur une base vide (voir « Changer de version majeure de PostgreSQL »). |
+| `LEXPAGE_PG_VOLUME` | `lexpage_pgdata` | Volume Docker externe des données PostgreSQL, créé par `update.sh` au premier déploiement. Ne pas changer ensuite. |
 | `LEXPAGE_STATE_DIR` | `.` | Fichiers `.current-image` et `.previous-image`. |
 
 ## Reverse proxy
@@ -390,11 +428,9 @@ Sont conservés : tout fichier cité par le manifeste (`staticfiles.json`) de l'
 jamais examiné. Le tri est fait dans l'image courante (les fichiers appartiennent à l'UID 10001). Si l'image précédente
 est enregistrée mais a disparu, le script s'arrête sans rien supprimer. Le script ne s'exécute jamais tout seul.
 
-## Répétition
+## Répétition de migration
 
-`scripts/rehearse_migration.sh` (et le workflow `rehearse-migration.yml`) rejoue tout ceci, `deploy/update.sh` compris,
-sur un ancien schéma PostgreSQL 9.6 restauré dans le service `db` (PostgreSQL 19) puis migré. Voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).
-
-Le serveur actuel (ancien site) utilise un `settings_prod.py` local non versionné : il disparaît avec la réinstallation
-(le mainteneur en reporte les réglages dans `lexpage.env`, voir la section 1.3 du runbook). La répétition ne couvre ni
-SELinux ni `firewalld` : la répétition complète sur VM temporaire (section 1.5 du runbook) s'en charge.
+`scripts/rehearse_migration.sh` (et le workflow `rehearse-migration.yml`) rejoue la bascule, `deploy/update.sh` compris,
+sur un ancien schéma PostgreSQL 9.6 restauré dans le service `db` (PostgreSQL 19) puis migré. Elle ne couvre ni SELinux
+ni `firewalld` : c'est le rôle de la répétition sur VM (section 1.5 du runbook). Ce qu'elle vérifie est détaillé en
+annexe de [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).

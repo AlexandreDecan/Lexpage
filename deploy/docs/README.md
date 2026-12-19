@@ -1,0 +1,36 @@
+# Documentation de déploiement de Lexpage
+
+Trois documents, chacun avec un rôle distinct. **Un sujet n'est décrit en détail qu'à un seul endroit** ; les autres
+documents y renvoient au lieu de le répéter.
+
+| Document | Rôle | Durée de vie |
+| --- | --- | --- |
+| [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md) | **Runbook de la bascule** : de l'ancien serveur (Python 3.6, Django 2.0, PostgreSQL 9.6) à la v4.4.0 sur un serveur AlmaLinux 10 réinstallé. Préparation, sauvegardes finales, installation du système et de la pile, reprise des données, vérifications. | Sert une fois, puis reste comme archive. |
+| [DEPLOIEMENT.md](DEPLOIEMENT.md) | **Référence d'exploitation** : architecture, PostgreSQL et son volume, mises à jour, retour arrière, sauvegardes et restaurations, tâches planifiées, variables, reverse proxy. | Permanent : c'est le document à jour après la bascule. |
+| [PR_MODERNISATION.md](PR_MODERNISATION.md) | **Texte de la PR finale** `update/modernisation` → `master` : résumé des changements et renvois vers les deux documents ci-dessus. | Jusqu'à la fusion. |
+
+En cas de doute, les **scripts** (`deploy/update.sh`, `backup.sh`, `check.sh`, `task.sh`) et `deploy/compose.prod.yaml`
+font foi : la documentation décrit ce qu'ils font, pas l'inverse.
+
+## Décisions établies
+
+Ces points sont fixés. Tout texte qui les contredit (ancien plan, ancien prompt, ancienne PR) est périmé.
+
+- **Serveur** : le serveur actuel est entièrement réinstallé sous **AlmaLinux 10** (SELinux *enforcing*, `firewalld`).
+  Pas de snapshot : stratégie « corriger et avancer », avec sauvegardes vérifiées hors serveur et répétition sur VM.
+- **Déploiement** : **manuel**, depuis un clone du dépôt sur le serveur : `git checkout vX.Y.Z` puis `deploy/update.sh`.
+  Aucun déploiement automatique, aucun registre d'images, aucun secret GitHub. Premier tag : **`v4.4.0`**.
+- **Application** : image Docker `prod` construite **sur le serveur** ; gunicorn dans le conteneur `web`, derrière
+  **nginx sur l'hôte** (HTTPS, statiques, avatars).
+- **PostgreSQL 19 tourne dans un conteneur** : service `db` de `compose.prod.yaml`, image `postgres:19`, la même qu'en
+  développement et en CI. **Rien n'est installé sur l'hôte** pour PostgreSQL ; aucun port n'est publié.
+- **Données PostgreSQL** : volume Docker **externe** `lexpage_pgdata`. `deploy/update.sh` le crée au premier
+  déploiement ; `docker compose down -v` ne le supprime **pas** ; seul `docker volume rm lexpage_pgdata` le fait.
+- **Redis 7** : conteneur `redis`, sans volume (simple cache, rien à sauvegarder).
+- **Avatars envoyés** : fichiers de l'hôte dans `deploy/static_pub/images/avatars/` (et non `media_pub`), montés dans
+  le conteneur `web`. Ils ne sont **pas** dans le dump PostgreSQL : à sauvegarder à part.
+- **Secrets** : `deploy/lexpage.env` (droits 600, hors Git). Nouvelle `DJANGO_SECRET_KEY` et nouvelles clés reCAPTCHA.
+- **Tâches planifiées** : timers systemd versionnés dans `deploy/systemd/` (sauvegarde, `clean`, `send_by_mail`,
+  `publish_next_post`).
+- **Répétition de migration** (`rehearse-migration.yml`, `scripts/rehearse_migration.sh`) : utile jusqu'à la bascule,
+  à supprimer une fois la production stabilisée (runbook, section 8).

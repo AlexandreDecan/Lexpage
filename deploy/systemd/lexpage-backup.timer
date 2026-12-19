@@ -1,4 +1,4 @@
-# Sauvegarde quotidienne de Lexpage (lexpage-backup.service). Installation : docs/DEPLOIEMENT.md,
+# Sauvegarde quotidienne de Lexpage (lexpage-backup.service). Installation : deploy/docs/DEPLOIEMENT.md,
 # « Tâches planifiées : deploy/systemd ».
 
 [Unit]

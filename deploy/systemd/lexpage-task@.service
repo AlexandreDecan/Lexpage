@@ -1,7 +1,7 @@
 # Commande de gestion Django lancée par un timer (lexpage-clean.timer, lexpage-send_by_mail.timer,
 # lexpage-publish_next_post.timer) : %i est le nom de la commande, exécutée par deploy/task.sh dans l'image courante.
 #
-# Installation et chemins à adapter : docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
+# Installation et chemins à adapter : deploy/docs/DEPLOIEMENT.md, « Tâches planifiées : deploy/systemd ».
 # Les valeurs ci-dessous (utilisateur deploy, clone dans /srv/lexpage/repo) sont celles de la documentation ; pour
 # d'autres, ne pas modifier ce fichier mais créer une surcharge : systemctl edit lexpage-task@.service
 #

@@ -1,5 +1,5 @@
 # Envoi des e-mails de notifications en attente. Toutes les heures : le code n'envoie qu'à midi.
-# Lance lexpage-task@send_by_mail.service (deploy/task.sh send_by_mail). Installation : docs/DEPLOIEMENT.md,
+# Lance lexpage-task@send_by_mail.service (deploy/task.sh send_by_mail). Installation : deploy/docs/DEPLOIEMENT.md,
 # « Tâches planifiées : deploy/systemd ». Persistent=true rattrape une exécution manquée pendant un arrêt du serveur.
 
 [Unit]

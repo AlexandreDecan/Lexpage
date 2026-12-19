@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mise à jour manuelle de Lexpage sur le serveur, depuis un clone du dépôt.
 #
-# Procédure habituelle (voir docs/DEPLOIEMENT.md) :
+# Procédure habituelle (voir deploy/docs/DEPLOIEMENT.md) :
 #   cd /srv/lexpage/repo && git fetch --tags && git checkout v4.4.0 && deploy/update.sh
 #
 # Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback] [--allow-dirty]
@@ -16,9 +16,9 @@
 # construction de l'image locale lexpage:<commit>, migrations, démarrage (copie des statiques puis web), smoke test
 # HTTP. Si le démarrage ou le smoke test échoue, l'image précédente est relancée automatiquement (sans reconstruction).
 #
-# Réglages facultatifs du serveur, dans deploy/.env ou dans l'environnement (voir docs/DEPLOIEMENT.md) :
+# Réglages facultatifs du serveur, dans deploy/.env ou dans l'environnement (voir deploy/docs/DEPLOIEMENT.md) :
 # LEXPAGE_ENV_FILE, LEXPAGE_PORT, LEXPAGE_STATIC_DIR, LEXPAGE_MEDIA_DIR, LEXPAGE_BACKUP_DIR,
-# LEXPAGE_PG_IMAGE, LEXPAGE_STATE_DIR.
+# LEXPAGE_PG_IMAGE, LEXPAGE_PG_VOLUME, LEXPAGE_STATE_DIR.
 #
 # Idempotent : relancer le script sur le même commit reconstruit (depuis le cache), rejoue des migrations
 # déjà appliquées (sans effet) et redémarre proprement.
@@ -63,6 +63,7 @@ ENV_FILE="${LEXPAGE_ENV_FILE:-./lexpage.env}"
 STATE_DIR="${LEXPAGE_STATE_DIR:-.}"
 CURRENT_FILE="${STATE_DIR}/.current-image"   # contenu : <image> <commit> <version>
 PREVIOUS_FILE="${STATE_DIR}/.previous-image"
+PG_VOLUME="${LEXPAGE_PG_VOLUME:-lexpage_pgdata}"
 export LEXPAGE_ENV_FILE="$ENV_FILE"
 export LEXPAGE_PORT="${LEXPAGE_PORT:-8000}"
 IMAGE=""
@@ -89,7 +90,7 @@ preflight() {
   docker info >/dev/null 2>&1 || die "le démon Docker est inaccessible (utilisateur absent du groupe docker ?)."
   command -v curl >/dev/null || die "curl est introuvable."
 
-  [ -r "$ENV_FILE" ] || die "fichier d'environnement introuvable : $ENV_FILE (voir docs/DEPLOIEMENT.md)."
+  [ -r "$ENV_FILE" ] || die "fichier d'environnement introuvable : $ENV_FILE (voir deploy/docs/DEPLOIEMENT.md)."
   local perms
   perms="$(stat -c '%a' "$ENV_FILE")"
   case "$perms" in
@@ -100,8 +101,20 @@ preflight() {
   [ -n "$SITE_HOST" ] || die "DJANGO_ALLOWED_HOSTS manque dans $ENV_FILE."
 }
 
+# Volume externe des données PostgreSQL (compose ne le crée ni ne le supprime) : créé au premier déploiement
+# seulement. Absent alors qu'une version est déjà déployée, c'est une perte de données : on s'arrête sans rien créer.
+ensure_pg_volume() {
+  docker volume inspect "$PG_VOLUME" >/dev/null 2>&1 && return 0
+  [ ! -f "$CURRENT_FILE" ] || die "le volume PostgreSQL ${PG_VOLUME} est introuvable alors qu'une version est déjà
+déployée ($(cut -d' ' -f3 "$CURRENT_FILE")). Rien n'a été modifié. Restaurer une sauvegarde (deploy/docs/DEPLOIEMENT.md,
+« Restaurer une sauvegarde ») ; pour repartir volontairement d'une base vide : docker volume create ${PG_VOLUME}."
+  log "Premier déploiement : création du volume PostgreSQL ${PG_VOLUME}."
+  docker volume create "$PG_VOLUME" >/dev/null || die "création du volume ${PG_VOLUME} impossible."
+}
+
 # PostgreSQL et Redis : démarrés (sans effet s'ils tournent déjà) et attendus jusqu'à leur healthcheck.
 start_services() {
+  ensure_pg_volume
   compose up -d --wait db redis \
     || die "PostgreSQL ou Redis ne démarre pas (« docker compose -f deploy/compose.prod.yaml logs db redis »)."
 }
@@ -114,8 +127,8 @@ check_not_empty() {
   present="$(compose exec -T db sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -XAt' \
     <<< "SELECT to_regclass('public.django_migrations') IS NOT NULL;")" || die "impossible d'interroger PostgreSQL."
   [ "$present" = "t" ] || die "la base est VIDE alors qu'une version est déjà déployée ($(cut -d' ' -f3 "$CURRENT_FILE")) :
-volume pgdata perdu, ou version majeure de PostgreSQL changée (LEXPAGE_PG_IMAGE) ? Rien n'a été modifié. Voir
-docs/DEPLOIEMENT.md (« Changer de version majeure de PostgreSQL ») ou restaurer une sauvegarde."
+volume ${PG_VOLUME} vide, ou version majeure de PostgreSQL changée (LEXPAGE_PG_IMAGE) ? Rien n'a été modifié. Voir
+deploy/docs/DEPLOIEMENT.md (« Changer de version majeure de PostgreSQL ») ou restaurer une sauvegarde."
 }
 
 smoke_test() {
@@ -185,7 +198,7 @@ if [ "$ROLLBACK" = 1 ]; then
   echo "Version actuelle : ${CUR_VERSION}"
   echo "Version relancée : ${PREV_VERSION} (${PREV_COMMIT}), image ${PREV_IMAGE}"
   echo "Les migrations déjà appliquées ne sont PAS annulées. Si l'ancienne version est incompatible avec la"
-  echo "base migrée, restaurer d'abord une sauvegarde de ${LEXPAGE_BACKUP_DIR:-./backups} (docs/DEPLOIEMENT.md, « Retour arrière »)."
+  echo "base migrée, restaurer d'abord une sauvegarde de ${LEXPAGE_BACKUP_DIR:-./backups} (deploy/docs/DEPLOIEMENT.md, « Retour arrière »)."
   if [ "$DRY_RUN" = 1 ]; then echo "(--dry-run : rien n'est modifié)"; exit 0; fi
   confirm
   IMAGE="$PREV_IMAGE"
@@ -238,6 +251,7 @@ if [ "$SKIP_BACKUP" = 1 ]; then echo "ATTENTION : --skip-backup, la base ne sera
 
 if [ "$DRY_RUN" = 1 ]; then
   step "Plan (--dry-run : rien n'est modifié)"
+  docker volume inspect "$PG_VOLUME" >/dev/null 2>&1 || echo "0. création du volume PostgreSQL ${PG_VOLUME} (absent)"
   echo "1. démarrage de PostgreSQL (service db) et de Redis, s'ils ne tournent pas"
   [ "$SKIP_BACKUP" = 1 ] || echo "2. sauvegarde pg_dump dans ${LEXPAGE_BACKUP_DIR:-./backups}"
   echo "3. construction de l'image ${IMAGE}"
@@ -263,7 +277,7 @@ step "Construction de l'image ${IMAGE}"
 compose build web
 
 # Versions correctives seulement : le tag de LEXPAGE_PG_IMAGE fixe la version majeure. Les conteneurs sont recréés
-# sur les nouvelles images par le `up` du démarrage (les données restent dans le volume pgdata).
+# sur les nouvelles images par le `up` du démarrage (les données restent dans le volume externe ${PG_VOLUME}).
 step "Mise à jour des images PostgreSQL et Redis"
 compose pull db redis || log "Avertissement : images non mises à jour (réseau ?), les images locales sont conservées."
 
@@ -272,7 +286,7 @@ if ! compose run --rm -T --no-deps web python manage.py migrate --noinput -v 2; 
   log ""
   log "ÉCHEC des migrations. Les conteneurs en cours n'ont pas été modifiés."
   log "Si la base est partiellement migrée, la restaurer depuis la sauvegarde : ${BACKUP_FILE:-aucune}"
-  log "(docs/DEPLOIEMENT.md, « Retour arrière » : pg_restore --clean --if-exists dans le service db)."
+  log "(deploy/docs/DEPLOIEMENT.md, « Retour arrière » : pg_restore --clean --if-exists dans le service db)."
   exit 1
 fi
 

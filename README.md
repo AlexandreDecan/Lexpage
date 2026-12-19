@@ -90,7 +90,7 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
    `REDIS_LOCATION`. Il sert aussi aux tests (CI et `scripts/dev.sh test`), avec `DJANGO_MINIFY=1` pour minifier
    les fichiers statiques comme en production.
  - Le fichier *settings_production.py* configure la production à partir de variables d'environnement
-   (voir `docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
+   (voir `deploy/docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
  - Le fichier *settings_build.py* sert à la construction de l'image Docker (`collectstatic`) et à la vérification des
    migrations en CI : stockage des fichiers statiques de la production, sans secret ni base de données.
  - Le reste est classique pour du Django.
@@ -116,8 +116,8 @@ npm run build
 
 Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `test` et
 `selenium` le récupèrent avant `collectstatic` (voir `CONTRIBUTING.md` pour le détail de la CI
-et `docs/DEPLOIEMENT.md` pour le déploiement ; la mise en production de la v4.4.0 est décrite dans
-`docs/MISE_EN_PRODUCTION.md`).
+et `deploy/docs/README.md` pour le déploiement : rôle de chaque document, référence d'exploitation `DEPLOIEMENT.md`
+et runbook de la mise en production de la v4.4.0 `MISE_EN_PRODUCTION.md`).
 
 Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
 `scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés
