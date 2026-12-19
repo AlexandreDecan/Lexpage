@@ -29,7 +29,7 @@ sur l'hôte) et `redis:7`.
 ## Prérequis serveur
 
 - **Docker CE** (dépôt officiel Docker, pas Podman) avec le plugin `docker compose` (BuildKit est inclus), `curl` et
-  `git`. Serveur cible : **AlmaLinux** 10 (processeur x86-64-v3) ou 9. Podman peut y être installé : ne pas installer
+  `git`. Serveur cible : **AlmaLinux 10**. Podman peut y être installé : ne pas installer
   `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
   [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile).
 - Un utilisateur de déploiement membre du groupe `docker`.
