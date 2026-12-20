@@ -120,7 +120,8 @@ et restauration, dans une fenêtre de maintenance :
 
 ### SELinux et firewalld (AlmaLinux)
 
-À valider sur le serveur réel (ni la CI ni la répétition ne tournent sous SELinux ni `firewalld`) :
+La CI ne tourne ni sous SELinux ni sous `firewalld` ; ces points ont été validés par la répétition sur VM AlmaLinux 10
+(runbook, section 1.5) :
 
 - **`firewalld`** : ouvrir `ssh`, `http`, `https` (`firewall-cmd --permanent --add-service=...`), rien d'autre :
   PostgreSQL et Redis ne publient aucun port, et gunicorn n'écoute que sur `127.0.0.1`. Docker et firewalld
@@ -128,11 +129,13 @@ et restauration, dans une fenêtre de maintenance :
   conteneurs sortent toujours sur le réseau, au besoin `systemctl restart docker`.
 - **Montages `:z`** : les trois montages de répertoires de l'hôte de `compose.prod.yaml` portent l'option `:z`
   (étiquette SELinux partagée `container_file_t`, pour que les conteneurs puissent y écrire) ; elle est sans effet sans
-  SELinux. Le volume nommé `pgdata` est étiqueté par Docker lui-même. Le démon Docker doit avoir le support SELinux actif (`docker info --format '{{.SecurityOptions}}'` contient
-  `name=selinux`, sinon `"selinux-enabled": true` dans `/etc/docker/daemon.json`).
+  SELinux. Le volume nommé `pgdata` est étiqueté par Docker lui-même. **Le démon Docker doit avoir le support SELinux
+  actif**, ce que Docker CE ne fait pas par défaut : `"selinux-enabled": true` dans `/etc/docker/daemon.json` (contrôle :
+  `docker info --format '{{.SecurityOptions}}'` contient `name=selinux`). Sans lui, `:z` est ignoré sans message, et
+  nginx renvoie 403 sur les statiques sans qu'aucun refus AVC ne soit journalisé.
 - **Reverse proxy** : nginx (`httpd_t`) doit pouvoir se connecter à gunicorn (`setsebool -P httpd_can_network_connect 1`)
-  et **lire** les statiques et les avatars étiquetés `container_file_t` : module local généré avec `audit2allow` après
-  un essai, ou statiques servis par un conteneur nginx/Caddy qui partage les volumes. Voir
+  et **lire** les statiques et les avatars étiquetés `container_file_t` : module local versionné
+  `deploy/selinux/lexpage-nginx.cil` (`semodule -i deploy/selinux/lexpage-nginx.cil`, lecture seule). Voir
   [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.6).
 
 ### Diagnostic : `deploy/check.sh`
@@ -280,6 +283,16 @@ Pour la bascule depuis l'ancien site, un volume perdu ou abîmé, une base parti
 version majeure. La base et le rôle sont ceux que l'image crée à partir de `lexpage.env` ; le dump est restauré avec ce
 rôle, propriétaire de tous les objets (`--no-owner`).
 
+**`deploy/restore.sh`** enchaîne les étapes 1 à 3 ci-dessous (et les avatars), puis affiche des comptages pour l'étape 4 ;
+il refuse de supprimer un volume existant sans `--replace` (et ne modifie alors rien). Voir `deploy/restore.sh --help` :
+
+```sh
+deploy/restore.sh [--replace] [--avatars static_avatars.tgz [--strip N]] /chemin/vers/lexpage.dump
+deploy/update.sh && deploy/check.sh                                         # étape 5
+```
+
+Le détail, pour un changement de version majeure (volume conservé) ou un diagnostic :
+
 1. **Volume neuf** (sauter cette étape pour un changement de version majeure : le volume existe déjà). S'il existe un
    volume à remplacer, le supprimer d'abord, **après avoir vérifié qu'une sauvegarde lisible existe ailleurs** :
    ```sh
@@ -307,7 +320,7 @@ rôle, propriétaire de tous les objets (`--no-owner`).
 5. **Redéployer** : `deploy/update.sh` (migrations éventuelles, démarrage, smoke test), puis `deploy/check.sh`.
 
 Les avatars ne sont pas dans le dump : les restaurer dans `/srv/lexpage/static_pub/images/avatars/` (propriétaire UID
-10001).
+10001), avec `deploy/restore.sh --avatars` ou à la main.
 
 ## Tâches planifiées : `deploy/systemd`
 
@@ -380,7 +393,7 @@ redirection HTTP vers HTTPS est laissée au reverse proxy.
 
 ## Réglages du serveur (`deploy/.env`)
 
-Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh`, `task.sh` et `docker compose`, depuis `deploy/.env`.
+Lus par `update.sh`, `backup.sh`, `restore.sh`, `check.sh`, `prune-static.sh`, `task.sh` et `docker compose`, depuis `deploy/.env`.
 
 **En production**, `deploy/.env` est un **lien symbolique** vers `/srv/lexpage/server.env`, qui place tout l'état hors du
 clone (voir « Vue d'ensemble ») :
