@@ -8,7 +8,8 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`).
 > sert aussi après la bascule (restauration, tâches planifiées, reverse proxy, variables) : ces sujets n'y sont décrits
 > qu'une fois. Décisions établies et rôle de chaque document : [README.md](README.md).
 
-> Valeurs réelles : utilisateur `alexandre` (le seul compte ajouté sur le serveur), clone dans `/srv/lexpage/repo`.
+> Valeurs réelles : utilisateur `alexandre` (le seul compte ajouté sur le serveur), clone dans `/srv/lexpage/repo`,
+> état du serveur (secrets, statiques, avatars, sauvegardes) dans `/srv/lexpage/`, hors du clone.
 > Placeholders : `serveur.example.org`, `www.example.org`, `lexpage` (rôle et base). Aucun autre réglage réel, aucun
 > secret et aucun dump ne doit entrer dans le dépôt.
 
@@ -102,7 +103,7 @@ Sur l'**ancien** serveur :
 
 #### Table de correspondance
 
-| Ancien réglage (`settings_prod.py`) | Variable de `deploy/lexpage.env` | Remarque |
+| Ancien réglage (`settings_prod.py`) | Variable de `lexpage.env` | Remarque |
 | --- | --- | --- |
 | `SECRET_KEY` | `DJANGO_SECRET_KEY` | **Nouvelle clé**, générée pour la nouvelle installation (ci-dessous). Ne pas réutiliser l'ancienne. |
 | `ALLOWED_HOSTS` | `DJANGO_ALLOWED_HOSTS` | Séparés par des virgules ; le premier sert aussi de `SITE_DOMAIN` et au smoke test. |
@@ -124,10 +125,12 @@ modèle commenté (variables obligatoires, facultatives et leurs défauts, valeu
 réinstallation :
 
 ```sh
-cp deploy/lexpage.env.example deploy/lexpage.env && chmod 600 deploy/lexpage.env   # puis remplacer les « CHANGE_ME »
+cp deploy/lexpage.env.example lexpage.env && chmod 600 lexpage.env   # puis remplacer les « CHANGE_ME »
 ```
 
-Les réglages du serveur (chemins, port) vont dans `deploy/.env`, modèle `deploy/env.example`.
+Sur le serveur, il sera installé en `/srv/lexpage/lexpage.env` (section 3.8). Les réglages du serveur (chemins, port)
+vont dans `/srv/lexpage/server.env`, auquel `deploy/.env` renvoie par un lien symbolique (modèle commenté :
+`deploy/env.example`).
 
 #### Méthode pour relire l'ancien `settings_prod.py`
 
@@ -426,15 +429,26 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
 8. **Clone et répertoire de déploiement** :
    ```sh
    sudo install -d -o alexandre -g alexandre /srv/lexpage
-   # La suite en tant qu'alexandre (pas en root) :
-   git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
-   cd /srv/lexpage/repo && git checkout v4.4.0
-   cd deploy
+   # La suite en tant qu'alexandre (pas en root). État du serveur, hors du clone :
+   cd /srv/lexpage
    sudo install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
    install -d -m 700 backups
    # lexpage.env (copié depuis le gestionnaire de secrets), droits 600 :
    install -m 600 /chemin/vers/lexpage.env lexpage.env
+   cat > server.env <<'FIN'
+   LEXPAGE_ENV_FILE=/srv/lexpage/lexpage.env
+   LEXPAGE_STATIC_DIR=/srv/lexpage/static_pub
+   LEXPAGE_MEDIA_DIR=/srv/lexpage/media_pub
+   LEXPAGE_BACKUP_DIR=/srv/lexpage/backups
+   LEXPAGE_STATE_DIR=/srv/lexpage
+   FIN
+   # Clone (code seul), relié aux réglages du serveur :
+   git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
+   cd /srv/lexpage/repo && git checkout v4.4.0
+   ln -s /srv/lexpage/server.env deploy/.env
    ```
+   Organisation obtenue et rôle de chaque fichier : [DEPLOIEMENT.md](DEPLOIEMENT.md#vue-densemble). Le clone ne
+   contient que du code : il peut être supprimé et recloné sans perte (recréer ensuite le lien `deploy/.env`).
    `static_pub` et `media_pub` appartiennent à l'UID **10001** (utilisateur `appuser` de l'image). `static_pub/images/avatars`
    est monté dans le conteneur : c'est là que sont écrits les avatars envoyés. Les étiquettes SELinux sont posées par
    Docker au démarrage (`:z`), pas par `chcon`.
@@ -447,8 +461,9 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    `LEXPAGE_IMAGE` vaut `lexpage:aucune`, et le volume n'existe pas encore (rien à supprimer, seulement
    `docker volume create lexpage_pgdata`). La répétition a vérifié l'absence de perte pour toutes les tables. Supprimer
    ensuite la copie du dump de l'hôte (les sauvegardes finales restent hors serveur).
-2. **Restaurer les fichiers** : avatars dans `static_pub/images/avatars/` (`tar xzf static_avatars.tgz --strip-components=3`
-   adapté au chemin de l'archive, puis `chown -R 10001:10001 static_pub/images/avatars`), et `media_pub` si besoin.
+2. **Restaurer les fichiers** : avatars dans `/srv/lexpage/static_pub/images/avatars/` (`tar xzf static_avatars.tgz
+   --strip-components=3` adapté au chemin de l'archive, puis `sudo chown -R 10001:10001
+   /srv/lexpage/static_pub/images/avatars`), et `/srv/lexpage/media_pub` si besoin.
    Les avatars déjà enregistrés par adresse `http://` seront réécrits en `https://` après le premier déploiement (étape 3 ci-dessous, commande `https_avatars`).
 3. **Premier déploiement**, depuis le clone :
    ```sh
@@ -467,7 +482,7 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
      d'éventuels `--domain ancien.example.org`) :
      ```sh
      cd /srv/lexpage/repo/deploy
-     export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+     export LEXPAGE_IMAGE="$(cut -d' ' -f1 /srv/lexpage/.current-image)"
      docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py https_avatars --dry-run   # nombre et exemples
      docker compose -f compose.prod.yaml run --rm -T --no-deps web python manage.py https_avatars             # réécriture
      ```

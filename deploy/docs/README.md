@@ -27,10 +27,12 @@ Ces points sont fixés. Tout texte qui les contredit (ancien plan, ancien prompt
 - **Données PostgreSQL** : volume Docker **externe** `lexpage_pgdata`. `deploy/update.sh` le crée au premier
   déploiement ; `docker compose down -v` ne le supprime **pas** ; seul `docker volume rm lexpage_pgdata` le fait.
 - **Redis 7** : conteneur `redis`, sans volume (simple cache, rien à sauvegarder).
-- **Avatars envoyés** : fichiers de l'hôte dans `deploy/static_pub/images/avatars/` (et non `media_pub`), montés dans
-  le conteneur `web` (répertoire de l'hôte, pas un volume Docker : `down -v` ne le touche pas ; ne jamais lancer
-  `git clean -x` dans le clone). Ils ne sont **pas** dans le dump PostgreSQL : à sauvegarder à part.
-- **Secrets** : `deploy/lexpage.env` (droits 600, hors Git). Nouvelle `DJANGO_SECRET_KEY` et nouvelles clés reCAPTCHA.
+- **Code et état séparés** : le clone (`/srv/lexpage/repo`, utilisateur `alexandre`) ne contient que du code et peut
+  être recloné sans perte ; tout l'état est dans `/srv/lexpage/` (`server.env`, auquel renvoie le lien `deploy/.env`).
+- **Avatars envoyés** : fichiers de l'hôte dans `/srv/lexpage/static_pub/images/avatars/` (et non `media_pub`), montés
+  dans le conteneur `web` (répertoire de l'hôte, pas un volume Docker : `down -v` ne le touche pas). Ils ne sont **pas**
+  dans le dump PostgreSQL : à sauvegarder à part.
+- **Secrets** : `/srv/lexpage/lexpage.env` (droits 600, hors du clone). Nouvelle `DJANGO_SECRET_KEY` et nouvelles clés reCAPTCHA.
 - **Tâches planifiées** : timers systemd versionnés dans `deploy/systemd/` (sauvegarde, `clean`, `send_by_mail`,
   `publish_next_post`).
 - **Répétition de migration** (`rehearse-migration.yml`, `scripts/rehearse_migration.sh`) : utile jusqu'à la bascule,

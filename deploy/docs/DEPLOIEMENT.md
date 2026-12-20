@@ -12,8 +12,9 @@ l'image : le serveur n'a besoin ni de Node ni de Python), applique les migration
 que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
 (`postgres:19`) ; rien n'est installé sur l'hôte pour lui.
 
-> L'utilisateur (`alexandre`) et l'emplacement du clone (`/srv/lexpage/repo`) sont les **valeurs réelles** du serveur,
-> reprises telles quelles par les unités de `deploy/systemd/`. Les noms d'hôte (`www.example.org`...) et les autres
+> L'utilisateur (`alexandre`), l'emplacement du clone (`/srv/lexpage/repo`) et celui de l'état du serveur
+> (`/srv/lexpage/`, voir « Vue d'ensemble ») sont les **valeurs réelles** du serveur, reprises telles quelles par les
+> unités de `deploy/systemd/`. Les noms d'hôte (`www.example.org`...) et les autres
 > valeurs sont des **placeholders** : les vraies valeurs vont dans les fichiers du serveur (`lexpage.env`, `.env`),
 > jamais dans le dépôt.
 
@@ -25,7 +26,23 @@ serveur
 │                                                         └──►  conteneur « redis »
 ├── volume Docker externe lexpage_pgdata  (données de PostgreSQL ; jamais supprimé par docker compose)
 ├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post
-└── /srv/lexpage/repo  (clone Git, propriétaire alexandre)  +  fichiers locaux ignorés par Git : lexpage.env, .env, static_pub/, media_pub/, backups/
+└── /srv/lexpage  (voir ci-dessous)
+```
+
+**Le code et l'état sont séparés.** Le clone (`/srv/lexpage/repo`) ne contient que du code : on peut le supprimer et le
+recloner sans rien perdre. Tout ce qui doit survivre (secrets, statiques et avatars, sauvegardes, image déployée) est à
+côté, dans `/srv/lexpage/`, désigné par les variables de `server.env` (voir « Réglages du serveur ») :
+
+```
+/srv/lexpage/                    propriétaire alexandre ; tout l'état du serveur, HORS du clone
+├── repo/                        clone Git, jetable (peut être supprimé et recloné)
+│   └── deploy/.env  ──►  /srv/lexpage/server.env   (lien symbolique, ignoré par Git)
+├── server.env                   réglages du serveur (chemins ci-dessous), sans secret
+├── lexpage.env                  secrets et réglages de l'application (droits 600)
+├── static_pub/                  statiques collectés + avatars (images/avatars), UID 10001
+├── media_pub/                   UID 10001
+├── backups/                     sauvegardes pg_dump (droits 700)
+└── .current-image, .previous-image   image déployée et précédente (écrits par update.sh)
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
@@ -70,7 +87,7 @@ développement** (`compose.yaml`) **et qu'en CI**. Le conteneur `web` le joint p
 - **Changer le mot de passe** : modifier `POSTGRES_PASSWORD` dans `lexpage.env` ne suffit pas (il ne sert qu'à la
   création). Changer d'abord le mot de passe du rôle, puis `lexpage.env`, puis relancer `deploy/update.sh` :
   ```sh
-  cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+  cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 /srv/lexpage/.current-image)"
   docker compose -f compose.prod.yaml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\password $POSTGRES_USER"'
   ```
 - **Versions correctives** (19.x) : `deploy/update.sh` met à jour l'image `postgres:19` à chaque déploiement et recrée le
@@ -89,7 +106,7 @@ et restauration, dans une fenêtre de maintenance :
    majeure, voir `CONTRIBUTING.md`), ou fixer `LEXPAGE_PG_IMAGE=docker.io/library/postgres:20` dans `deploy/.env`.
 2. Sauvegarder avec l'**ancienne** version, encore en service, puis arrêter l'application :
    ```sh
-   cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image)"
+   cd /srv/lexpage/repo/deploy && export LEXPAGE_IMAGE="$(cut -d' ' -f1 /srv/lexpage/.current-image)"
    LEXPAGE_PG_IMAGE=docker.io/library/postgres:19 ./backup.sh               # affiche le chemin de la sauvegarde
    docker compose -f compose.prod.yaml stop web
    ```
@@ -146,20 +163,28 @@ restaurant la dernière sauvegarde de `backups/` (copie hors serveur) à la plac
 Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, pas de retour automatique ; corriger la
 cause et relancer `deploy/update.sh`.
 
-`lexpage.env`, `.env`, `static_pub/`, `media_pub/`, `backups/` et les fichiers d'état (`.current-image`,
-`.previous-image`) sont dans `deploy/` mais **ignorés par Git** (`.gitignore`) : ils ne bloquent pas `git checkout`.
-On peut aussi les placer ailleurs (voir « Réglages du serveur »).
+`lexpage.env`, `static_pub/`, `media_pub/`, `backups/` et les fichiers d'état (`.current-image`, `.previous-image`)
+sont dans `/srv/lexpage/`, **hors du clone**. Dans le clone, seul le lien `deploy/.env` (vers `/srv/lexpage/server.env`)
+est local ; il est ignoré par Git et ne bloque pas `git checkout`.
+
+**Repartir d'un clone neuf** (clone abîmé, modifié par erreur...) ne fait rien perdre :
+
+```sh
+cd /srv/lexpage
+rm -rf repo
+git clone https://github.com/AlexandreDecan/lexpage.git repo
+cd repo && git checkout vX.Y.Z                    # la version déployée
+ln -s /srv/lexpage/server.env deploy/.env         # À NE PAS OUBLIER
+deploy/update.sh --dry-run
+```
+
+Sans le lien `deploy/.env`, les scripts prendraient leurs chemins par défaut (dans le clone) ; `update.sh` s'arrête
+alors faute de `lexpage.env`, sans rien modifier.
 
 **Avatars et autres fichiers de l'hôte** : ce ne sont pas des volumes Docker mais des répertoires de l'hôte montés
-dans les conteneurs ; `docker compose down -v` ne les touche jamais. Ce qui peut les effacer :
-
-- **`git clean -x`** (ou `-X`) dans le clone : il supprime les fichiers ignorés par Git, donc `static_pub/` (avatars
-  compris), `lexpage.env`, `backups/` et les fichiers d'état. **Ne jamais l'utiliser sur le serveur** ; `git clean`
-  sans `-x` les épargne, mais il n'y a de toute façon rien à nettoyer dans un clone de déploiement ;
-- la suppression du clone (`rm -rf /srv/lexpage/repo`) : pour repartir d'un clone neuf, déplacer d'abord ces fichiers,
-  ou les placer hors du clone dès l'installation (`LEXPAGE_STATIC_DIR`, `LEXPAGE_BACKUP_DIR`, `LEXPAGE_ENV_FILE`,
-  `LEXPAGE_STATE_DIR` dans `deploy/.env`) ;
-- `deploy/prune-static.sh` n'examine jamais `images/avatars/`.
+dans les conteneurs ; `docker compose down -v` ne les touche jamais, ni `git clean -x` ou la suppression du clone
+puisqu'ils sont hors de celui-ci. Seule une commande sur `/srv/lexpage/` elle-même peut les effacer.
+`deploy/prune-static.sh` n'examine jamais `images/avatars/`.
 
 Les avatars ne sont pas dans le dump PostgreSQL : leur copie hors serveur est à prévoir avec celle des sauvegardes
 (voir « Sauvegardes »).
@@ -210,7 +235,7 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
 
 ## Sauvegardes : `deploy/backup.sh`
 
-`deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]` écrit `backups/lexpage-<horodatage>.dump` (droits 600) et affiche son
+`deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]` écrit `/srv/lexpage/backups/lexpage-<horodatage>.dump` (droits 600) et affiche son
 chemin. `pg_dump` s'exécute **dans le conteneur du service `db`** (`docker compose exec -T db pg_dump ...`), par le socket
 local : sa version est toujours celle du serveur, et aucun mot de passe ne circule (ni dans une ligne de commande, ni
 dans les journaux). Le service `db` doit tourner : `deploy/update.sh` le démarre. `compose.prod.yaml` exige
@@ -233,7 +258,7 @@ le service `db` qui ne s'en sert pas) :
 
 ```sh
 cd /srv/lexpage/repo/deploy
-export LEXPAGE_IMAGE="$(cut -d' ' -f1 .current-image 2>/dev/null || echo lexpage:aucune)"
+export LEXPAGE_IMAGE="$(cut -d' ' -f1 /srv/lexpage/.current-image 2>/dev/null || echo lexpage:aucune)"
 ```
 
 ### Par-dessus la base existante
@@ -244,7 +269,7 @@ supprimés puis recréés :
 ```sh
 docker compose -f compose.prod.yaml stop web
 docker compose -f compose.prod.yaml exec -T db sh -c \
-  'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < backups/lexpage-<horodatage>.dump
+  'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < /srv/lexpage/backups/lexpage-<horodatage>.dump
 ```
 
 puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le tag voulu).
@@ -281,7 +306,8 @@ rôle, propriétaire de tous les objets (`--no-owner`).
    console SQL (`docker compose -f compose.prod.yaml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`).
 5. **Redéployer** : `deploy/update.sh` (migrations éventuelles, démarrage, smoke test), puis `deploy/check.sh`.
 
-Les avatars ne sont pas dans le dump : les restaurer dans `static_pub/images/avatars/` (propriétaire UID 10001).
+Les avatars ne sont pas dans le dump : les restaurer dans `/srv/lexpage/static_pub/images/avatars/` (propriétaire UID
+10001).
 
 ## Tâches planifiées : `deploy/systemd`
 
@@ -352,10 +378,24 @@ factices, aucun secret ; un test vérifie que chaque variable lue par les régla
 `settings_production` active `SecurityMiddleware`, les cookies `Secure` et `X-Content-Type-Options: nosniff`. La
 redirection HTTP vers HTTPS est laissée au reverse proxy.
 
-## Réglages du serveur (`deploy/.env`, facultatif)
+## Réglages du serveur (`deploy/.env`)
 
-Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh` et `docker compose` (les chemins relatifs sont relatifs à
-`deploy/` ; préférer des chemins absolus). Modèle : `deploy/env.example` (`cp deploy/env.example deploy/.env`) :
+Lus par `update.sh`, `backup.sh`, `check.sh`, `prune-static.sh`, `task.sh` et `docker compose`, depuis `deploy/.env`.
+
+**En production**, `deploy/.env` est un **lien symbolique** vers `/srv/lexpage/server.env`, qui place tout l'état hors du
+clone (voir « Vue d'ensemble ») :
+
+```sh
+# /srv/lexpage/server.env
+LEXPAGE_ENV_FILE=/srv/lexpage/lexpage.env
+LEXPAGE_STATIC_DIR=/srv/lexpage/static_pub
+LEXPAGE_MEDIA_DIR=/srv/lexpage/media_pub
+LEXPAGE_BACKUP_DIR=/srv/lexpage/backups
+LEXPAGE_STATE_DIR=/srv/lexpage
+```
+
+Ailleurs (développement, répétition), le fichier est facultatif : sans lui, les défauts ci-dessous s'appliquent (les
+chemins relatifs sont relatifs à `deploy/`). Modèle commenté : `deploy/env.example` :
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -396,11 +436,11 @@ server {
     # ssl_certificate ... ;
 
     location /static/ {
-        alias /srv/lexpage/repo/deploy/static_pub/;
+        alias /srv/lexpage/static_pub/;
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
     location /static/images/avatars/ {
-        alias /srv/lexpage/repo/deploy/static_pub/images/avatars/;
+        alias /srv/lexpage/static_pub/images/avatars/;
         # Les avatars envoyés s'appellent <nom>.upload, extension inconnue de nginx qui enverrait alors
         # application/octet-stream (image non affichée ou téléchargée). Tout est donc servi comme une image : le type
         # réel (jpg, gif ou png) est reconnu par le navigateur d'après le contenu de l'image. `types { }` efface la
@@ -413,7 +453,7 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
     }
     location /media/ {
-        alias /srv/lexpage/repo/deploy/media_pub/;
+        alias /srv/lexpage/media_pub/;
         add_header Cache-Control "public, max-age=3600";
     }
     location / {
