@@ -5,8 +5,6 @@ Required variables: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS (comma-separated),
 DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, with scheme, e.g. https://example.org),
 RECAPTCHA_PUBLIC_KEY and RECAPTCHA_PRIVATE_KEY.
 See deploy/docs/DEPLOIEMENT.md for the complete list.
-
-Note: settings_prod.py (ignored by Git) may still be used locally on the current server.
 """
 
 import os
