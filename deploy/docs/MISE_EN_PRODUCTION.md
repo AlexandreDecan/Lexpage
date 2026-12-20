@@ -338,7 +338,9 @@ Sans snapshot, **ces sauvegardes sont la seule copie de l'ancien site** une fois
 Les services des autres applications sont hors périmètre : les réinstaller selon leurs propres procédures. Les commandes
 ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
 
-1. **Nouvelle distribution.** Mises à jour (`dnf upgrade --refresh`, puis redémarrage si le noyau change), nom d'hôte
+1. **Nouvelle distribution.** Mises à jour (`dnf upgrade --refresh`), puis **redémarrage avant d'installer Docker** si
+   le noyau a changé (`dnf needs-restarting -r`) : sinon le noyau en cours n'a plus accès à certains modules réseau et le
+   démon Docker refuse de démarrer (« Extension addrtype revision 0 not supported », constaté lors de la répétition), nom d'hôte
    (`hostnamectl set-hostname`), heure (`chronyd` est actif par défaut), langue UTF-8 (`localectl set-locale
    LANG=C.UTF-8`, ou `fr_FR.UTF-8` après `dnf install glibc-langpack-fr`). **Laisser SELinux en *enforcing***
    (`getenforce`) : ne pas le désactiver.
@@ -366,7 +368,10 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    dnf install -y dnf-plugins-core
    dnf config-manager --add-repo https://download.docker.com/linux/alma/docker-ce.repo
    dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   # Support SELinux du démon (point 6.1) : Docker CE ne l'active PAS par défaut.
+   install -d /etc/docker && printf '{\n  "selinux-enabled": true\n}\n' > /etc/docker/daemon.json
    systemctl enable --now docker
+   docker info --format '{{.SecurityOptions}}'     # doit contenir name=selinux
    docker run --rm hello-world && docker compose version
    ```
    Référence : <https://docs.docker.com/engine/install/almalinux/>. Contrôle :
@@ -385,29 +390,29 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    `lexpage.env`. Ne **pas** installer PostgreSQL sur l'hôte pour Lexpage : il n'en a pas besoin (`pg_dump`,
    `pg_restore` et `psql` s'exécutent dans le conteneur). Rien à ouvrir dans `firewalld` pour lui. Détails :
    [DEPLOIEMENT.md](DEPLOIEMENT.md#postgresql--le-service-db).
-6. **SELinux (*enforcing* par défaut) et reverse proxy.** Trois points, **à valider sur le serveur réel** (et sur la VM
-   de la section 1.5), car ils ne sont pas testables par la CI :
+6. **SELinux (*enforcing* par défaut) et reverse proxy.** Trois points, validés par la répétition sur VM (section 1.5 :
+   AlmaLinux 10, SELinux *enforcing*), car ils ne sont pas testables par la CI :
    1. **Montages de l'hôte dans les conteneurs** : `compose.prod.yaml` monte `static_pub`, `static_pub/images/avatars` et
       `media_pub` avec l'option **`:z`** : Docker les étiquette `container_file_t` (étiquette partagée), ce qui permet
-      aux conteneurs d'y écrire malgré SELinux. Sans SELinux, `:z` est sans effet. Cela suppose que le démon Docker
-      fonctionne avec le support SELinux (`docker info --format '{{.SecurityOptions}}'` doit contenir `name=selinux` ; sinon
-      ajouter `"selinux-enabled": true` dans `/etc/docker/daemon.json` et redémarrer Docker ; le paquet `container-selinux`
-      est installé avec Docker CE). **Ne jamais** utiliser `:z` ni `:Z` sur un répertoire système (`/home`, `/etc`...).
+      aux conteneurs d'y écrire malgré SELinux. Sans SELinux, `:z` est sans effet. **Cela exige le support SELinux du
+      démon Docker**, que Docker CE n'active pas par défaut : `"selinux-enabled": true` dans `/etc/docker/daemon.json`
+      (point 3 ; le paquet `container-selinux` est installé avec Docker CE). Sans lui, `:z` est ignoré sans message : les
+      statiques restent étiquetés `var_t`, nginx renvoie 403 **sans aucun refus AVC journalisé** (refus masqué par la
+      politique), et les conteneurs ne sont pas confinés. Contrôle : `docker info --format '{{.SecurityOptions}}'` contient
+      `name=selinux`, et `ls -dZ /srv/lexpage/static_pub` affiche `container_file_t` après le premier déploiement.
+      **Ne jamais** utiliser `:z` ni `:Z` sur un répertoire système (`/home`, `/etc`...).
    2. **nginx doit pouvoir joindre gunicorn** : `setsebool -P httpd_can_network_connect 1` (nginx, contexte `httpd_t`,
       se connecte à `127.0.0.1:8000`).
    3. **nginx doit pouvoir LIRE les statiques et les avatars**, étiquetés `container_file_t` par `:z`, alors que
       `httpd_t` ne lit normalement que `httpd_sys_content_t` : sans action, nginx renvoie **403** sur `/static/` (refus
-      AVC dans `/var/log/audit/audit.log`). Options, à choisir après essai :
-      - **Module local (`audit2allow`)** : faire l'essai (le 403 produit les refus), puis
-        ```sh
-        ausearch -m avc -c nginx -ts recent | audit2allow -M lexpage-nginx   # relire lexpage-nginx.te : lecture de container_file_t seulement
-        semodule -i lexpage-nginx.pp
-        ```
-        Relire le fichier `.te` avant de l'installer : il ne doit autoriser que la lecture des fichiers et répertoires
-        `container_file_t` par `httpd_t`.
-      - **Servir les statiques depuis un conteneur** nginx ou Caddy qui partage les mêmes volumes (avec `:z`) et qui
-        reçoit HTTPS à la place du nginx de l'hôte ; plus de problème d'étiquette, mais un service de plus à ajouter au
-        compose (non fourni dans ce dépôt).
+      AVC dans `/var/log/audit/audit.log`). **Module local versionné** `deploy/selinux/lexpage-nginx.cil` (lecture seule
+      des fichiers et répertoires `container_file_t` par `httpd_t`, rien d'autre ; validé par la répétition), à installer
+      une fois le clone en place (point 8), avant le premier déploiement :
+      ```sh
+      semodule -i /srv/lexpage/repo/deploy/selinux/lexpage-nginx.cil && semodule -l | grep lexpage-nginx
+      ```
+      Autre possibilité, non retenue : servir les statiques depuis un conteneur nginx ou Caddy qui partage les mêmes
+      volumes (avec `:z`) et reçoit HTTPS à la place du nginx de l'hôte (un service de plus, non fourni dans ce dépôt).
       En cas de blocage, ne pas passer SELinux en *permissive* pour toute la machine : `semanage permissive -a httpd_t`
       limite le mode permissif à nginx, le temps de relever les refus (`ausearch -m avc -ts recent`).
 7. **Reverse proxy et TLS** : nginx et Let's Encrypt, avec l'exemple de [DEPLOIEMENT.md](DEPLOIEMENT.md#reverse-proxy)
@@ -455,16 +460,20 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
 
 ## 4. Restauration et premier déploiement
 
-1. **Créer la base et restaurer le dump** dans le service `db`, avec la procédure
-   [« Restaurer une sauvegarde > Dans une base neuve »](DEPLOIEMENT.md#dans-une-base-neuve) de DEPLOIEMENT.md, étapes 1 à
-   4, en partant du dump final (`lexpage.dump`, section 2). Sur ce serveur neuf, aucune image n'est encore construite :
-   `LEXPAGE_IMAGE` vaut `lexpage:aucune`, et le volume n'existe pas encore (rien à supprimer, seulement
-   `docker volume create lexpage_pgdata`). La répétition a vérifié l'absence de perte pour toutes les tables. Supprimer
-   ensuite la copie du dump de l'hôte (les sauvegardes finales restent hors serveur).
-2. **Restaurer les fichiers** : avatars dans `/srv/lexpage/static_pub/images/avatars/` (`tar xzf static_avatars.tgz
-   --strip-components=3` adapté au chemin de l'archive, puis `sudo chown -R 10001:10001
-   /srv/lexpage/static_pub/images/avatars`), et `/srv/lexpage/media_pub` si besoin.
-   Les avatars déjà enregistrés par adresse `http://` seront réécrits en `https://` après le premier déploiement (étape 3 ci-dessous, commande `https_avatars`).
+1. **Créer la base, restaurer le dump et les avatars** avec `deploy/restore.sh`, en tant qu'`alexandre`, à partir du
+   dump final (`lexpage.dump`) et de l'archive des avatars (section 2). C'est la procédure
+   [« Restaurer une sauvegarde > Dans une base neuve »](DEPLOIEMENT.md#dans-une-base-neuve), étapes 1 à 3, plus les
+   avatars (UID 10001, niveaux de répertoires de l'archive déduits ; `--strip N` pour l'imposer) :
+   ```sh
+   cd /srv/lexpage/repo
+   deploy/restore.sh --avatars /chemin/vers/static_avatars.tgz /chemin/vers/lexpage.dump
+   ```
+   Sur ce serveur neuf, le volume n'existe pas encore ; s'il existait, le script s'arrêterait sans rien modifier (option
+   `--replace`). Il affiche la durée et des comptages (tables, utilisateurs) à comparer avec le relevé de la section 1.2
+   (étape 4 de la procédure). Supprimer ensuite la copie du dump et de l'archive de l'hôte (les sauvegardes finales
+   restent hors serveur). `/srv/lexpage/media_pub` : à restaurer à la main si besoin.
+2. **Avatars enregistrés en `http://`** : ils seront réécrits en `https://` après le premier déploiement (étape 3
+   ci-dessous, commande `https_avatars`).
 3. **Premier déploiement**, depuis le clone :
    ```sh
    cd /srv/lexpage/repo
@@ -615,6 +624,17 @@ refusé (SCRAM) ; `deploy/backup.sh` lancé seul (sans `LEXPAGE_IMAGE`, comme le
 `makemigrations --check` (réglages de build **et** `settings_production`, zéro différence), `check --deploy` ; second
 passage idempotent ; smoke test HTTP complet (pages, RSS, API, statique haché, avatar, connexion, déconnexion POST).
 Rapport : artefact `rapport-repetition-pg19` du workflow.
+
+**Répétition sur VM avec le dump réel** (section 1.5 ; AlmaLinux 10, SELinux *enforcing*, `firewalld`) : trois
+problèmes invisibles en CI, corrigés dans ce dépôt :
+- **Historique des migrations de `profile`** : l'ancien serveur a appliqué `profile.0001_initial` à `0004`, mais pas
+  `0005_auto_20170408_1400` (à la place, deux migrations générées sur le serveur et jamais versionnées, au même effet
+  sur le schéma). La migration regroupée `0001_squashed_0005_auto_20170408_1400` n'est alors pas utilisable et, sans
+  les migrations qu'elle remplace, `migrate` échouait (`KeyError`). Elles sont de retour dans le dépôt (test :
+  `app/profile/tests_migrations.py`). La répétition de la CI part du schéma de `master`, qui a bien appliqué `0005` :
+  elle ne pouvait pas le voir.
+- **Support SELinux de Docker** désactivé par défaut (point 3.6.1) : `:z` ignoré, 403 sur les statiques sans refus AVC.
+- **Redémarrage après `dnf upgrade`** (point 3.1) : sans lui, Docker ne démarre pas sur le nouveau noyau.
 
 **Non vérifié par la CI** : les règles de pare-feu, l'affichage réel des avatars `.upload` par nginx (type MIME), les
 e-mails d'erreur 500 envoyés par SMTP (testés seulement avec le backend de test), vos vraies données (d'où les répétitions de 1.1 et 1.5), la distribution cible (`dnf`,
