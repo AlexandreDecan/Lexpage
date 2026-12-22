@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="24" viewBox="0 0 160 24">
+  <style>
+    .bulb { animation: blink 1.6s ease-in-out infinite alternate; }
+    .odd { animation-delay: -.8s; }
+    @keyframes blink { from { opacity: 1; } to { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
+  </style>
+  <path d="M0 2 Q20 12 40 2 T80 2 T120 2 T160 2" fill="none" stroke="#2b3d2e" stroke-width="1.5"/>
+  <g fill="#6b7a6e">
+    <rect x="17.5" y="6" width="5" height="4" rx="1"/>
+    <rect x="57.5" y="6" width="5" height="4" rx="1"/>
+    <rect x="97.5" y="6" width="5" height="4" rx="1"/>
+    <rect x="137.5" y="6" width="5" height="4" rx="1"/>
+  </g>
+  <g class="bulb">
+    <ellipse cx="20" cy="15.5" rx="4.5" ry="6.5" fill="#e8384b"/>
+    <ellipse cx="100" cy="15.5" rx="4.5" ry="6.5" fill="#2fae5f"/>
+  </g>
+  <g class="bulb odd">
+    <ellipse cx="60" cy="15.5" rx="4.5" ry="6.5" fill="#f2c14e"/>
+    <ellipse cx="140" cy="15.5" rx="4.5" ry="6.5" fill="#4a9be8"/>
+  </g>
+  <g fill="#fff" opacity=".6">
+    <ellipse cx="18.5" cy="13" rx="1.2" ry="2"/>
+    <ellipse cx="58.5" cy="13" rx="1.2" ry="2"/>
+    <ellipse cx="98.5" cy="13" rx="1.2" ry="2"/>
+    <ellipse cx="138.5" cy="13" rx="1.2" ry="2"/>
+  </g>
+</svg>
