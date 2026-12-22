@@ -25,7 +25,7 @@ services:
       retries: 30
 
   redis:
-    image: docker.io/library/redis:7
+    image: docker.io/library/redis:8
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
