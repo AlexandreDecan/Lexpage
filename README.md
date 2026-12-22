@@ -20,7 +20,7 @@ Bonne lecture !
 
 ## Démarrage rapide
 
-Le site tourne directement sur votre machine ; PostgreSQL 19 et Redis 7 tournent dans des conteneurs, avec **la même
+Le site tourne directement sur votre machine ; PostgreSQL 19 et Redis 8 tournent dans des conteneurs, avec **la même
 image PostgreSQL qu'en production et qu'en CI**. Tout passe par un seul script, `scripts/dev.sh`.
 
 ### 1. Installer les prérequis (une fois)
@@ -141,7 +141,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 ## Comment tester localement ?
 
 Cette section détaille ce que fait `scripts/dev.sh` ; les prérequis et le parcours le plus court sont dans le
-[Démarrage rapide](#démarrage-rapide). PostgreSQL 19 et Redis 7 sont décrits dans `compose.yaml` ; leur image PostgreSQL
+[Démarrage rapide](#démarrage-rapide). PostgreSQL 19 et Redis 8 sont décrits dans `compose.yaml` ; leur image PostgreSQL
 est celle de la production (`deploy/compose.prod.yaml`) et de la CI.
 
 ### Première installation

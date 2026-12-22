@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test de l'image de production : PostgreSQL 19 + Redis 7 sur un réseau Docker dédié,
+# Smoke test de l'image de production : PostgreSQL 19 + Redis 8 sur un réseau Docker dédié,
 # migrations, page d'accueil (HTTP 200) et présence d'un fichier statique haché.
 # Usage : smoke-test-docker.sh <image>
 # Toutes les valeurs ci-dessous sont factices et ne servent qu'à ce test.
@@ -46,7 +46,7 @@ docker network create "$NETWORK" >/dev/null
 docker run -d --name "$DB" --network "$NETWORK" \
   -e POSTGRES_DB=appdb -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke-password \
   postgres:19 >/dev/null
-docker run -d --name "$REDIS" --network "$NETWORK" redis:7 >/dev/null
+docker run -d --name "$REDIS" --network "$NETWORK" redis:8 >/dev/null
 
 echo "Attente de PostgreSQL et Redis"
 for _ in $(seq 1 60); do

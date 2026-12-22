@@ -114,7 +114,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d appdb"
           --health-interval 10s --health-timeout 5s --health-retries 10
       redis:
-        image: redis:7
+        image: redis:8
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s --health-timeout 5s --health-retries 10
@@ -182,7 +182,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d appdb"
           --health-interval 10s --health-timeout 5s --health-retries 10
       redis:
-        image: redis:7
+        image: redis:8
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s --health-timeout 5s --health-retries 10
