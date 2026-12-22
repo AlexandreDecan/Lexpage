@@ -3,7 +3,7 @@
 # vers la pile cible (image Docker `prod`, service db PostgreSQL 19), avec le VRAI script deploy/update.sh.
 #
 # Deux étapes, exécutables séparément (la CI les sépare) :
-#   old  Code de `master` dans python:3.6 + PostgreSQL 9.6 : migrate, loaddata devel, puis
+#   old  Ancien code (OLD_REF) dans python:3.6 + PostgreSQL 9.6 : migrate, loaddata devel, puis
 #        `generate_fake_data` (données volumineuses créées SUR L'ANCIEN SCHÉMA, avant la migration, comme en
 #        production), comptage des lignes et pg_dump -Fc avec le pg_dump 9.6. Produit old.dump et
 #        old.counts.tsv dans le répertoire de travail.
@@ -18,7 +18,7 @@
 #   --stage old|new|all  étape à exécuter (défaut : all)
 #   --targets "19"     versions de PostgreSQL cibles (défaut : "19", celle de deploy/compose.prod.yaml)
 #   --workdir DIR      répertoire de travail et des rapports (défaut : artifacts/rehearsal)
-#   --old-dir DIR      code de `master` déjà extrait (défaut : git worktree de origin/master dans le workdir)
+#   --old-dir DIR      ancien code déjà extrait (défaut : git worktree de OLD_REF dans le workdir)
 #   --scale N          multiplicateur de volume de generate_fake_data (défaut : 1 = environ 5 000 utilisateurs)
 #   --login-user U --login-password P   compte de test pour le smoke test (défaut : fake_login, créé par
 #                      generate_fake_data ; avec --dump, la connexion n'est testée que si ces options sont données)
@@ -145,19 +145,23 @@ now() { date +%s; }
 
 # --- Étape « old » : ancien schéma, données volumineuses, pg_dump 9.6 -------------------------------------------
 
+# Dernier commit de `master` avant la modernisation (Python 3.6, Django 2.0) : même valeur que `ref` dans
+# .github/workflows/rehearse-migration.yml.
+OLD_REF=a49d019a9e1c44b9e39e1ce8a2467b76114f3c3e
+
 stage_old() {
-  log "ÉTAPE OLD : code de master (Python 3.6, Django 2.0) sur PostgreSQL 9.6"
+  log "ÉTAPE OLD : ancien code (Python 3.6, Django 2.0) sur PostgreSQL 9.6"
   local out="$WORKDIR/old-out"
   mkdir -p "$out"
   if [ -z "$OLD_DIR" ]; then
     OLD_DIR="$WORKDIR/old-master"
     rm -rf "$OLD_DIR"
     git -C "$REPO" worktree prune
-    git -C "$REPO" worktree add --detach "$OLD_DIR" origin/master
+    git -C "$REPO" worktree add --detach "$OLD_DIR" "$OLD_REF"
   fi
   OLD_DIR="$(cd "$OLD_DIR" && pwd)"
-  [ -f "$OLD_DIR/requirements_prod.txt" ] || die "$OLD_DIR ne contient pas le code de master (requirements_prod.txt)."
-  # La commande vit sur update/modernisation : on la copie telle quelle dans l'arbre de master.
+  [ -f "$OLD_DIR/requirements_prod.txt" ] || die "$OLD_DIR ne contient pas l'ancien code (requirements_prod.txt)."
+  # La commande n'existe pas dans l'ancien code : on l'y copie telle quelle.
   mkdir -p "$OLD_DIR/app/commons/management/commands"
   cp "$REPO/app/commons/management/__init__.py" "$OLD_DIR/app/commons/management/"
   cp "$REPO/app/commons/management/commands/__init__.py" "$REPO/app/commons/management/commands/generate_fake_data.py" \
@@ -292,7 +296,7 @@ ENV
   r ""
   r "- Date (UTC) : $(date -u '+%Y-%m-%d %H:%M')"
   r "- Commit répété : \`$(git -C "$REPO" rev-parse --short=12 HEAD)\` ($(git -C "$REPO" describe --tags --always 2>/dev/null || true))"
-  if [ -n "$DUMP" ]; then r "- Source : dump fourni (\`--dump\`), étape d'ancien schéma sautée"; else r "- Source : ancien schéma de \`master\` + \`generate_fake_data --scale $SCALE\`"; fi
+  if [ -n "$DUMP" ]; then r "- Source : dump fourni (\`--dump\`), étape d'ancien schéma sautée"; else r "- Source : ancien schéma (\`${OLD_REF:0:7}\`) + \`generate_fake_data --scale $SCALE\`"; fi
   r ""
   r "## Versions"
   r ""

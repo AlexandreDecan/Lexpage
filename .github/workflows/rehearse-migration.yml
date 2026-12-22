@@ -36,10 +36,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Récupérer le code de master (ancienne pile)
+      # Dernier commit de `master` avant la modernisation (Django 2.0) : même valeur que OLD_REF dans
+      # scripts/rehearse_migration.sh.
+      - name: Récupérer le code de l'ancienne pile
         uses: actions/checkout@v7
         with:
-          ref: master
+          ref: a49d019a9e1c44b9e39e1ce8a2467b76114f3c3e
           path: artifacts/old-master
       - name: Ancien schéma, generate_fake_data et pg_dump 9.6
         run: scripts/rehearse_migration.sh --stage old --old-dir artifacts/old-master --workdir artifacts/rehearsal
