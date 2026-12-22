@@ -26,7 +26,7 @@ Ces points sont fixés. Tout texte qui les contredit (ancien plan, ancien prompt
   développement et en CI. **Rien n'est installé sur l'hôte** pour PostgreSQL ; aucun port n'est publié.
 - **Données PostgreSQL** : volume Docker **externe** `lexpage_pgdata`. `deploy/update.sh` le crée au premier
   déploiement ; `docker compose down -v` ne le supprime **pas** ; seul `docker volume rm lexpage_pgdata` le fait.
-- **Redis 7** : conteneur `redis`, sans volume (simple cache, rien à sauvegarder).
+- **Redis 8** : conteneur `redis`, sans volume (simple cache, rien à sauvegarder).
 - **Code et état séparés** : le clone (`/srv/lexpage/repo`, utilisateur `alexandre`) ne contient que du code et peut
   être recloné sans perte ; tout l'état est dans `/srv/lexpage/` (`server.env`, auquel renvoie le lien `deploy/.env`).
 - **Avatars envoyés** : fichiers de l'hôte dans `/srv/lexpage/static_pub/images/avatars/` (et non `media_pub`), montés

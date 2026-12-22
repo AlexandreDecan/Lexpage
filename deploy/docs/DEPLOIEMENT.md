@@ -47,7 +47,7 @@ côté, dans `/srv/lexpage/`, désigné par les variables de `server.env` (voir 
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
 s'arrête), `web` (gunicorn, port local 8000), `db` (`postgres:19`, données dans le volume `lexpage_pgdata`, **aucun port publié**
-sur l'hôte) et `redis:7`.
+sur l'hôte) et `redis:8`.
 
 ## Prérequis serveur
 
@@ -212,7 +212,7 @@ deploy/update.sh             # confirmation demandée ; --yes pour s'en passer
    sans rien modifier.
 3. **Sauvegarde** `pg_dump -Fc` horodatée dans `backups/` (`deploy/backup.sh`), contrôlée par `pg_restore --list`.
 4. **Construction** de l'image locale `lexpage:<commit>` (`docker compose build`, cible `prod`), et mise à jour des
-   images `postgres:19` et `redis:7` (versions correctives).
+   images `postgres:19` et `redis:8` (versions correctives).
 5. **Migrations** : `migrate -v 2` dans un conteneur éphémère (la durée de chaque migration est affichée).
 6. **Démarrage** : copie des statiques (`static-sync`) puis `up -d`.
 7. **Smoke test** : `/` répond 200, les archives de blog du mois répondent 200, et le `css/style.css` haché listé dans
