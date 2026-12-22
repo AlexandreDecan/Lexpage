@@ -1,20 +1,136 @@
 @import url("//fonts.googleapis.com/css?family=Damion");
+
+$nowel-garland-height: 24px;
+
 h2 {
   border-bottom: none;
-  font-family: Damion, sans serif;
-  font-size: $h2-font-size * 1.1;
+  font-family: Damion, cursive;
+  font-size: $h2-font-size * 1.15;
+  text-shadow: 0 2px 3px rgba($brand-primary-alt, .2);
 }
 
+/*********** Navbar and its garland */
 .navbar {
-  background-image: linear-gradient(to bottom, $brand-primary 50%, $brand-primary-alt 90%);
+  background-image: linear-gradient(to bottom, color.adjust($brand-primary, $lightness: 5%) 0%, $brand-primary 50%, $brand-primary-alt 100%);
+  // A golden ribbon at the bottom of the navbar, on which the garland hangs
+  box-shadow: inset 0 -2px 0 $nowel-gold, $soft-shadow;
 
   .navbar-brand {
+    &:before {
+      content: "\2744\00a0";
+      font-weight: normal;
+    }
+
     &:after {
       content: " de Nowel";
       font-weight: normal;
-      font-family: Damion, sans serif;
+      font-family: Damion, cursive;
     }
   }
+
+  // The garland: the bulbs blink in the SVG itself (see images/nowel/garland.svg)
+  &::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: $nowel-garland-height;
+    background: url('/static/images/nowel/garland.svg') repeat-x left top / auto 100%;
+    pointer-events: none;
+    transition: opacity .2s ease-in-out;
+  }
+
+  // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
+  &.navbar-hidden::after {
+    opacity: 0;
+  }
+}
+
+// Room for the garland between the navbar and the slogan
+.subheader {
+  margin-top: 8px + $navbar-height + $nowel-garland-height;
+}
+
+/*********** Packed snow on the avatars */
+// The top padding of the avatar shows its background, drawn as snow: the rounded border turns it into a snow cap,
+// and into a flat slab of packed snow when the avatar is hovered.
+@mixin nowel-snow-cap($depth) {
+  padding: $depth 1px 1px;
+  object-fit: cover;
+  background:
+    radial-gradient(circle at 30% $depth, $nowel-snow math.div($depth, 2), transparent math.div($depth, 2) + 1px),
+    radial-gradient(circle at 55% $depth, $nowel-snow math.div($depth, 1.6), transparent math.div($depth, 1.6) + 1px),
+    radial-gradient(circle at 78% $depth, $nowel-snow math.div($depth, 2.2), transparent math.div($depth, 2.2) + 1px),
+    linear-gradient(to bottom, $nowel-snow 0, $nowel-snow $depth - 2px, $nowel-snow-shade $depth, #444 $depth + 1px);
+}
+
+.avatar {
+  @include nowel-snow-cap(8px);
+
+  &.smallavatar {
+    @include nowel-snow-cap(5px);
+  }
+
+  &.verysmallavatar {
+    @include nowel-snow-cap(4px);
+  }
+
+  &.incognito {
+    padding: 1px;
+    background: none;
+  }
+}
+
+.navbar .navbar-right .avatar {
+  @include nowel-snow-cap(7px);
+}
+
+/*********** Snowman arms on the avatars */
+// The avatars are <img>, which cannot have pseudo-elements: the arms are a border image drawn outside of the avatar
+// (border-image-outset), which neither moves the layout nor is clipped by the rounded border.
+// $size is the side of the avatar; the image is drawn for 80 px and scaled for the other sizes.
+@mixin nowel-snowman-arms($size) {
+  $scale: math.div($size, 80px);
+  border: 1px solid transparent;
+  padding-left: 0;
+  padding-right: 0;
+  border-image-source: url('/static/images/nowel/arms.svg');
+  border-image-slice: 0 34 0 34;
+  border-image-width: 0 (34px * $scale) 0 (34px * $scale);
+  border-image-outset: 0 (24px * $scale) 0 (24px * $scale);
+  border-image-repeat: stretch;
+}
+
+.avatar {
+  @include nowel-snowman-arms(80px);
+
+  &.smallavatar {
+    @include nowel-snowman-arms(40px);
+  }
+
+  // Too small, and too close to the text in the minichat and the lists
+  &.verysmallavatar, &.incognito {
+    border: none;
+    border-image: none;
+  }
+}
+
+.navbar .navbar-right .avatar {
+  @include nowel-snowman-arms(60px);
+
+  @include media-breakpoint-down(md) {
+    @include nowel-snowman-arms(40px);
+  }
+}
+
+/*********** Candy cane stripes on top of the blocks */
+// The stripes replace the colored top border, whose width is kept so that the layout does not move
+.pagecontent, .sidebar-block {
+  border-top-color: transparent;
+  background:
+    repeating-linear-gradient(-45deg, $brand-primary 0 6px, white 6px 12px) border-box left top / 100% 4px no-repeat,
+    linear-gradient(white, white) padding-box;
 }
 
 .post-list-flat .post-content {
@@ -24,6 +140,3 @@ h2 {
     }
   }
 }
-
-
-

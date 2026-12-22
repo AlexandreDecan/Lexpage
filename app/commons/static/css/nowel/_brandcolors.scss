@@ -1,9 +1,13 @@
 //
-// Brand colors, to be overwritten by themes
+// Brand colors, plus the festive accents of the theme
 // --------------------------------------------------
 
 $brand-primary:         #cb2d3e;
 $brand-primary-alt:     color.adjust(#cb2d3e, $lightness: -10%);
 $brand-info:            color.adjust($brand-primary, $lightness: 25%);
-$danger:          color.adjust($brand-primary, $lightness: -10%);
+$danger:                color.adjust($brand-primary, $lightness: -10%);
 
+// Accents, only used by this theme's background and overrides
+$nowel-gold:            #f2c14e;
+$nowel-snow:            #fdfeff;
+$nowel-snow-shade:      #dbe7f1;

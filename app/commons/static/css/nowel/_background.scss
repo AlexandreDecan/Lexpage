@@ -1,4 +1,66 @@
+// Fixed snowflakes, plus two layers of falling snow that sway lightly from side to side.
+// The layers are only moved (transform for the fall, translate for the sway, which add up), so that the browser
+// animates them without repainting the page.
 body {
-    background-color:#333;
-    background-image: url('/static/images/nowel/s1.png'), url('/static/images/nowel/s2.png'), url('/static/images/nowel/s3.png');
+  background-color: #333;
+  background-image: url('/static/images/nowel/s1.png'), url('/static/images/nowel/s2.png'), url('/static/images/nowel/s3.png');
+}
+
+body::before, body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  // Wider than the screen, so that the sway never uncovers its edges
+  left: -40px;
+  right: -40px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+// Each layer is one image tile taller than the screen, and falls by exactly one tile before looping
+body::before {
+  top: -300px;
+  bottom: 0;
+  background-image: url('/static/images/nowel/s3.png');
+  opacity: .8;
+  animation:
+    nowel-snowfall-near 14s linear infinite,
+    nowel-sway-near 4.5s ease-in-out infinite alternate;
+}
+
+body::after {
+  top: -400px;
+  bottom: 0;
+  background-image: url('/static/images/nowel/s2.png');
+  background-position: 130px 0;
+  opacity: .5;
+  animation:
+    nowel-snowfall-far 26s linear infinite,
+    nowel-sway-far 7s ease-in-out -2s infinite alternate;
+}
+
+@keyframes nowel-snowfall-near {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 300px, 0); }
+}
+
+@keyframes nowel-snowfall-far {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 400px, 0); }
+}
+
+@keyframes nowel-sway-near {
+  from { translate: -18px 0; }
+  to { translate: 18px 0; }
+}
+
+@keyframes nowel-sway-far {
+  from { translate: 12px 0; }
+  to { translate: -12px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after {
+    animation: none;
+  }
 }
