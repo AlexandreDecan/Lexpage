@@ -5,11 +5,12 @@
 > établies sont résumés dans [README.md](README.md).
 
 Le déploiement est **manuel** : il n'y a ni déploiement automatique depuis GitHub, ni registre d'images, ni secret
-GitHub. À chaque version, le mainteneur se connecte au serveur, met à jour un clone du dépôt (`git checkout vX.Y.Z`)
-et lance **un seul script**, `deploy/update.sh`. Ce script sauvegarde la base, construit l'image `prod` du `Dockerfile`
-en local (les assets frontend, `collectstatic` et `DJANGO_SETTINGS_MODULE=settings_production` sont intégrés à
-l'image : le serveur n'a besoin ni de Node ni de Python), applique les migrations, démarre les conteneurs et vérifie
-que le site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
+GitHub. **`master` est la version déployée** (*rolling release*, sans tag) : le développement se fait dans d'autres
+branches. Pour déployer, le mainteneur se connecte au serveur, met à jour un clone du dépôt (`git pull --ff-only`) et
+lance **un seul script**, `deploy/update.sh`. Ce script sauvegarde la base, construit l'image `prod` du `Dockerfile`
+en local (les assets frontend, `collectstatic` et `DJANGO_SETTINGS_MODULE=settings_production` sont intégrés à l'image
+: le serveur n'a besoin ni de Node ni de Python), applique les migrations, démarre les conteneurs et vérifie que le
+site répond. PostgreSQL tourne lui aussi dans un conteneur, avec **la même image qu'en développement et en CI**
 (`postgres:19`) ; rien n'est installé sur l'hôte pour lui.
 
 > L'utilisateur (`alexandre`), l'emplacement du clone (`/srv/lexpage/repo`) et celui de l'état du serveur
@@ -176,7 +177,7 @@ est local ; il est ignoré par Git et ne bloque pas `git checkout`.
 cd /srv/lexpage
 rm -rf repo
 git clone https://github.com/AlexandreDecan/lexpage.git repo
-cd repo && git checkout vX.Y.Z                    # la version déployée
+cd repo                                           # master, la version à déployer
 ln -s /srv/lexpage/server.env deploy/.env         # À NE PAS OUBLIER
 deploy/update.sh --dry-run
 ```
@@ -192,19 +193,21 @@ puisqu'ils sont hors de celui-ci. Seule une commande sur `/srv/lexpage/` elle-m�
 Les avatars ne sont pas dans le dump PostgreSQL : leur copie hors serveur est à prévoir avec celle des sauvegardes
 (voir « Sauvegardes »).
 
-## Mettre à jour (chaque version)
+## Mettre à jour
 
 ```sh
 cd /srv/lexpage/repo
-git fetch --tags
-git checkout v4.4.1          # le tag de la version à déployer
+git switch master
+git pull --ff-only           # la version à déployer est le dernier commit de master
 deploy/update.sh             # confirmation demandée ; --yes pour s'en passer
 ```
+
+Vérifier d'abord que la CI de `master` est verte sur GitHub : `update.sh` ne le contrôle pas.
 
 `deploy/update.sh` enchaîne :
 
 1. **Vérifications** : Docker et `docker compose` disponibles, `lexpage.env` présent avec les droits `600`, arbre Git
-   propre, répertoire des avatars présent. Il affiche la version à déployer (`git describe`), la version actuellement
+   propre, répertoire des avatars présent. Il affiche la version à déployer (le commit), la version actuellement
    déployée, les commits et les migrations nouvelles, puis demande confirmation.
 2. **PostgreSQL et Redis** : volume `lexpage_pgdata` créé s'il manque **et** qu'aucune version n'est encore déployée,
    puis services démarrés s'ils ne tournent pas, et attendus jusqu'à leur healthcheck. **Garde-fous** : si une version
@@ -231,7 +234,9 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
 - Si l'ancien code est incompatible avec la base déjà migrée, restaurer d'abord la sauvegarde horodatée de `backups/`
   prise par `update.sh` juste avant la mise à jour (« Restaurer une sauvegarde > Par-dessus la base existante »), puis
   `deploy/update.sh --rollback`.
-- Ou revenir à un tag précédent : `git checkout vX.Y.Z-précédent && deploy/update.sh` (reconstruit l'image).
+- Ou revenir à un commit précédent : `git checkout <commit> && deploy/update.sh` (reconstruit l'image). Le clone n'est
+  alors plus sur `master` : `git switch master` avant la mise à jour suivante. Pour un retour durable, annuler plutôt le
+  changement dans `master` (`git revert`, par une PR), sinon la prochaine mise à jour le redéploie.
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
   sauvegardes de `backups/` **et** leur copie hors serveur. Depuis la réinstallation du serveur, l'ancien site ne peut
   plus être relancé (voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#7-retour-arrière--corriger-et-avancer)).
@@ -275,7 +280,7 @@ docker compose -f compose.prod.yaml exec -T db sh -c \
   'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < /srv/lexpage/backups/lexpage-<horodatage>.dump
 ```
 
-puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le tag voulu).
+puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le commit voulu).
 
 ### Dans une base neuve
 
