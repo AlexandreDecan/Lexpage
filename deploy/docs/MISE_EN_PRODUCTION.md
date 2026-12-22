@@ -612,7 +612,7 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 
 ## Annexe : ce que la répétition a vérifié (et ce qu'elle ne vérifie pas)
 
-`rehearse-migration.yml` (ou `scripts/rehearse_migration.sh`) : ancien schéma de `master` (Python 3.6, Django 2.0) sur
+`rehearse-migration.yml` (ou `scripts/rehearse_migration.sh`) : ancien schéma (`a49d019`, Python 3.6, Django 2.0) sur
 PostgreSQL 9.6 avec plusieurs milliers d'utilisateurs, billets, sujets et messages de board, conversations, messages de
 minichat, notifications et slogans (`generate_fake_data`) ; `pg_dump -Fc` 9.6 ; **service `db` de `compose.prod.yaml`**
 démarré sur un volume neuf (base et rôle créés par l'image à partir de `lexpage.env`, comme en production) ;
@@ -631,7 +631,7 @@ problèmes invisibles en CI, corrigés dans ce dépôt :
   `0005_auto_20170408_1400` (à la place, deux migrations générées sur le serveur et jamais versionnées, au même effet
   sur le schéma). La migration regroupée `0001_squashed_0005_auto_20170408_1400` n'est alors pas utilisable et, sans
   les migrations qu'elle remplace, `migrate` échouait (`KeyError`). Elles sont de retour dans le dépôt (test :
-  `app/profile/tests_migrations.py`). La répétition de la CI part du schéma de `master`, qui a bien appliqué `0005` :
+  `app/profile/tests_migrations.py`). La répétition de la CI part de l'ancien schéma (`a49d019`), qui a bien appliqué `0005` :
   elle ne pouvait pas le voir.
 - **Support SELinux de Docker** désactivé par défaut (point 3.6.1) : `:z` ignoré, 403 sur les statiques sans refus AVC.
 - **Redémarrage après `dnf upgrade`** (point 3.1) : sans lui, Docker ne démarre pas sur le nouveau noyau.
