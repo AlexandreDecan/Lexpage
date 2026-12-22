@@ -7,6 +7,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Ne modifie `pyproject.toml` que si la contrainte exclut la nouvelle version ; sinon, seul `uv.lock` change.
+    versioning-strategy: increase-if-necessary
     groups:
       uv-minor-patch:
         update-types: [minor, patch]
