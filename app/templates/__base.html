@@ -18,7 +18,9 @@
         {% endif %}
         <link href="{% static "libs/fontawesome/css/all.css" %}" rel="stylesheet"/>
     {% endblock stylesheets %}
-    <link rel="icon" type="image/png" href="{% static "images/favicon.png" %}" />
+    <link rel="icon" href="{% static "images/favicon.ico" %}" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="{% static "images/favicon.svg" %}" />
+    <link rel="apple-touch-icon" href="{% static "images/apple-touch-icon.png" %}" />
     {% block javascript %}
         <script src="{% static "libs/jquery/dist/jquery.js" %}"></script>
         <script src="{% static "libs/dayjs.js" %}"></script>
