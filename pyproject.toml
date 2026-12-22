@@ -22,7 +22,7 @@ dev = [
     "selenium>=4.54,<5",
 ]
 prod = [
-    "gunicorn>=23,<24",
+    "gunicorn>=27.0.1,<28",
 ]
 
 [tool.uv]
