@@ -4,8 +4,10 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 
 ## Flux de travail
 
-- Travaillez sur une branche dédiée et ouvrez une Pull Request.
-  Tant que la modernisation est en cours, les PR visent `update/modernisation`, jamais `master` directement.
+- `master` est la version déployée (*rolling release*, sans tag ni numéro de version) : elle doit rester déployable à tout
+  moment.
+- Tout le développement se fait donc sur une branche dédiée, fusionnée dans `master` par une Pull Request dont la CI est
+  verte.
 - Avant de pousser : `uv run ruff check`, `uv run ruff format --check`, `scripts/dev.sh test`
   (après `npm run build`) et, si possible, `pre-commit run --all-files`.
 - Renseignez le modèle de PR : tests, migrations, impact sur `settings_production` et sur les variables d'environnement.
@@ -31,13 +33,12 @@ le serveur à la main avec `deploy/update.sh`, décrit dans [deploy/docs/DEPLOIE
 
 ## Protections de branche recommandées
 
-À configurer dans *Settings > Branches* (ou *Rules*) pour `master` et `update/modernisation` :
+À configurer dans *Settings > Branches* (ou *Rules*) pour `master` :
 
 - Pull Request obligatoire avant fusion (au moins une approbation) ;
 - checks requis : `lint`, `frontend`, `test (3.14, 5.2)`, `selenium`, `docker` ;
 - branche à jour avant fusion (*Require branches to be up to date*) ;
-- pas de push forcé, pas de suppression de la branche ;
-- pour les tags `v*` (les versions déployées sur le serveur) : restreindre leur création aux mainteneurs.
+- pas de push forcé, pas de suppression de la branche.
 
 ## Monter la version de Python ou de Node
 

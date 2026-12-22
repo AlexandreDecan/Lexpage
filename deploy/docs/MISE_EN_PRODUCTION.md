@@ -1,4 +1,4 @@
-# Runbook : mise en production de Lexpage v4.4.0 (réinstallation complète du serveur)
+# Runbook : mise en production du nouveau Lexpage (réinstallation complète du serveur)
 
 Checklist exécutable pour passer de l'ancien site (Python 3.6, Django 2.0, gunicorn 19, `django-redis-cache`,
 `settings_prod.py` local, PostgreSQL 9.6 selon le mainteneur) à la nouvelle pile (Python 3.14, Django 5.2, image Docker
@@ -26,9 +26,9 @@ construite sur le serveur, PostgreSQL 19 dans un conteneur, service `db`).
 - **Nouvelle distribution : AlmaLinux 10**, installée de zéro (famille RHEL, `dnf`, SELinux en mode *enforcing*,
   `firewalld`). Toutes les commandes de ce runbook sont écrites pour elle.
 - **Déploiement manuel** : pas de GitHub Actions de déploiement, pas de secrets GitHub, pas d'*environment*. On clone le
-  dépôt sur le serveur, on se place sur le tag et on lance `deploy/update.sh`.
-- **Premier tag de production : `v4.4.0`**, créé par le mainteneur **après** la fusion de `update/modernisation` dans
-  `master` (aucun workflow ne réagit aux tags).
+  dépôt sur le serveur (branche `master`) et on lance `deploy/update.sh`.
+- **Pas de tag** : `master` est la version déployée (*rolling release*). La modernisation y est fusionnée ; le
+  développement se fait dans d'autres branches.
 - **PostgreSQL cible : 19** (sortie le 2026-11-19), **dans un conteneur** : service `db` de `deploy/compose.prod.yaml`,
   image `postgres:19`, **la même qu'en développement (`compose.yaml`) et qu'en CI** (entrée de référence de `ci.yml`,
   job Selenium, répétition `rehearse-migration.yml`). Rien à installer sur l'hôte, aucun port publié. Données dans le
@@ -67,7 +67,7 @@ Sur une machine de confiance avec Docker (pas sur le serveur de production), ave
 (`pg_dump -Fc`) de la base actuelle :
 
 ```sh
-git clone https://github.com/AlexandreDecan/lexpage.git && cd lexpage && git checkout update/modernisation
+git clone https://github.com/AlexandreDecan/lexpage.git && cd lexpage
 scripts/rehearse_migration.sh --dump /chemin/vers/prod.dump --targets "19"
 ```
 
@@ -94,7 +94,7 @@ Sur l'**ancien** serveur :
 - [ ] Tâches cron (`crontab -l` de chaque utilisateur, `/etc/cron.*`, timers systemd) : le code contient les commandes
       `send_by_mail` (e-mails de notifications en attente, passage horaire, envoi à 12 h), `publish_next_post`
       (publication planifiée des billets, voir la fréquence dans l'ancien crontab) et `clean` (suppression des
-      inscriptions non activées et expirées, **corrigée** dans la v4.4.0). Elles sont recréées en timers systemd
+      inscriptions non activées et expirées, **corrigée** dans la nouvelle version). Elles sont recréées en timers systemd
       (section 4.4) ;
 - [ ] Ancien `settings_prod.py` (copie hors du serveur, **jamais dans Git**) ;
 - [ ] Domaines et noms d'hôte servis, enregistrements DNS (TTL à abaisser à J-2).
@@ -166,7 +166,7 @@ Générer une clé **pour la nouvelle installation**, sur n'importe quelle machi
 ```sh
 python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
 # ou, une fois l'image construite (elle contient Python) :
-docker run --rm lexpage:<tag> python -c 'import secrets; print(secrets.token_urlsafe(64))'
+docker run --rm lexpage:<commit> python -c 'import secrets; print(secrets.token_urlsafe(64))'
 ```
 
 La placer dans `lexpage.env` (`DJANGO_SECRET_KEY=...`) et dans le gestionnaire de secrets. Effet : **toutes les sessions
@@ -260,10 +260,11 @@ est connu par le mainteneur.
 Il n'y a **plus** d'*environment* `production`, de secrets `DEPLOY_*` ni de workflow de déploiement (ils n'ont
 probablement jamais été créés : les supprimer s'ils existent). À faire :
 
-- [ ] Fusionner `update/modernisation` dans `master` (texte de PR prêt : [PR_MODERNISATION.md](PR_MODERNISATION.md)) ;
-- [ ] Choisir et annoncer le tag : **`v4.4.0`** (à créer seulement après la fusion, sur le commit validé) ;
-- [ ] Restreindre la création des tags `v*` aux mainteneurs (*Settings > Rules*) ;
-- [ ] Après la fusion, lancer **une fois** `audit.yml` et `rehearse-migration.yml` en manuel (*Run workflow*) : ils ne sont
+- [x] Fusionner `update/modernisation` dans `master` ;
+- [ ] Vérifier que la CI de `master` est verte, et ne plus y fusionner que des correctifs jusqu'à la bascule : c'est le
+      dernier commit de `master` qui sera déployé ;
+- [ ] Protéger `master` ([CONTRIBUTING.md](../../CONTRIBUTING.md#protections-de-branche-recommandées)) ;
+- [ ] Lancer **une fois** `audit.yml` et `rehearse-migration.yml` en manuel (*Run workflow*) : ils ne sont
       lançables à la main qu'une fois présents sur `master`.
 
 ### 1.7 Préparer le matériel de bascule
@@ -449,7 +450,7 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    FIN
    # Clone (code seul), relié aux réglages du serveur :
    git clone https://github.com/AlexandreDecan/lexpage.git /srv/lexpage/repo
-   cd /srv/lexpage/repo && git checkout v4.4.0
+   cd /srv/lexpage/repo         # branche master : la version à déployer
    ln -s /srv/lexpage/server.env deploy/.env
    ```
    Organisation obtenue et rôle de chaque fichier : [DEPLOIEMENT.md](DEPLOIEMENT.md#vue-densemble). Le clone ne
@@ -506,7 +507,7 @@ ci-dessous sont celles d'AlmaLinux 10 ; les exécuter en `root` ou avec `sudo`.
    - `publish_next_post` : publication planifiée des billets, **toutes les heures** (le code tolère 10 minutes
      d'imprécision ; reprendre la fréquence de l'ancien crontab relevé en 1.2, en surchargeant `OnCalendar=`) ;
    - `clean` : suppression des inscriptions non activées et expirées, **une fois par jour** (04:15). La commande est
-     **corrigée** dans la v4.4.0 (elle utilisait `NoArgsCommand`, supprimé de Django) ;
+     **corrigée** dans la nouvelle version (elle utilisait `NoArgsCommand`, supprimé de Django) ;
    - et la **sauvegarde quotidienne** (`lexpage-backup.timer`, 03:30), à compléter par une copie hors serveur.
 
    Installation (trois commandes), chemins à adapter et test à la main :
@@ -575,7 +576,7 @@ vérifiées, section 1.5 et 2) ; après, on **corrige et on avance** à partir d
 | **Avant la réinstallation** (sections 1 et 2) | Rien à défaire : retirer la page de maintenance et rallumer l'ancienne application. **C'est la dernière possibilité de revenir à l'ancien site.** | 5 min |
 | **Réinstallation commencée ou terminée, avant la restauration** | Pas de retour. Poursuivre l'installation de la pile (section 3), qui a été répétée sur la VM. Si la distribution elle-même pose problème, la réinstaller (autre version ou autre distribution de la famille) en repartant de la section 3. | 1 à 4 h |
 | **Restauration ou premier déploiement en échec** (migrations, démarrage, smoke test) | Pas d'image précédente. Lire les journaux, corriger, relancer `deploy/update.sh`. Si la base est partiellement migrée : repartir d'un volume neuf et refaire la restauration du dump final ([« Dans une base neuve »](DEPLOIEMENT.md#dans-une-base-neuve), étape 1 comprise). | 15 à 60 min |
-| **Défaut découvert après la mise en ligne** | Défaut mineur : correctif et nouveau tag (`deploy/update.sh`). Défaut bloquant : si les données sont saines, corriger et redéployer un tag corrigé (`deploy/update.sh --rollback` n'est utile qu'à partir de la seconde version déployée, et ne défait pas les migrations) ; si les données sont corrompues, restaurer une sauvegarde ([« Restaurer une sauvegarde »](DEPLOIEMENT.md#restaurer-une-sauvegarde) : sauvegarde récente de `backups/`, ou dump final de l'ancien site dans une base neuve) et redéployer le tag corrigé. | 30 à 90 min |
+| **Défaut découvert après la mise en ligne** | Défaut mineur : correctif fusionné dans `master`, puis `git pull --ff-only` et `deploy/update.sh`. Défaut bloquant : si les données sont saines, corriger `master` et redéployer (`deploy/update.sh --rollback` n'est utile qu'à partir de la seconde version déployée, et ne défait pas les migrations) ; si les données sont corrompues, restaurer une sauvegarde ([« Restaurer une sauvegarde »](DEPLOIEMENT.md#restaurer-une-sauvegarde) : sauvegarde récente de `backups/`, ou dump final de l'ancien site dans une base neuve) et redéployer `master` corrigé. | 30 à 90 min |
 
 **Critères de décision** (à valider avant la fenêtre) :
 

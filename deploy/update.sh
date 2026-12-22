@@ -2,7 +2,7 @@
 # Mise à jour manuelle de Lexpage sur le serveur, depuis un clone du dépôt.
 #
 # Procédure habituelle (voir deploy/docs/DEPLOIEMENT.md) :
-#   cd /srv/lexpage/repo && git fetch --tags && git checkout v4.4.0 && deploy/update.sh
+#   cd /srv/lexpage/repo && git switch master && git pull --ff-only && deploy/update.sh
 #
 # Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback] [--allow-dirty]
 #   --yes          ne demande pas de confirmation
@@ -191,7 +191,7 @@ if [ "$ROLLBACK" = 1 ]; then
   [ -f "$PREVIOUS_FILE" ] || die "aucune image précédente enregistrée (${PREVIOUS_FILE}) : rien à relancer."
   read -r PREV_IMAGE PREV_COMMIT PREV_VERSION < "$PREVIOUS_FILE"
   docker image inspect "$PREV_IMAGE" >/dev/null 2>&1 \
-    || die "l'image ${PREV_IMAGE} n'existe plus localement : « git checkout ${PREV_VERSION} » puis relancer sans --rollback."
+    || die "l'image ${PREV_IMAGE} n'existe plus localement : « git checkout ${PREV_COMMIT} » puis relancer sans --rollback."
   CUR_VERSION="inconnue"
   [ -f "$CURRENT_FILE" ] && CUR_VERSION="$(cut -d' ' -f3 "$CURRENT_FILE")"
   step "Retour arrière"
