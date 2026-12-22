@@ -10,7 +10,7 @@ dependencies = [
     "Markdown>=3,<4",
     # PostgreSQL and Redis everywhere: development, CI and production.
     "psycopg[binary]>=3.3,<4",
-    "redis>=5.3,<6",
+    "redis>=8.2.1,<9",
     "rjsmin>=1.2,<2",
     "rcssmin>=1.2,<2",
 ]
@@ -18,11 +18,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.18,<8",
-    "ruff>=0.14,<0.15",
+    "ruff>=0.17.8,<0.18",
     "selenium>=4.54,<5",
 ]
 prod = [
-    "gunicorn>=23,<24",
+    "gunicorn>=27.0.1,<28",
 ]
 
 [tool.uv]
