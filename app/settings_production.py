@@ -57,6 +57,8 @@ CSRF_TRUSTED_ORIGINS = _required_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 SITE_SCHEME = "https"
 SITE_DOMAIN = os.environ.get("SITE_DOMAIN") or ALLOWED_HOSTS[0]
+SITE_NAME = "Lexpage"
+SITE_DEMONYM = "Lexpagiens"
 ANALYTICS = _bool("ANALYTICS")
 
 
