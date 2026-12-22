@@ -18,7 +18,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.18,<8",
-    "ruff>=0.14,<0.15",
+    "ruff>=0.17.8,<0.18",
     "selenium>=4.54,<5",
 ]
 prod = [
