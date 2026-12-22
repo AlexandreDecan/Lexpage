@@ -246,7 +246,7 @@ requires-dist = [
     { name = "django-widget-tweaks", specifier = ">=1.5,<2" },
     { name = "djangorestframework", specifier = ">=3.18.2,<4" },
     { name = "markdown", specifier = ">=3,<4" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<4" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10,<4" },
     { name = "rcssmin", specifier = ">=1.2,<2" },
     { name = "redis", specifier = ">=5.3,<6" },
     { name = "rjsmin", specifier = ">=1.2,<2" },
