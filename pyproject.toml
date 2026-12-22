@@ -10,7 +10,7 @@ dependencies = [
     "Markdown>=3,<4",
     # PostgreSQL and Redis everywhere: development, CI and production.
     "psycopg[binary]>=3.3,<4",
-    "redis>=5.3,<6",
+    "redis>=8.2.1,<9",
     "rjsmin>=1.2,<2",
     "rcssmin>=1.2,<2",
 ]
