@@ -97,6 +97,7 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
         self.field.send_keys("Salut\n@alic")
         self.assertEqual(self.suggestions(), ["@alice"])
         self.field.send_keys(Keys.ENTER)
+        self.sleep(0.05)  # Let Tribute.js complete the word
         self.assertEqual(self.field.get_attribute("value"), "Salut\n@alice ")
 
     def test_completes_the_word_under_the_caret(self):
@@ -228,12 +229,14 @@ class MarkupToolbarTests(FrontendSeleniumTests):
 
     def test_bold_button_inserts_markdown(self):
         self.textarea.send_keys("Bonjour")
+        self.scroll_to(self.toolbar)
         self.toolbar.find_element(By.CSS_SELECTOR, ".fa-bold").click()
         self.assertIn("**", self.textarea.get_attribute("value"))
 
     def test_preview_button_toggles_the_preview(self):
         self.textarea.send_keys("**Bonjour**")
         preview_button = self.toolbar.find_element(By.CSS_SELECTOR, ".fa-eye")
+        self.scroll_to(self.toolbar)
 
         preview_button.click()
         preview = self.wait_for(".markup-preview strong")
