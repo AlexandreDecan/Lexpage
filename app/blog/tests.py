@@ -4,7 +4,7 @@ from unittest import mock
 
 from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
 from blog.models import BlogPost
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
@@ -151,6 +151,17 @@ class StatusTests(TestCase):
         with self.assertRaises(Notification.DoesNotExist):
             Notification.objects.get(recipient__username="admin")
 
+    def test_redirect_after_edition(self):
+        # The list of pending posts is restricted to the staff: other users go back to their drafts
+        response = self.client.post(self.url, self.form)
+        self.assertRedirects(response, reverse("blog_draft_list"))
+
+        self.client.login(username="admin", password="admin")
+        self.form["action"] = UserCreatePostForm.ACTION_APPROVE
+        self.post.change_status(self.user, BlogPost.STATUS_SUBMITTED)
+        response = self.client.post(self.url, self.form)
+        self.assertRedirects(response, reverse("blog_pending_list"))
+
     def test_published(self):
         self.form["action"] = UserCreatePostForm.ACTION_PUBLISH
         response = self.client.post(self.url, self.form, follow=True)
@@ -192,6 +203,16 @@ class PendingTests(TestCase):
     def test_list(self):
         response = self.client.get(reverse("blog_pending_list"))
         self.assertEqual(response.status_code, 200)
+
+    def test_list_requires_permission(self):
+        url = reverse("blog_pending_list")
+        self.client.login(username="user1", password="user1")
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+        # The permission is enough, there is no need to be a superuser
+        permission = Permission.objects.get(content_type__app_label="blog", codename="can_approve")
+        User.objects.get(username="user1").user_permissions.add(permission)
+        self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_edit(self):
         url = reverse("blog_pending_edit", kwargs={"pk": self.post.pk})
