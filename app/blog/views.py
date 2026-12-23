@@ -1,7 +1,7 @@
 import datetime
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
@@ -352,12 +352,19 @@ class DraftPostEditView(PostEditView):
         return reverse_lazy("blog_draft_list")
 
 
-class PendingPostListView(LoginRequiredMixin, TemplateView):
+class PendingPostListView(PermissionRequiredMixin, TemplateView):
     """
     Provide a list of posts for the staff.
     """
 
+    permission_required = "blog.can_approve"
     template_name = "blog/pending_list.html"
+
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            # Raise 404 rather than 403, as for the other views restricted to the staff
+            raise Http404
+        return super().handle_no_permission()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -375,7 +382,10 @@ class PendingPostEditView(PostEditView):
     success_url = None
 
     def get_success_url(self):
-        return reverse_lazy("blog_pending_list")
+        # The author of a draft can use this view too, but cannot see the list of pending posts
+        if self.request.user.has_perm("blog.can_approve"):
+            return reverse_lazy("blog_pending_list")
+        return reverse_lazy("blog_draft_list")
 
 
 class TagListView(ListView):
