@@ -26,10 +26,8 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 | `docker` | construit l'image `prod` et lance un smoke test (migrations, HTTP 200, statique haché) |
 
 `codeql.yml` (analyse de code), `audit.yml` (audit hebdomadaire des dépendances, ouvre une issue en cas d'échec) et
-Dependabot (`.github/dependabot.yml`) complètent le dispositif. `rehearse-migration.yml` répète la migration de la
-production (voir [deploy/docs/MISE_EN_PRODUCTION.md](deploy/docs/MISE_EN_PRODUCTION.md)) ; il se lance sur les PR qui touchent
-`deploy/`, les migrations ou ses propres fichiers. Il n'y a **aucun déploiement automatique** : le mainteneur met à jour
-le serveur à la main avec `deploy/update.sh`, décrit dans [deploy/docs/DEPLOIEMENT.md](deploy/docs/DEPLOIEMENT.md).
+Dependabot (`.github/dependabot.yml`) complètent le dispositif. Il n'y a **aucun déploiement automatique** : le
+mainteneur met à jour le serveur à la main avec `deploy/update.sh`, décrit dans [deploy/docs/DEPLOIEMENT.md](deploy/docs/DEPLOIEMENT.md).
 
 ## Protections de branche recommandées
 
@@ -64,8 +62,8 @@ CI.
 
 PostgreSQL : la même image partout. Version corrective : rien à faire (`deploy/update.sh` met l'image à jour). Version
 majeure (par exemple 19 vers 20) : `compose.yaml`, `deploy/compose.prod.yaml` (`LEXPAGE_PG_IMAGE`) et
-`deploy/env.example`, `.github/workflows/ci.yml` (matrice `test` et job `selenium`), `.github/scripts/smoke-test-docker.sh`
-et `rehearse-migration.yml` ; en production, la procédure de [deploy/docs/DEPLOIEMENT.md](deploy/docs/DEPLOIEMENT.md) (« Changer de
+`deploy/env.example`, `.github/workflows/ci.yml` (matrice `test` et job `selenium`) et
+`.github/scripts/smoke-test-docker.sh` ; en production, la procédure de [deploy/docs/DEPLOIEMENT.md](deploy/docs/DEPLOIEMENT.md) (« Changer de
 version majeure de PostgreSQL »), les données ne suivant pas d'elles-mêmes.
 
 Django : changer la contrainte dans `pyproject.toml`, `uv lock`, et vérifier d'abord l'entrée expérimentale de la CI.

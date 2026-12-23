@@ -28,7 +28,7 @@
 #
 # Volumes de l'hôte : l'option `:z` (étiquette SELinux partagée) est sans effet sur un système sans SELinux ; sur
 # AlmaLinux (SELinux actif), elle permet aux conteneurs d'écrire dans les répertoires de l'hôte
-# (voir deploy/docs/MISE_EN_PRODUCTION.md, section SELinux).
+# (voir deploy/docs/DEPLOIEMENT.md, « SELinux et firewalld »).
 
 name: lexpage
 
@@ -61,7 +61,7 @@ services:
       # Les avatars envoyés par les utilisateurs sont écrits par l'application dans STATIC_ROOT/images/avatars
       # (et non dans MEDIA_ROOT), puis servis sous /static/images/avatars/. On monte donc ce sous-répertoire
       # depuis le répertoire des statiques de l'hôte, que le reverse proxy sert déjà : les avatars survivent aux
-      # mises à jour et les anciens avatars du serveur d'origine y sont simplement restaurés.
+      # mises à jour.
       - ${LEXPAGE_STATIC_DIR:-./static_pub}/images/avatars:/app/app/static_pub/images/avatars:z
     depends_on:
       static-sync:
