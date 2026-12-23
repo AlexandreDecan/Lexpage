@@ -98,4 +98,8 @@ class LexpageSeleniumTestCase(LiveServerBase):
     def wait_for_page_load(self, timeout=None):
         old_page = self.selenium.find_element(By.TAG_NAME, "html")
         yield
-        WebDriverWait(self.selenium, timeout or self.timeout).until(EC.staleness_of(old_page))
+        # While the page is being replaced, Chrome may answer with an internal error ("Node with given id does not
+        # belong to the document") instead of reporting a stale element: ignore it and try again.
+        WebDriverWait(self.selenium, timeout or self.timeout, ignored_exceptions=[exceptions.WebDriverException]).until(
+            EC.staleness_of(old_page)
+        )
