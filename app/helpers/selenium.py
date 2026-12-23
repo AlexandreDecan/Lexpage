@@ -41,6 +41,20 @@ class LexpageSeleniumTestCase(LiveServerBase):
     def sleep(self, duration):
         return sleep(duration)
 
+    def scroll_to(self, element):
+        """
+        Scroll to the element and wait for the end of the (smooth) scrolling. Otherwise, the element may still be
+        moving when it is clicked, which Chrome reports as an intercepted click.
+        """
+        self.selenium.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
+        positions = [None]
+
+        def is_still(driver):
+            positions.append(driver.execute_script("return window.scrollY;"))
+            return positions[-1] == positions[-2]
+
+        WebDriverWait(self.selenium, self.timeout, poll_frequency=0.1).until(is_still)
+
     def go(self, url=""):
         self.selenium.get(self.live_server_url + url)
 
