@@ -15,7 +15,8 @@
 #minichat_content {
   max-height:30em;
   overflow:auto;
-  margin-bottom: $padding-large-vertical;
+  /* Spread over the padding of the sidebar block, to leave more room for the messages */
+  margin: 0 (-$padding-small-horizontal) $padding-large-vertical;
 
   @include media-breakpoint-down(md) {
     max-height: 20em;
