@@ -4,13 +4,11 @@
 # Procédure habituelle (voir deploy/docs/DEPLOIEMENT.md) :
 #   cd /srv/lexpage/repo && git switch master && git pull --ff-only && deploy/update.sh
 #
-# Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback] [--allow-dirty]
+# Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback]
 #   --yes          ne demande pas de confirmation
 #   --dry-run      effectue les vérifications, affiche ce qui serait fait, puis s'arrête sans rien modifier
 #   --skip-backup  ne sauvegarde pas la base avant la mise à jour (DÉCONSEILLÉ)
 #   --rollback     relance l'image précédente SANS la reconstruire (les migrations ne sont PAS annulées)
-#   --allow-dirty  accepte un arbre Git modifié (répétitions seulement : la version déployée n'est plus
-#                  celle d'un commit identifiable)
 #
 # Étapes : vérifications, démarrage de PostgreSQL (service db) et de Redis, sauvegarde pg_dump (deploy/backup.sh),
 # construction de l'image locale lexpage:<commit>, migrations, démarrage (copie des statiques puis web), smoke test
@@ -37,14 +35,12 @@ YES=0
 DRY_RUN=0
 SKIP_BACKUP=0
 ROLLBACK=0
-ALLOW_DIRTY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --skip-backup) SKIP_BACKUP=1 ;;
     --rollback) ROLLBACK=1 ;;
-    --allow-dirty) ALLOW_DIRTY=1 ;;
     -h|--help) sed -n '2,/^set -euo/p' "$SELF" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
     *) log "Option inconnue : $1"; sed -n '2,/^set -euo/p' "$SELF" | sed -e '$d' -e 's/^# \{0,1\}//' >&2; exit 2 ;;
   esac
@@ -219,7 +215,7 @@ fi
 preflight
 command -v git >/dev/null || die "git est introuvable."
 git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || die "$ROOT n'est pas un clone Git."
-if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git -C "$ROOT" status --porcelain)" ]; then
+if [ -n "$(git -C "$ROOT" status --porcelain)" ]; then
   git -C "$ROOT" status --short >&2
   die "l'arbre Git contient des modifications locales : les annuler (git stash / git checkout) avant de déployer."
 fi
