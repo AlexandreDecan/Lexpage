@@ -1,5 +1,6 @@
 from django.conf import settings
 from helpers.request import is_incognito
+from helpers.themes import default_theme
 
 
 def online_settings(request):
@@ -16,6 +17,6 @@ def global_settings(request=None):
         "SITE_DEMONYM": settings.SITE_DEMONYM,
         "SITE_SCHEME": settings.SITE_SCHEME,
         "SITE_DOMAIN": settings.SITE_DOMAIN,
-        "THEMES": settings.THEMES,
+        "THEMES": {**settings.THEMES, "DEFAULT": default_theme()},
         "ANALYTICS": settings.ANALYTICS,
     }

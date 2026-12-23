@@ -3,6 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+from django.conf import settings
+from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from django.core.management import call_command
@@ -12,6 +14,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from helpers import dates
+from helpers.themes import default_theme
 
 from . import forms_search
 from .forms_search import SearchForm
@@ -409,6 +412,68 @@ class DatesHelpersTests(TestCase):
         self.assertTrue(timezone.is_aware(current))
         self.assertEqual(str(current.tzinfo), "Europe/Brussels")
         self.assertEqual(dates.today(), timezone.localdate())
+
+
+class SeasonalThemeTests(TestCase):
+    fixtures = ["devel"]
+
+    def at(self, month, day):
+        return mock.patch("helpers.themes.today", return_value=datetime.date(2026, month, day))
+
+    def assertThemeUsed(self, theme):
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, f"css/{theme}.css")
+
+    def set_theme(self, theme):
+        user = User.objects.get(username="user1")
+        user.profile.theme = theme
+        user.profile.save()
+        self.client.force_login(user)
+
+    def test_periods(self):
+        cases = (
+            ((3, 16), "style"),
+            ((3, 17), "style_st_patrick"),
+            ((3, 18), "style"),
+            ((10, 29), "style"),
+            ((10, 30), "style_halloween"),
+            ((10, 31), "style_halloween"),
+            ((11, 1), "style_halloween"),
+            ((11, 2), "style"),
+            ((12, 22), "style"),
+            ((12, 23), "style_nowel"),
+            ((12, 27), "style_nowel"),
+            ((12, 28), "style"),
+        )
+        for date, theme in cases:
+            with self.subTest(date=date), self.at(*date):
+                self.assertEqual(default_theme(), theme)
+
+    def test_seasonal_themes_exist(self):
+        for theme, _, _ in settings.THEMES["SEASONAL"]:
+            self.assertIn(theme, dict(settings.THEMES["ALL"]))
+
+    def test_anonymous(self):
+        with self.at(12, 25):
+            self.assertThemeUsed("style_nowel")
+        with self.at(6, 1):
+            self.assertThemeUsed("style")
+
+    def test_member_without_theme(self):
+        for unset in (None, ""):
+            self.set_theme(unset)
+            with self.subTest(theme=unset), self.at(12, 25):
+                self.assertThemeUsed("style_nowel")
+
+    def test_member_with_a_theme_keeps_it(self):
+        for theme in ("style", "style_halloween"):
+            self.set_theme(theme)
+            with self.subTest(theme=theme), self.at(12, 25):
+                self.assertThemeUsed(theme)
+
+    def test_forced_theme_prevails(self):
+        with override_settings(THEMES={**settings.THEMES, "FORCED": "style_halloween"}), self.at(12, 25):
+            self.assertThemeUsed("style_halloween")
 
 
 class SmileyTests(TestCase):
