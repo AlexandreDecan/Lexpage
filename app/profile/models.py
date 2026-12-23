@@ -10,6 +10,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.timezone import now
 from helpers.dates import today
+from helpers.themes import default_theme
 
 
 class ActiveUserManager(UserManager):
@@ -464,4 +465,4 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         the theme is unset or has been removed."""
         if self.theme and self.theme in dict(settings.THEMES["ALL"]):
             return self.theme
-        return settings.THEMES["DEFAULT"]
+        return default_theme()
