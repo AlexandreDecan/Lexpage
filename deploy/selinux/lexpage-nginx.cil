@@ -1,6 +1,6 @@
 ; Module SELinux local : nginx de l'hôte (httpd_t) peut LIRE les statiques et les avatars de LEXPAGE_STATIC_DIR et
 ; LEXPAGE_MEDIA_DIR, étiquetés container_file_t par les montages :z de compose.prod.yaml. Lecture seule, rien d'autre.
-; Validé lors de la répétition sur VM AlmaLinux 10 (SELinux enforcing, Docker CE avec "selinux-enabled": true).
+; Validé sur AlmaLinux 10 (SELinux enforcing, Docker CE avec "selinux-enabled": true).
 ;
 ; Installation (root) : semodule -i deploy/selinux/lexpage-nginx.cil    Contrôle : semodule -l | grep lexpage-nginx
 ; Retrait : semodule -r lexpage-nginx

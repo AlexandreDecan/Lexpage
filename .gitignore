@@ -23,16 +23,13 @@ app/media_pub/*
 !app/media_pub/README
 app/static_pub/
 
-# Configuration locale du serveur actuel (voir app/settings_production.py)
+# Ancienne configuration locale, remplacée par app/settings_production.py : contient des secrets, ne jamais la versionner
 app/settings_prod.py
 
 # Fichiers frontend générés (npm run build)
 app/commons/static/css/*.css
 app/commons/static/js/nunjucks.templates.js
 app/commons/static/libs/
-
-# Répétition de la migration (scripts/rehearse_migration.sh)
-artifacts/
 
 # Serveur de production : configuration et état locaux de deploy/ (voir deploy/docs/DEPLOIEMENT.md)
 deploy/lexpage.env

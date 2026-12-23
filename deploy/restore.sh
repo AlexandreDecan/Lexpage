@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Restauration de Lexpage dans une base NEUVE : dump PostgreSQL (pg_dump -Fc) et, en option, archive des avatars.
-# Version scriptée de « Restaurer une sauvegarde > Dans une base neuve » (deploy/docs/DEPLOIEMENT.md), utilisée pour la
-# bascule depuis l'ancien serveur (runbook, sections 4.1 et 4.2) et pour repartir d'une sauvegarde de backups/.
+# Version scriptée de « Restaurer une sauvegarde > Dans une base neuve » (deploy/docs/DEPLOIEMENT.md), pour repartir
+# d'une sauvegarde de backups/ (volume perdu ou abîmé).
 #
 # Usage : deploy/restore.sh [--replace] [--avatars ARCHIVE [--strip N]] DUMP
-#   DUMP        archive pg_dump au format custom (dump de l'ancien site, ou backups/lexpage-<horodatage>.dump)
+#   DUMP        archive pg_dump au format custom (backups/lexpage-<horodatage>.dump)
 #   --replace   supprime le volume PostgreSQL s'il existe déjà (sans cette option, le script s'arrête sans rien
 #               modifier) ; ne l'utiliser qu'avec une sauvegarde lisible conservée ailleurs
 #   --avatars   archive tar.gz des avatars, extraite dans LEXPAGE_STATIC_DIR/images/avatars (propriétaire UID 10001)

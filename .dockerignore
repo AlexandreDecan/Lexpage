@@ -8,7 +8,6 @@ app/db
 app/commons/static/css/*.css
 app/commons/static/js/nunjucks.templates.js
 app/commons/static/libs/
-artifacts/
 vendor/
 .github
 .ruff_cache
@@ -17,7 +16,6 @@ vendor/
 htmlcov/
 deploy/
 docs/
-scripts/rehearse_*
 *.dump
 *.sql
 *.sql.gz

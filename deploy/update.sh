@@ -9,7 +9,7 @@
 #   --dry-run      effectue les vérifications, affiche ce qui serait fait, puis s'arrête sans rien modifier
 #   --skip-backup  ne sauvegarde pas la base avant la mise à jour (DÉCONSEILLÉ)
 #   --rollback     relance l'image précédente SANS la reconstruire (les migrations ne sont PAS annulées)
-#   --allow-dirty  accepte un arbre Git modifié (répétitions seulement : la version déployée n'est plus
+#   --allow-dirty  accepte un arbre Git modifié (tests seulement : la version déployée n'est plus
 #                  celle d'un commit identifiable)
 #
 # Étapes : vérifications, démarrage de PostgreSQL (service db) et de Redis, sauvegarde pg_dump (deploy/backup.sh),

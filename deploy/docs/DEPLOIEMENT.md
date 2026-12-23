@@ -1,8 +1,7 @@
 # Déploiement de Lexpage : référence d'exploitation
 
-> Ce document est la **référence permanente** pour exploiter le serveur. La bascule depuis l'ancien serveur (une seule
-> fois) est décrite dans [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md) ; le rôle de chaque document et les décisions
-> établies sont résumés dans [README.md](README.md).
+> Ce document est la **référence** pour exploiter le serveur. Les décisions établies sont résumées dans
+> [README.md](README.md).
 
 Le déploiement est **manuel** : il n'y a ni déploiement automatique depuis GitHub, ni registre d'images, ni secret
 GitHub. **`master` est la version déployée** (*rolling release*, sans tag) : le développement se fait dans d'autres
@@ -54,8 +53,7 @@ sur l'hôte) et `redis:8`.
 
 - **Docker CE** (dépôt officiel Docker, pas Podman) avec le plugin `docker compose` (BuildKit est inclus), `curl` et
   `git`. Serveur cible : **AlmaLinux 10**. Podman peut y être installé : ne pas installer
-  `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans
-  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile).
+  `podman-docker` (il fournit une fausse commande `docker`).
 - L'utilisateur **`alexandre`** (le seul compte ajouté sur le serveur, pas d'utilisateur de déploiement dédié),
   membre du groupe `docker` et propriétaire de `/srv/lexpage`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
@@ -121,8 +119,7 @@ et restauration, dans une fenêtre de maintenance :
 
 ### SELinux et firewalld (AlmaLinux)
 
-La CI ne tourne ni sous SELinux ni sous `firewalld` ; ces points ont été validés par la répétition sur VM AlmaLinux 10
-(runbook, section 1.5) :
+La CI ne tourne ni sous SELinux ni sous `firewalld` ; ces points ont été validés sur AlmaLinux 10 :
 
 - **`firewalld`** : ouvrir `ssh`, `http`, `https` (`firewall-cmd --permanent --add-service=...`), rien d'autre :
   PostgreSQL et Redis ne publient aucun port, et gunicorn n'écoute que sur `127.0.0.1`. Docker et firewalld
@@ -136,8 +133,11 @@ La CI ne tourne ni sous SELinux ni sous `firewalld` ; ces points ont été valid
   nginx renvoie 403 sur les statiques sans qu'aucun refus AVC ne soit journalisé.
 - **Reverse proxy** : nginx (`httpd_t`) doit pouvoir se connecter à gunicorn (`setsebool -P httpd_can_network_connect 1`)
   et **lire** les statiques et les avatars étiquetés `container_file_t` : module local versionné
-  `deploy/selinux/lexpage-nginx.cil` (`semodule -i deploy/selinux/lexpage-nginx.cil`, lecture seule). Voir
-  [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#3-réinstallation-et-installation-de-la-pile) (étape 3.6).
+  `deploy/selinux/lexpage-nginx.cil` (`semodule -i deploy/selinux/lexpage-nginx.cil`, lecture seule). Sans lui, nginx
+  renvoie 403 sur `/static/`, avec un refus AVC dans `/var/log/audit/audit.log`.
+- **En cas de blocage**, ne pas passer toute la machine en *permissive* : `semanage permissive -a httpd_t` limite le mode
+  permissif à nginx, le temps de relever les refus (`ausearch -m avc -ts recent`) ; `semanage permissive -d httpd_t`
+  l'annule.
 
 ### Diagnostic : `deploy/check.sh`
 
@@ -157,15 +157,7 @@ deploy/check.sh                  # code de sortie 1 s'il y a au moins un [ÉCHEC
 
 Le script n'affiche jamais le mot de passe.
 
-## Installation du serveur
-
-L'installation complète (système, Docker, pare-feu, SELinux, nginx, répertoires, `lexpage.env`, reprise des données,
-premier `deploy/update.sh`) est décrite **une seule fois**, dans les sections 3 et 4 de
-[MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md). Pour réinstaller un jour le serveur, suivre ces mêmes sections, en
-restaurant la dernière sauvegarde de `backups/` (copie hors serveur) à la place du dump de l'ancien site.
-
-Au premier déploiement il n'y a **pas d'image précédente** : en cas d'échec, pas de retour automatique ; corriger la
-cause et relancer `deploy/update.sh`.
+## Clone et fichiers de l'hôte
 
 `lexpage.env`, `static_pub/`, `media_pub/`, `backups/` et les fichiers d'état (`.current-image`, `.previous-image`)
 sont dans `/srv/lexpage/`, **hors du clone**. Dans le clone, seul le lien `deploy/.env` (vers `/srv/lexpage/server.env`)
@@ -238,8 +230,7 @@ migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'im
   alors plus sur `master` : `git switch master` avant la mise à jour suivante. Pour un retour durable, annuler plutôt le
   changement dans `master` (`git revert`, par une PR), sinon la prochaine mise à jour le redéploie.
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
-  sauvegardes de `backups/` **et** leur copie hors serveur. Depuis la réinstallation du serveur, l'ancien site ne peut
-  plus être relancé (voir [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md#7-retour-arrière--corriger-et-avancer)).
+  sauvegardes de `backups/` **et** leur copie hors serveur.
 
 ## Sauvegardes : `deploy/backup.sh`
 
@@ -253,16 +244,26 @@ chaque mise à jour ; la sauvegarde **quotidienne** est assurée par `deploy/sys
 sauvegardes conservées, voir « Tâches planifiées » ci-dessous).
 
 Une sauvegarde qui reste sur le serveur ne protège pas d'une perte du serveur : toujours en garder une copie ailleurs
-(surcharge `ExecStartPost=` de `lexpage-backup.service`, voir l'en-tête du fichier), et **vérifier** cette copie
-(`sha256sum -c`, `pg_restore --list`, restauration test dans un conteneur `postgres:19` jetable : voir la section 2 du
-runbook). Le dump ne contient **pas les avatars** (`static_pub/images/avatars`) : les copier hors serveur de la même façon.
+(surcharge `ExecStartPost=` de `lexpage-backup.service`, voir l'en-tête du fichier). Le dump ne contient **pas les
+avatars** (`static_pub/images/avatars`) : les copier hors serveur de la même façon. Rétention suggérée hors serveur : 8
+sauvegardes hebdomadaires et 12 mensuelles.
+
+**Tester une restauration** chaque trimestre, sur une autre machine avec Docker, dans un conteneur PostgreSQL jetable :
+
+```sh
+docker run -d --rm --name pgtest -e POSTGRES_PASSWORD=test -v "$PWD":/backup:ro,z postgres:19
+until docker exec pgtest pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
+docker exec pgtest createdb -U postgres -E UTF8 -T template0 lexpage
+docker exec pgtest pg_restore -U postgres -d lexpage --no-owner --no-acl --exit-on-error /backup/lexpage-<horodatage>.dump
+docker exec pgtest psql -U postgres -d lexpage -c 'SELECT count(*) FROM auth_user;'     # comparer avec le site
+docker stop pgtest
+```
 
 ## Restaurer une sauvegarde
 
-Les sauvegardes sont des archives `pg_dump -Fc` (`backups/lexpage-<horodatage>.dump`, ou le dump de l'ancien site lors
-de la bascule). `pg_restore` s'exécute **dans le conteneur `db`** : c'est toujours celui de la version du serveur. Les
-commandes se lancent depuis `deploy/`, avec `LEXPAGE_IMAGE` exporté (compose l'exige pour tout le fichier, même pour
-le service `db` qui ne s'en sert pas) :
+Les sauvegardes sont des archives `pg_dump -Fc` (`backups/lexpage-<horodatage>.dump`). `pg_restore` s'exécute **dans le
+conteneur `db`** : c'est toujours celui de la version du serveur. Les commandes se lancent depuis `deploy/`, avec
+`LEXPAGE_IMAGE` exporté (compose l'exige pour tout le fichier, même pour le service `db` qui ne s'en sert pas) :
 
 ```sh
 cd /srv/lexpage/repo/deploy
@@ -284,15 +285,15 @@ puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le commit voulu).
 
 ### Dans une base neuve
 
-Pour la bascule depuis l'ancien site, un volume perdu ou abîmé, une base partiellement migrée, ou un changement de
-version majeure. La base et le rôle sont ceux que l'image crée à partir de `lexpage.env` ; le dump est restauré avec ce
+Pour un volume perdu ou abîmé, une base partiellement migrée, ou un changement de version
+majeure. La base et le rôle sont ceux que l'image crée à partir de `lexpage.env` ; le dump est restauré avec ce
 rôle, propriétaire de tous les objets (`--no-owner`).
 
 **`deploy/restore.sh`** enchaîne les étapes 1 à 3 ci-dessous (et les avatars), puis affiche des comptages pour l'étape 4 ;
 il refuse de supprimer un volume existant sans `--replace` (et ne modifie alors rien). Voir `deploy/restore.sh --help` :
 
 ```sh
-deploy/restore.sh [--replace] [--avatars static_avatars.tgz [--strip N]] /chemin/vers/lexpage.dump
+deploy/restore.sh [--replace] [--avatars avatars.tgz [--strip N]] /chemin/vers/lexpage.dump
 deploy/update.sh && deploy/check.sh                                         # étape 5
 ```
 
@@ -310,8 +311,8 @@ Le détail, pour un changement de version majeure (volume conservé) ou un diagn
    ```sh
    docker compose -f compose.prod.yaml up -d --wait db
    ```
-3. **Restaurer.** Le schéma `public` et le langage `plpgsql` existent déjà dans la base neuve (un dump de PostgreSQL 9.6
-   contient `CREATE SCHEMA public`) : on les retire de la liste, ce qui permet d'arrêter à la première vraie erreur.
+3. **Restaurer.** Le schéma `public` et le langage `plpgsql` existent déjà dans la base neuve, et certains dumps
+   les recréent : on les retire de la liste, ce qui permet d'arrêter à la première vraie erreur.
    ```sh
    docker compose -f compose.prod.yaml cp /chemin/vers/lexpage.dump db:/tmp/lexpage.dump
    docker compose -f compose.prod.yaml exec -T db sh -c '
@@ -336,7 +337,7 @@ Les unités systemd sont versionnées dans `deploy/systemd/` :
 | `lexpage@.service` | Modèle (unité à instances : `lexpage@clean.service`...) : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
 | `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
 | `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
-| `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures ; reprendre la fréquence de l'ancien crontab si elle était plus fine. |
+| `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures. |
 | `lexpage-backup.service`, `lexpage-backup.timer` | `deploy/backup.sh --keep 14`, chaque jour à 03:30. |
 
 Tous les timers ont `Persistent=true` : une exécution manquée pendant un arrêt du serveur est rattrapée au démarrage.
@@ -376,25 +377,37 @@ factices, aucun secret ; un test vérifie que chaque variable lue par les régla
 
 | Variable | Obligatoire | Description |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | oui | Clé secrète Django (longue et aléatoire), **nouvelle** pour la nouvelle installation : `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. La changer invalide toutes les sessions (tout le monde doit se reconnecter). |
+| `DJANGO_SECRET_KEY` | oui | Clé secrète Django (longue et aléatoire), propre à ce serveur : `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. La changer invalide toutes les sessions (tout le monde doit se reconnecter). |
 | `DJANGO_ALLOWED_HOSTS` | oui | Noms d'hôte séparés par des virgules (le premier sert aussi de `SITE_DOMAIN` et au smoke test). |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | oui | Origines avec schéma, par exemple `https://www.example.org`. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | oui en pratique | Connexion PostgreSQL (`POSTGRES_HOST=db`, `POSTGRES_PORT=5432`). Les trois premières servent aussi au service `db`, qui crée la base et le rôle au premier démarrage de son volume (voir « PostgreSQL : le service `db` »). |
 | `REDIS_LOCATION` | non | `hôte:port` de Redis (`redis:6379` avec ce compose). |
 | `DJANGO_CONN_MAX_AGE` | non | Durée de vie des connexions en secondes (défaut 60). `CONN_HEALTH_CHECKS` est actif. |
 | `SITE_DOMAIN` | non | Domaine public, si différent du premier hôte autorisé. |
-| `ANALYTICS` | non | Code de suivi, **désactivé** (`false`, valeur du modèle et défaut) : l'analytics sera abandonnée après la migration. Le code du gabarit est conservé, mais le service d'analytics n'est pas migré (runbook, 1.4). |
+| `ANALYTICS` | non | Code de suivi, **désactivé** (`false`, valeur du modèle et défaut). Le code du gabarit est conservé. |
 | `DJANGO_ADMINS` | non | `Nom <adresse>` séparés par des virgules (destinataires des erreurs 500). |
 | `DJANGO_SERVER_EMAIL`, `DJANGO_DEFAULT_FROM_EMAIL` | non | Adresses d'expédition. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | non | SMTP (actif seulement si `EMAIL_HOST` est défini). `EMAIL_USE_TLS=true` : STARTTLS (en général port 587) ; `EMAIL_USE_SSL=true` : TLS implicite (en général port **465**). Les deux sont **exclusifs** : les activer ensemble est une erreur de configuration. |
-| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | **oui** | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md), section 1.3). **Les deux sont obligatoires** : `settings_production` refuse de démarrer si l'une manque (plus aucun repli sur l'ancienne clé publique de `settings_common.py`, qui aurait pu rester sans correspondance avec la clé secrète). |
+| `RECAPTCHA_PUBLIC_KEY`, `RECAPTCHA_PRIVATE_KEY` | **oui** | Clés reCAPTCHA v2 « case à cocher » créées pour le domaine de production (procédure : « Clés reCAPTCHA » ci-dessous). **Les deux sont obligatoires** : `settings_production` refuse de démarrer si l'une manque (plus aucun repli sur l'ancienne clé publique de `settings_common.py`, qui aurait pu rester sans correspondance avec la clé secrète). |
 | `DJANGO_SECURE_PROXY_SSL_HEADER` | non | **Vrai par défaut** : Django se fie à `X-Forwarded-Proto` pour savoir que la requête est en HTTPS (sans cela, il générerait des liens `http://`, par exemple celui des e-mails et des avatars). Valable parce que le déploiement documenté est **toujours** derrière nginx, qui écrase cet en-tête (`proxy_set_header X-Forwarded-Proto $scheme;`) et que gunicorn n'écoute que sur `127.0.0.1`. Mettre `false` pour le désactiver (aucun proxy HTTPS devant) ; ne jamais l'activer si des clients peuvent joindre gunicorn directement. |
-| `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000). |
+| `DJANGO_SECURE_HSTS_SECONDS` | non | Défaut 0. À augmenter progressivement (300, 86400, puis 31536000), en relançant `deploy/update.sh` à chaque palier : HSTS est difficile à annuler, ne passer au suivant qu'une fois HTTPS validé partout, sous-domaines compris. |
 | `DJANGO_LOG_LEVEL` | non | Niveau de journalisation (défaut `INFO` pour `django`, `WARNING` ailleurs). |
 | `GUNICORN_WORKERS`, `GUNICORN_TIMEOUT`, `PORT` | non | Réglages gunicorn de l'image : nombre de workers (défaut 3), délai d'un worker en secondes (défaut 30 ; à augmenter seulement si des requêtes légitimes sont plus longues, en même temps que `proxy_read_timeout` de nginx) et port interne (8000). Le journal d'accès est écrit sur la sortie standard (`docker compose logs web`) : adresse du client (`X-Forwarded-For`), requête, statut, taille et durée. |
 
 `settings_production` active `SecurityMiddleware`, les cookies `Secure` et `X-Content-Type-Options: nosniff`. La
 redirection HTTP vers HTTPS est laissée au reverse proxy.
+
+### Clés reCAPTCHA
+
+Le formulaire d'inscription utilise le widget `ReCaptchaV2Checkbox`. Pour créer ou remplacer les clés
+([documentation de Google](https://docs.cloud.google.com/recaptcha/docs/create-key-website)) :
+
+1. Créer une clé de type **reCAPTCHA v2, « Je ne suis pas un robot » (case à cocher)**, ni v3 ni « invisible », pour le
+   domaine de production (et le domaine nu, s'il est servi).
+2. Reporter la clé de site dans `RECAPTCHA_PUBLIC_KEY` et la clé secrète dans `RECAPTCHA_PRIVATE_KEY`.
+   `django-recaptcha` utilise l'API classique `siteverify` : il faut une clé secrète compatible avec cette API.
+3. Relancer `deploy/update.sh`, puis tester une inscription : avec une clé du mauvais type ou du mauvais domaine, toutes
+   les inscriptions échouent, sans autre symptôme qu'un message de captcha invalide.
 
 ## Réglages du serveur (`deploy/.env`)
 
@@ -412,8 +425,8 @@ LEXPAGE_BACKUP_DIR=/srv/lexpage/backups
 LEXPAGE_STATE_DIR=/srv/lexpage
 ```
 
-Ailleurs (développement, répétition), le fichier est facultatif : sans lui, les défauts ci-dessous s'appliquent (les
-chemins relatifs sont relatifs à `deploy/`). Modèle commenté : `deploy/env.example` :
+Ailleurs, le fichier est facultatif : sans lui, les défauts ci-dessous s'appliquent (les chemins
+relatifs sont relatifs à `deploy/`). Modèle commenté : `deploy/env.example` :
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -502,10 +515,3 @@ Sont conservés : tout fichier cité par le manifeste (`staticfiles.json`) de l'
 **précédente** (celle de `update.sh --rollback`), les fichiers aux noms non hachés, et **tout `images/avatars/`**, qui n'est
 jamais examiné. Le tri est fait dans l'image courante (les fichiers appartiennent à l'UID 10001). Si l'image précédente
 est enregistrée mais a disparu, le script s'arrête sans rien supprimer. Le script ne s'exécute jamais tout seul.
-
-## Répétition de migration
-
-`scripts/rehearse_migration.sh` (et le workflow `rehearse-migration.yml`) rejoue la bascule, `deploy/update.sh` compris,
-sur un ancien schéma PostgreSQL 9.6 restauré dans le service `db` (PostgreSQL 19) puis migré. Elle ne couvre ni SELinux
-ni `firewalld` : c'est le rôle de la répétition sur VM (section 1.5 du runbook). Ce qu'elle vérifie est détaillé en
-annexe de [MISE_EN_PRODUCTION.md](MISE_EN_PRODUCTION.md).

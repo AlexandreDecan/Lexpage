@@ -1,10 +1,8 @@
 """
-Generate a large volume of fake data, to rehearse a production migration (scripts/rehearse_migration.sh).
+Generate a large volume of fake data, for development and tests.
 
-IMPORTANT: this module must stay compatible with BOTH Python 3.6 / Django 2.0 (the legacy code base on
-`master`, on which the data is generated before migrating) and the current stack. Do not use syntax or APIs
-newer than Python 3.6 / Django 2.0. Everything is created with `bulk_create`, so no signal is fired: the
-denormalized fields (Thread.number, Thread.last_message, ...) are computed by hand.
+Everything is created with `bulk_create`, so no signal is fired: the denormalized fields (Thread.number,
+Thread.last_message, ...) are computed by hand.
 
 No real data is used: names, texts and e-mail addresses are made up (example.org).
 """
