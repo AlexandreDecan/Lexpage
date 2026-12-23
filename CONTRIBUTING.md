@@ -14,7 +14,7 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` s'exécute sur chaque push vers `master` et `update/**`, et sur chaque PR :
+`.github/workflows/ci.yml` s'exécute sur chaque push vers `master` et sur chaque PR :
 
 | Job | Rôle |
 | --- | --- |
