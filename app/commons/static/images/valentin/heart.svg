@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Plump heart with a rounded tip, used as a mask for the avatars and the round buttons of the Saint-Valentin
+       theme (see css/valentin/_override.scss): it covers most of the square, so that the avatar remains visible. -->
+  <path d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z"/>
+</svg>

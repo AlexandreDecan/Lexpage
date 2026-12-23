@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <!-- Fixed pattern of small hearts and dots, behind the rising hearts (see css/valentin/_background.scss) -->
+  <defs><path id="h" d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z"/></defs>
+  <g fill="#fff" opacity=".7">
+    <use href="#h" transform="translate(18 22) rotate(-12 5 5) scale(.1)"/>
+    <use href="#h" transform="translate(98 58) rotate(14 4 4) scale(.08)"/>
+    <use href="#h" transform="translate(52 118) rotate(6 6 6) scale(.12)"/>
+    <use href="#h" transform="translate(136 134) rotate(-8 4 4) scale(.08)"/>
+    <circle cx="70" cy="30" r="1.5"/>
+    <circle cx="140" cy="18" r="1.2"/>
+    <circle cx="20" cy="80" r="1.2"/>
+    <circle cx="120" cy="100" r="1.5"/>
+    <circle cx="90" cy="150" r="1.2"/>
+  </g>
+</svg>

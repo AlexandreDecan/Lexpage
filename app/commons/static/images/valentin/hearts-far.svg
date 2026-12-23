@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580">
+  <!-- Far layer of the hearts rising in the background (see css/valentin/_background.scss) -->
+  <defs><path id="h" d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z"/></defs>
+  <g fill="#f06292">
+    <use href="#h" opacity="0.47" transform="translate(590 36) rotate(-17 6.8 6.8) scale(0.137)"/>
+    <use href="#h" opacity="0.42" transform="translate(419 177) rotate(4 6.1 6.1) scale(0.122)"/>
+    <use href="#h" opacity="0.44" transform="translate(102 246) rotate(-4 5.5 5.5) scale(0.111)"/>
+    <use href="#h" opacity="0.35" transform="translate(591 308) rotate(-2 7.0 7.0) scale(0.140)"/>
+    <use href="#h" opacity="0.38" transform="translate(21 267) rotate(-7 3.6 3.6) scale(0.073)"/>
+    <use href="#h" opacity="0.30" transform="translate(329 317) rotate(-11 6.6 6.6) scale(0.132)"/>
+    <use href="#h" opacity="0.43" transform="translate(89 291) rotate(20 4.6 4.6) scale(0.093)"/>
+    <use href="#h" opacity="0.48" transform="translate(561 453) rotate(9 4.1 4.1) scale(0.083)"/>
+    <use href="#h" opacity="0.49" transform="translate(493 202) rotate(19 6.2 6.2) scale(0.123)"/>
+    <use href="#h" opacity="0.41" transform="translate(474 407) rotate(-2 4.1 4.1) scale(0.081)"/>
+    <use href="#h" opacity="0.39" transform="translate(223 498) rotate(16 6.4 6.4) scale(0.128)"/>
+    <use href="#h" opacity="0.34" transform="translate(576 410) rotate(-1 5.5 5.5) scale(0.110)"/>
+  </g>
+</svg>

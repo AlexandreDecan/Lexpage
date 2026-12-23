@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="14" viewBox="0 0 18 14">
+  <!-- Heart-shaped head of Cupid's arrow below the titles (see css/valentin/_override.scss) -->
+  <rect x="0" y="6" width="6" height="2" fill="#f48fb1"/>
+  <path d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z" fill="#e0245e" transform="translate(4 0) rotate(-90 7 7) scale(.14)"/>
+</svg>

@@ -10,6 +10,7 @@ const themes = [
   'style_nowel',
   'style_st_patrick',
   'style_halloween',
+  'style_valentin',
 ];
 
 await mkdir(cssDirectory, { recursive: true });

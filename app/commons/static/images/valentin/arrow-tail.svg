@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="12" viewBox="0 0 22 12">
+  <!-- Fletching of Cupid's arrow below the titles (see css/valentin/_override.scss) -->
+  <g fill="#f48fb1">
+    <path d="M1 1H6L11 6L6 11H1L6 6Z"/>
+    <path d="M8 1H13L18 6L13 11H8L13 6Z"/>
+    <rect x="12" y="5" width="10" height="2"/>
+  </g>
+</svg>

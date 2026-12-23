@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="26" viewBox="0 0 120 26">
+  <!-- Garland of hearts hanging below the navbar (see css/valentin/_override.scss) -->
+  <style>
+    .heart { transform-box: fill-box; transform-origin: center; animation: beat 1.4s ease-in-out infinite; }
+    .odd { animation-delay: -.7s; }
+    @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1.05); } }
+    @media (prefers-reduced-motion: reduce) { .heart { animation: none; } }
+  </style>
+  <defs><path id="h" d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z"/></defs>
+  <path d="M0 2 Q30 12 60 2 T120 2" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.2"/>
+  <g class="heart"><use href="#h" fill="#fff" transform="translate(23.5 7.5) scale(.13)"/></g>
+  <g class="heart odd"><use href="#h" fill="#ffb3cb" transform="translate(83.5 7.5) scale(.13)"/></g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="460" viewBox="0 0 520 460">
+  <!-- Near layer of the hearts rising in the background (see css/valentin/_background.scss) -->
+  <defs><path id="h" d="M50 97Q47 97 44 94.5C22 78 0 60 0 33C0 15 13 3 29 3C39 3 46 8 50 16C54 8 61 3 71 3C87 3 100 15 100 33C100 60 78 78 56 94.5Q53 97 50 97Z"/></defs>
+  <g fill="#e0245e">
+    <use href="#h" opacity="0.40" transform="translate(353 289) rotate(18 7.7 7.7) scale(0.155)"/>
+    <use href="#h" opacity="0.37" transform="translate(342 176) rotate(11 9.1 9.1) scale(0.182)"/>
+    <use href="#h" opacity="0.51" transform="translate(450 160) rotate(-10 8.6 8.6) scale(0.171)"/>
+    <use href="#h" opacity="0.38" transform="translate(77 241) rotate(7 11.4 11.4) scale(0.228)"/>
+    <use href="#h" opacity="0.39" transform="translate(64 149) rotate(-17 11.6 11.6) scale(0.231)"/>
+    <use href="#h" opacity="0.47" transform="translate(200 424) rotate(-2 13.8 13.8) scale(0.277)"/>
+    <use href="#h" opacity="0.48" transform="translate(338 51) rotate(4 13.1 13.1) scale(0.262)"/>
+  </g>
+</svg>

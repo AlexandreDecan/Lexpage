@@ -432,6 +432,9 @@ class SeasonalThemeTests(TestCase):
 
     def test_periods(self):
         cases = (
+            ((2, 13), "style"),
+            ((2, 14), "style_valentin"),
+            ((2, 15), "style"),
             ((3, 16), "style"),
             ((3, 17), "style_st_patrick"),
             ((3, 18), "style"),

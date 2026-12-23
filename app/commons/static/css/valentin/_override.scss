@@ -1,0 +1,204 @@
+@import url("//fonts.googleapis.com/css?family=Dancing+Script:700");
+
+$valentin-garland-height: 26px;
+$valentin-heart: url('/static/images/valentin/heart.svg');
+
+// A heartbeat: two quick beats, then a rest
+@keyframes valentin-heartbeat {
+  0%, 45%, 100% { transform: scale(1); }
+  12% { transform: scale(1.12); }
+  24% { transform: scale(1); }
+  34% { transform: scale(1.08); }
+}
+
+// Cuts the element as a plump heart (see images/valentin/heart.svg). The mask also cuts the border and the shadow.
+@mixin valentin-heart-mask($size: 100% 100%) {
+  mask: $valentin-heart center / $size no-repeat;
+}
+
+::selection {
+  color: $brand-primary;
+  background-color: $valentin-rose;
+}
+
+html {
+  scrollbar-color: $valentin-lace $valentin-blush;
+}
+
+#slogan {
+  color: rgba($brand-primary, .6);
+}
+
+/*********** Titles, underlined by Cupid's arrow */
+// The fletching and the heart-shaped head are images, the shaft a gradient between them
+h2 {
+  border-bottom: none;
+  padding-bottom: 16px;
+  font-family: "Dancing Script", cursive;
+  font-weight: 700;
+  font-size: $h2-font-size * 1.1;
+  text-shadow: 0 2px 3px rgba($brand-primary, .15);
+  background:
+    url('/static/images/valentin/arrow-tail.svg') no-repeat left bottom 1px / 22px 12px,
+    url('/static/images/valentin/arrow-head.svg') no-repeat right bottom / 18px 14px,
+    linear-gradient($valentin-lace, $valentin-lace) no-repeat left 12px bottom 6px / calc(100% - 26px) 2px;
+
+  .btn {
+    text-shadow: none;
+  }
+}
+
+/*********** Navbar and its garland of hearts */
+.navbar {
+  background-image: linear-gradient(to bottom, color.adjust($brand-primary-alt, $lightness: 6%) 0%, $brand-primary-alt 50%, $brand-primary 100%);
+  // A pale ribbon at the bottom of the navbar, on which the garland hangs
+  box-shadow: inset 0 -2px 0 rgba(white, .7), $soft-shadow;
+
+  .navbar-brand {
+    &::before {
+      content: "\2665";
+      display: inline-block;
+      margin-right: .3em;
+      font-weight: normal;
+      animation: valentin-heartbeat 1.6s ease-in-out infinite;
+    }
+
+    &::after {
+      content: " d'amour";
+      font-family: "Dancing Script", cursive;
+      font-size: 1.15em;
+    }
+  }
+
+  // The garland: the hearts beat in the SVG itself (see images/valentin/garland.svg)
+  &::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: $valentin-garland-height;
+    background: url('/static/images/valentin/garland.svg') repeat-x left top / auto 100%;
+    pointer-events: none;
+    transition: opacity .2s ease-in-out;
+  }
+
+  // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
+  &.navbar-hidden::after {
+    opacity: 0;
+  }
+}
+
+// Room for the garland between the navbar and the slogan
+.subheader {
+  margin-top: 8px + $navbar-height + $valentin-garland-height;
+}
+
+/*********** Heart-shaped avatars, that beat when hovered */
+// The rounded border of the other themes would cut the lobes of the heart, in every state
+.avatar,
+.avatar:hover,
+.avatar.smallavatar:hover,
+.avatar.verysmallavatar:hover,
+.navbar .navbar-right .avatar:hover {
+  border-radius: 0;
+}
+
+.avatar {
+  @include valentin-heart-mask;
+  padding: 0;
+  object-fit: cover;
+  background-color: $valentin-rose;
+
+  &:hover {
+    animation: valentin-heartbeat 1.2s ease-in-out infinite;
+  }
+
+  // Glasses drawn over the avatar of the navbar, not an avatar
+  &.incognito {
+    mask: none;
+    animation: none;
+    background: none;
+  }
+}
+
+/*********** Heart-shaped round buttons */
+// The icon is moved up a little, to the widest part of the heart
+.btn.btn-circle {
+  @include valentin-heart-mask(contain);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3em;
+  height: 2.1em;
+  padding: 0 0 .2em;
+  border: none;
+  border-radius: 0;
+
+  &:hover {
+    transform: scale(1.15);
+    box-shadow: none;
+  }
+
+  // The white default button would vanish once its border is cut
+  &.btn-default {
+    color: $brand-primary;
+    background-color: $valentin-rose;
+
+    &:hover {
+      color: white;
+      background-color: $brand-primary-alt;
+    }
+  }
+}
+
+// In the minichat, the button takes the height of the input
+.input-group > .btn.btn-circle {
+  width: 2.6em;
+  height: auto;
+}
+
+/*********** Softer buttons */
+.btn:not(.btn-circle) {
+  border-radius: 50rem;
+}
+
+.btn-default {
+  color: $brand-primary-alt;
+  border-color: $valentin-rose;
+
+  &:hover {
+    color: $brand-primary;
+    border-color: $valentin-lace;
+    background-color: $valentin-blush;
+  }
+}
+
+/*********** Lace on top of the blocks */
+// Scallops pierced with small holes, as on a paper doily. They replace the colored top border, whose width is kept
+// so that the layout does not move.
+.pagecontent, .sidebar-block {
+  border-top-color: transparent;
+  background:
+    radial-gradient(circle at 6px 2.5px, white 1.2px, transparent 1.7px) border-box left top / 12px 8px repeat-x,
+    radial-gradient(circle at 6px 0, $valentin-lace 6px, transparent 6.5px) border-box left top / 12px 8px repeat-x,
+    linear-gradient(white, white) padding-box;
+}
+
+.post-list-flat .post-content {
+  &.post-item-large {
+    .post-metadata {
+      border-bottom: 1px solid $valentin-rose;
+    }
+  }
+}
+
+.footer .container p:first-child::after {
+  content: " \2014  fait avec \2665";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar .navbar-brand::before, .avatar:hover {
+    animation: none;
+  }
+}
