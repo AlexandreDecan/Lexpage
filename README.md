@@ -43,11 +43,11 @@ git clone https://github.com/AlexandreDecan/lexpage.git
 cd lexpage
 scripts/dev.sh setup     # dépendances Python et npm, construction du frontend   (une fois)
 scripts/dev.sh init      # base de données, données de test, compte administrateur (une fois)
-scripts/dev.sh run       # le site, sur http://localhost:8000
+scripts/dev.sh run       # le site, sur http://127.0.0.1:8000
 ```
 
 `init` vous demande un nom d'utilisateur, une adresse e-mail et un mot de passe : c'est le compte avec lequel vous vous
-connectez au site et à l'administration ([http://localhost:8000/admin/](http://localhost:8000/admin/)). La base contient
+connectez au site et à l'administration ([http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)). La base contient
 déjà des billets, des discussions, des messages et les pages statiques (édito, aide) de démonstration.
 
 ### 3. Lancer les tests
@@ -131,12 +131,6 @@ du hash. Les paramètres manuels de cache ont donc été supprimés.
 Le serveur de développement utilise `MinifyStatic` sans manifeste, car il sert les fichiers
 source directement.
 
-Pour ignorer les commits de formatage dans `git blame`, configurez :
-
-```sh
-git config blame.ignoreRevsFile .git-blame-ignore-revs
-```
-
 ## Comment tester localement ?
 
 Cette section détaille ce que fait `scripts/dev.sh` ; les prérequis et le parcours le plus court sont dans le
@@ -159,7 +153,7 @@ pour se connecter au site et créer d'autres utilisateurs.
 scripts/dev.sh run
 ```
 
-Le site est accessible sur [http://localhost:8000](http://localhost:8000). Le serveur de développement sert les
+Le site est accessible sur [http://127.0.0.1:8000](http://127.0.0.1:8000). Le serveur de développement sert les
 fichiers statiques depuis leurs répertoires d'origine : pas besoin de `collectstatic`. Après une modification des
 templates Nunjucks, des styles Sass ou des bibliothèques npm, relancez `npm run build`, ou laissez `npm run watch`
 tourner dans un autre terminal.
