@@ -1,6 +1,6 @@
 # Déploiement de Lexpage : référence d'exploitation
 
-> Ce document est la **référence** pour installer et exploiter le serveur. Les décisions établies sont résumées dans
+> Ce document est la **référence** pour exploiter le serveur. Les décisions établies sont résumées dans
 > [README.md](README.md).
 
 Le déploiement est **manuel** : il n'y a ni déploiement automatique depuis GitHub, ni registre d'images, ni secret
@@ -53,7 +53,7 @@ sur l'hôte) et `redis:8`.
 
 - **Docker CE** (dépôt officiel Docker, pas Podman) avec le plugin `docker compose` (BuildKit est inclus), `curl` et
   `git`. Serveur cible : **AlmaLinux 10**. Podman peut y être installé : ne pas installer
-  `podman-docker` (il fournit une fausse commande `docker`) ; les commandes sont dans « Installation du serveur ».
+  `podman-docker` (il fournit une fausse commande `docker`).
 - L'utilisateur **`alexandre`** (le seul compte ajouté sur le serveur, pas d'utilisateur de déploiement dédié),
   membre du groupe `docker` et propriétaire de `/srv/lexpage`.
 - Un accès réseau sortant vers Docker Hub (images de base, `redis`, `postgres`) et vers les dépôts de paquets de
@@ -157,92 +157,7 @@ deploy/check.sh                  # code de sortie 1 s'il y a au moins un [ÉCHEC
 
 Le script n'affiche jamais le mot de passe.
 
-## Installation du serveur
-
-Pour installer un serveur neuf, ou réinstaller celui-ci. Les commandes sont celles d'**AlmaLinux 10**, à exécuter en
-`root` ou avec `sudo` sauf mention contraire.
-
-1. **Système.** Mettre à jour, puis **redémarrer avant d'installer Docker** si le noyau a changé : sinon le démon Docker
-   refuse de démarrer (« Extension addrtype revision 0 not supported »). Laisser SELinux en *enforcing* (`getenforce`).
-   ```sh
-   dnf upgrade --refresh
-   dnf needs-restarting -r      # indique s'il faut redémarrer
-   dnf install -y git curl tar rsync
-   ```
-2. **Pare-feu** : SSH, HTTP et HTTPS seulement (voir « SELinux et firewalld »).
-   ```sh
-   systemctl enable --now firewalld
-   firewall-cmd --permanent --add-service=ssh --add-service=http --add-service=https
-   firewall-cmd --reload && firewall-cmd --list-all
-   ```
-3. **Docker CE**, depuis le dépôt officiel ([référence](https://docs.docker.com/engine/install/almalinux/)), avec le
-   support SELinux du démon, qui n'est **pas** actif par défaut. Le paquet `podman-docker` fournit une fausse commande
-   `docker` : le retirer.
-   ```sh
-   dnf remove -y podman-docker          # en cas de conflit : dnf remove -y podman buildah
-   dnf install -y dnf-plugins-core
-   dnf config-manager --add-repo https://download.docker.com/linux/alma/docker-ce.repo
-   dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-   install -d /etc/docker && printf '{\n  "selinux-enabled": true\n}\n' > /etc/docker/daemon.json
-   systemctl enable --now docker
-   docker info --format '{{.SecurityOptions}}'     # doit contenir name=selinux
-   docker run --rm hello-world && docker compose version
-   ```
-4. **Utilisateur `alexandre`**, membre de `docker` (accès équivalent à `root`, assumé) et de `wheel` (`sudo`). Se
-   reconnecter ensuite pour que les groupes soient pris en compte.
-   ```sh
-   useradd -m alexandre && passwd alexandre
-   usermod -aG docker,wheel alexandre
-   install -d -m 700 -o alexandre -g alexandre /home/alexandre/.ssh   # puis y copier la clé publique dans authorized_keys
-   ```
-5. **Répertoires, réglages et clone**, en tant qu'`alexandre`. `static_pub` et `media_pub` appartiennent à l'UID 10001
-   (utilisateur `appuser` de l'image). `lexpage.env` vient du gestionnaire de secrets, ou du modèle
-   `deploy/lexpage.env.example` (voir « Variables d'environnement »).
-   ```sh
-   sudo install -d -o alexandre -g alexandre /srv/lexpage
-   cd /srv/lexpage
-   sudo install -d -o 10001 -g 10001 static_pub static_pub/images static_pub/images/avatars media_pub
-   install -d -m 700 backups
-   install -m 600 /chemin/vers/lexpage.env lexpage.env
-   # créer aussi server.env : contenu dans « Réglages du serveur »
-   git clone https://github.com/AlexandreDecan/lexpage.git repo
-   ln -s /srv/lexpage/server.env repo/deploy/.env
-   ```
-6. **SELinux et nginx** : autoriser nginx à joindre gunicorn et à lire les statiques (voir « SELinux et firewalld »).
-   ```sh
-   setsebool -P httpd_can_network_connect 1
-   semodule -i /srv/lexpage/repo/deploy/selinux/lexpage-nginx.cil && semodule -l | grep lexpage-nginx
-   ```
-7. **nginx et TLS**, avec la configuration de la section « Reverse proxy ». certbot est dans EPEL.
-   ```sh
-   dnf install -y nginx && systemctl enable --now nginx
-   dnf install -y epel-release && dnf config-manager --set-enabled crb
-   dnf install -y certbot python3-certbot-nginx
-   certbot --nginx -d www.example.org
-   systemctl enable --now certbot-renew.timer      # vérifier : systemctl list-timers '*certbot*'
-   certbot renew --dry-run
-   ```
-8. **Données** : restaurer la dernière sauvegarde (copie hors serveur) et les avatars, en tant qu'`alexandre`. Pour un
-   site vide, sauter cette étape.
-   ```sh
-   cd /srv/lexpage/repo
-   deploy/restore.sh --avatars /chemin/vers/avatars.tgz /chemin/vers/lexpage-<horodatage>.dump
-   ```
-9. **Premier déploiement**, en tant qu'`alexandre` :
-   ```sh
-   deploy/update.sh --dry-run
-   deploy/update.sh
-   deploy/check.sh
-   ```
-   Il n'y a **pas d'image précédente** : en cas d'échec, pas de retour automatique ; corriger la cause et relancer
-   `deploy/update.sh`.
-10. **Tâches planifiées** : voir « Tâches planifiées ». Vérifier l'envoi d'e-mails avant d'activer
-    `lexpage-send_by_mail.timer`.
-11. **Contrôles** : connexion et déconnexion, inscription avec reCAPTCHA, e-mail de réinitialisation de mot de passe,
-    envoi et affichage d'un avatar, `ausearch -m avc -ts today` sans refus inattendu, puis `deploy/check.sh` après un
-    redémarrage du serveur.
-
-### Clone et fichiers de l'hôte
+## Clone et fichiers de l'hôte
 
 `lexpage.env`, `static_pub/`, `media_pub/`, `backups/` et les fichiers d'état (`.current-image`, `.previous-image`)
 sont dans `/srv/lexpage/`, **hors du clone**. Dans le clone, seul le lien `deploy/.env` (vers `/srv/lexpage/server.env`)
@@ -370,7 +285,7 @@ puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le commit voulu).
 
 ### Dans une base neuve
 
-Pour un serveur réinstallé, un volume perdu ou abîmé, une base partiellement migrée, ou un changement de version
+Pour un volume perdu ou abîmé, une base partiellement migrée, ou un changement de version
 majeure. La base et le rôle sont ceux que l'image crée à partir de `lexpage.env` ; le dump est restauré avec ce
 rôle, propriétaire de tous les objets (`--no-owner`).
 

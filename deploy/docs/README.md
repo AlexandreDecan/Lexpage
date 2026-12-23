@@ -1,7 +1,7 @@
 # Documentation de déploiement de Lexpage
 
-[DEPLOIEMENT.md](DEPLOIEMENT.md) est la **référence** : architecture, installation du serveur, PostgreSQL et son volume,
-mises à jour, retour arrière, sauvegardes et restaurations, tâches planifiées, variables, reverse proxy. Le présent
+[DEPLOIEMENT.md](DEPLOIEMENT.md) est la **référence** : architecture, PostgreSQL et son volume, mises à jour,
+retour arrière, sauvegardes et restaurations, tâches planifiées, variables, reverse proxy. Le présent
 fichier ne fait que résumer les décisions établies.
 
 En cas de doute, les **scripts** (`deploy/update.sh`, `backup.sh`, `check.sh`, `task.sh`) et `deploy/compose.prod.yaml`
