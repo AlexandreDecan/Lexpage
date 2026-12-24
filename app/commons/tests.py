@@ -469,8 +469,8 @@ class SeasonalThemeTests(TestCase):
             ((11, 2), "style"),
             ((12, 22), "style"),
             ((12, 23), "style_nowel"),
-            ((12, 27), "style_nowel"),
-            ((12, 28), "style"),
+            ((12, 25), "style_nowel"),
+            ((12, 26), "style"),
         )
         for date, theme in cases:
             with self.subTest(date=date), self.at(*date):

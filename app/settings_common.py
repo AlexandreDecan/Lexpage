@@ -180,7 +180,7 @@ THEMES = {
         ("style_valentin", (2, 14), (2, 14)),
         ("style_st_patrick", (3, 17), (3, 17)),
         ("style_halloween", (10, 30), (11, 1)),
-        ("style_nowel", (12, 23), (12, 27)),
+        ("style_nowel", (12, 23), (12, 25)),
     ),
     "FORCED": None,
 }
