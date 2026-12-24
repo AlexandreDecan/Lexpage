@@ -5,19 +5,17 @@
 <div class="board-threadlist {{ css_extra }} {% if thread.status == thread.STATUS_READ %}board-threadlist-read{% elif thread.status == thread.STATUS_UNREAD %}board-threadlist-unread{% elif thread.status == thread.STATUS_UPDATED %}board-threadlist-updated{% endif %}">
 
     {% if action and user.is_authenticated %}
-        <div class="board-threadlist-actions">
-            <a class="btn btn-info btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
-                title="Marquer la discussion comme non-lue" href="{% url 'board_thread_mark_unread' thread.pk thread.slug %}">
-                <span class="fa-regular fa-eye-slash"></span></a>
+        <form class="board-threadlist-actions" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-info btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
+                title="Marquer la discussion comme non-lue" formaction="{% url 'board_thread_mark_unread' thread.pk thread.slug %}">
+                <span class="fa-regular fa-eye-slash"></span></button>
             {% if perms.board.can_destroy %}
-                <form class="d-inline" method="post" action="{% url 'board_thread_delete' thread.pk thread.slug %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-sm confirm-action btn-circle"
-                        data-bs-toggle="tooltip" title="Supprimer la conversation">
-                        <span class="fa-regular fa-trash-can"></span></button>
-                </form>
+                <button type="submit" class="btn btn-danger btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
+                    title="Supprimer la conversation" formaction="{% url 'board_thread_delete' thread.pk thread.slug %}">
+                    <span class="fa-regular fa-trash-can"></span></button>
             {% endif %}
-        </div>
+        </form>
     {% endif %}
 
 

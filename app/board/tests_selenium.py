@@ -1,4 +1,4 @@
-from board.models import Message, Thread
+from board.models import Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
@@ -54,7 +54,7 @@ class SelectionQuoteTests(LexpageSeleniumTestCase):
         self.assertFalse(self.button().is_displayed())
 
 
-class DeletionTests(LexpageSeleniumTestCase):
+class MessageActionsTests(LexpageSeleniumTestCase):
     def setUp(self):
         super().setUp()
         admin = User.objects.create_superuser(username="admin", email="admin@example.com", password="admin")
@@ -62,7 +62,7 @@ class DeletionTests(LexpageSeleniumTestCase):
         self.messages = [Message.objects.create(author=admin, thread=self.thread, text=text) for text in ("a", "b")]
         self.login("admin", "admin")
 
-    def confirm_deletion(self, selector):
+    def confirm_action(self, selector):
         button = self.selenium.find_element(By.CSS_SELECTOR, selector)
         self.scroll_to(button)
         button.click()
@@ -74,10 +74,27 @@ class DeletionTests(LexpageSeleniumTestCase):
 
     def test_delete_message(self):
         self.go(self.thread.get_absolute_url())
-        self.confirm_deletion(f"#msg-{self.messages[1].pk} .message-actions .confirm-action")
+        self.confirm_action(f"#msg-{self.messages[1].pk} .message-actions .confirm-action")
         self.assertEqual(list(Message.objects.filter(thread=self.thread)), self.messages[:1])
 
     def test_delete_thread(self):
         self.go(reverse("board_archives"))
-        self.confirm_deletion(".board-threadlist-actions form .confirm-action")
+        self.confirm_action(".board-threadlist-actions .btn-danger")
         self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+
+    def test_mark_thread_unread(self):
+        self.go(self.thread.get_absolute_url())
+        self.assertTrue(Flag.objects.filter(thread=self.thread).exists())
+        self.go(reverse("board_archives"))
+        self.confirm_action(".board-threadlist-actions .btn-info")
+        self.assertFalse(Flag.objects.filter(thread=self.thread).exists())
+        self.assertTrue(Thread.objects.filter(pk=self.thread.pk).exists())
+
+    def test_mark_message_unread(self):
+        self.go(self.thread.get_absolute_url())
+        self.assertEqual(Flag.objects.get(thread=self.thread).message, self.messages[1])
+        button = self.selenium.find_element(By.CSS_SELECTOR, f"#msg-{self.messages[1].pk} .message-flag .btn")
+        self.scroll_to(button)
+        with self.wait_for_page_load():
+            button.click()
+        self.assertEqual(Flag.objects.get(thread=self.thread).message, self.messages[0])

@@ -58,7 +58,7 @@ class MarkThreadView(LoginRequiredMixin, View):
     according to a `next` parameter if it exists.
     """
 
-    def get(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         thread = kwargs["thread"]
         next_page = request.GET.get("next")
         mark = kwargs["mark"]

@@ -24,20 +24,21 @@
     </table>
 
 
-    <div class="text-center">
+    <form class="text-center" method="post">
+        {% csrf_token %}
         {% if box.is_starred %}
-            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_unstarred' box.thread.pk %}?next=thread"><span class="fa-regular fa-star"></span> Retirer l'étoile</a>
+            <button type="submit" class="btn btn-xs btn-warning" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}?next=thread"><span class="fa-regular fa-star"></span> Retirer l'étoile</button>
         {% else %}
-            <a class="btn btn-xs btn-warning" href="{% url 'messaging_mark_starred' box.thread.pk %}?next=thread"><span class="fa-solid fa-star"></span> Ajouter l'étoile</a>
+            <button type="submit" class="btn btn-xs btn-warning" formaction="{% url 'messaging_mark_starred' box.thread.pk %}?next=thread"><span class="fa-solid fa-star"></span> Ajouter l'étoile</button>
         {% endif %}
-        <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unread' box.thread.pk %}?next="><span class="fa-regular fa-eye-slash"></span> Marquer non-lue</a>
+        <button type="submit" class="btn btn-xs btn-info" formaction="{% url 'messaging_mark_unread' box.thread.pk %}?next="><span class="fa-regular fa-eye-slash"></span> Marquer non-lue</button>
         {% if box.is_archived %}
-            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_unarchived' box.thread.pk %}?next=thread"><span class="fa-solid fa-inbox"></span> Hors des archives</a>
+            <button type="submit" class="btn btn-xs btn-info" formaction="{% url 'messaging_mark_unarchived' box.thread.pk %}?next=thread"><span class="fa-solid fa-inbox"></span> Hors des archives</button>
         {% else %}
-            <a class="btn btn-xs btn-info" href="{% url 'messaging_mark_archived' box.thread.pk %}?next=thread"><span class="fa-solid fa-folder-open"></span> Vers les archives</a>
+            <button type="submit" class="btn btn-xs btn-info" formaction="{% url 'messaging_mark_archived' box.thread.pk %}?next=thread"><span class="fa-solid fa-folder-open"></span> Vers les archives</button>
         {% endif %}
-        <a class="btn btn-xs btn-danger confirm-action" href="{% url 'messaging_mark_deleted' box.thread.pk %}?next=thread"><span class="fa-regular fa-trash-can"></span> Supprimer</a>
-    </div>
+        <button type="submit" class="btn btn-xs btn-danger confirm-action" formaction="{% url 'messaging_mark_deleted' box.thread.pk %}?next=thread"><span class="fa-regular fa-trash-can"></span> Supprimer</button>
+    </form>
 
 
     <h3>{{ box.thread.title }}</h3>
