@@ -408,6 +408,51 @@ class BirthdayTests(TestCase):
         )
 
 
+class ThemeAdminTests(TestCase):
+    fixtures = ["devel"]
+
+    # (changelist, path from its model to the user, path from its model to the theme)
+    CHANGELISTS = [
+        ("admin:auth_user_changelist", "username", "profile__theme"),
+        ("admin:profile_profile_changelist", "user__username", "theme"),
+    ]
+
+    def setUp(self):
+        self.client.login(username="admin", password="admin")
+        Profile.objects.update(theme=None)
+        Profile.objects.filter(user__username="user1").update(theme="style_halloween")
+        Profile.objects.filter(user__username="admin").update(theme="style_nowel")
+
+    def test_theme_in_user_list(self):
+        response = self.client.get(reverse("admin:auth_user_changelist"))
+        self.assertContains(response, '<td class="field-theme">Halloween</td>', count=1, html=True)
+        self.assertContains(response, '<td class="field-theme">Nowel</td>', count=1, html=True)
+
+    def test_user_without_profile(self):
+        Profile.objects.filter(user__username="user1").delete()
+        response = self.client.get(reverse("admin:auth_user_changelist"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_filter(self):
+        for name, username, theme in self.CHANGELISTS:
+            with self.subTest(changelist=name):
+                response = self.client.get(reverse(name), {f"{theme}__exact": "style_halloween"})
+                results = response.context["cl"].queryset
+                self.assertEqual(list(results.values_list(username, flat=True)), ["user1"])
+
+    def test_reset_theme(self):
+        for name, username, theme in self.CHANGELISTS:
+            with self.subTest(changelist=name):
+                Profile.objects.filter(user__username="user1").update(theme="style_halloween")
+                url = f"{reverse(name)}?{theme}__exact=style_halloween"
+                pk = self.client.get(url).context["cl"].queryset.get(**{username: "user1"}).pk
+                response = self.client.post(url, {"action": "reset_theme", "_selected_action": [pk]}, follow=True)
+                self.assertContains(response, "Thème réinitialisé pour 1")
+                self.assertIsNone(Profile.objects.get(user__username="user1").theme)
+                # The other users keep their theme
+                self.assertEqual(Profile.objects.get(user__username="admin").theme, "style_nowel")
+
+
 class AvatarUploadTests(TestCase):
     fixtures = ["devel"]
 

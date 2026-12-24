@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 
@@ -28,11 +28,20 @@ class ProfileAdminForm(forms.ModelForm):
 
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
     form = ProfileAdminForm
+    actions = ("reset_theme",)
     list_display = ("user", "gender", "country", "birthdate", "last_visit", "theme")
     search_fields = ("user__username", "country")
     date_hierarchy = "last_visit"
     list_editable = ("theme",)
     list_filter = ("theme",)
+
+    @admin.action(description="Réinitialiser le thème", permissions=["change"])
+    def reset_theme(self, request, queryset):
+        """
+        Unset the theme of the selected profiles, which then use the default one.
+        """
+        count = queryset.update(theme=None)
+        self.message_user(request, f"Thème réinitialisé pour {count} profil(s).", messages.SUCCESS)
 
 
 class InlineProfileAdmin(admin.StackedInline):  # pragma: no cover
@@ -43,10 +52,24 @@ class InlineProfileAdmin(admin.StackedInline):  # pragma: no cover
 
 class UserAdmin(BaseUserAdmin):  # pragma: no cover
     inlines = (InlineProfileAdmin,)
-    list_display = ("username", "email", "date_joined", "last_login", "is_active")
-    list_filter = ("is_active", "is_staff")
+    actions = ("reset_theme",)
+    list_display = ("username", "email", "date_joined", "last_login", "is_active", "theme")
+    list_filter = ("is_active", "is_staff", "profile__theme")
+    list_select_related = ("profile",)
     search_fields = ["username", "email"]
     date_hierarchy = "date_joined"
+
+    @admin.display(description="Thème", ordering="profile__theme")
+    def theme(self, user):
+        return user.profile.get_theme_display()
+
+    @admin.action(description="Réinitialiser le thème", permissions=["change"])
+    def reset_theme(self, request, queryset):
+        """
+        Unset the theme of the selected users, who then use the default one.
+        """
+        count = Profile.objects.filter(user__in=queryset).update(theme=None)
+        self.message_user(request, f"Thème réinitialisé pour {count} utilisateur(s).", messages.SUCCESS)
 
 
 class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
