@@ -124,9 +124,14 @@ $(document).ready(function() {
     });
 
     var confirmActionForm = null;
+    var confirmActionUrl = null;
     $('#confirm-action #confirm-action-yes').on('click', function (e) {
         if (confirmActionForm) {
             e.preventDefault();
+            // submit() ignores the "formaction" attribute of the button
+            if (confirmActionUrl) {
+                confirmActionForm.attr('action', confirmActionUrl);
+            }
             confirmActionForm[0].submit();
             confirmActionForm = null;
         }
@@ -136,6 +141,7 @@ $(document).ready(function() {
         e.preventDefault();
         var actionForm = $(this).closest('form');
         confirmActionForm = actionForm.length ? actionForm : null;
+        confirmActionUrl = $(this).attr('formaction');
         var confirmButton = $('#confirm-action #confirm-action-yes');
         if (confirmActionForm) {
             confirmButton.attr('href', '#');

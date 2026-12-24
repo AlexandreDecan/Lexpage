@@ -1,7 +1,7 @@
 from profile.models import ActiveUser
 
 from django.contrib.messages import get_messages
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from messaging.models import Message, MessageBox, Thread
 
@@ -65,11 +65,42 @@ class PostsTests(TestCase):
         self.assertEqual(Message.objects.filter(thread=self.thread).count(), 1)
 
     def test_mark(self):
-        marks = ["read", "unread", "starred", "unstarred", "archived", "unarchived"]
-        for mark in marks:
-            url = reverse("messaging_mark_" + mark, kwargs={"thread": self.thread.pk})
-            response = self.client.get(url, follow=True)
-            self.assertEqual(response.status_code, 200)
+        box = MessageBox.objects.get(user=self.user, thread=self.thread)
+        marks = [
+            ("unread", "is_read", False),
+            ("read", "is_read", True),
+            ("starred", "is_starred", True),
+            ("unstarred", "is_starred", False),
+            ("archived", "is_archived", True),
+            ("unarchived", "is_archived", False),
+            ("deleted", "status", MessageBox.STATUS_DELETED),
+        ]
+        for mark, attribute, expected in marks:
+            with self.subTest(mark=mark):
+                url = reverse("messaging_mark_" + mark, kwargs={"thread": self.thread.pk})
+                response = self.client.post(url, follow=True)
+                self.assertEqual(response.status_code, 200)
+                box.refresh_from_db()
+                self.assertEqual(getattr(box, attribute), expected)
+
+    def test_mark_redirects_to_next(self):
+        url = reverse("messaging_mark_starred", kwargs={"thread": self.thread.pk})
+        self.assertRedirects(self.client.post(url), reverse("messaging_inbox"))
+        self.assertRedirects(self.client.post(url + "?next=archived"), reverse("messaging_archived"))
+        self.assertRedirects(
+            self.client.post(url + "?next=thread"), reverse("messaging_show", kwargs={"thread": self.thread.pk})
+        )
+
+    def test_mark_requires_post_and_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.login(username="user1", password="user1")
+        for mark in ("read", "unread", "starred", "unstarred", "archived", "unarchived", "deleted"):
+            with self.subTest(mark=mark):
+                url = reverse("messaging_mark_" + mark, kwargs={"thread": self.thread.pk})
+                self.assertEqual(client.get(url).status_code, 405)
+                self.assertEqual(client.post(url).status_code, 403)
+        box = MessageBox.objects.get(user=self.user, thread=self.thread)
+        self.assertEqual((box.status, box.is_starred, box.is_read), (MessageBox.STATUS_NORMAL, False, True))
 
 
 class ManagersTests(TestCase):

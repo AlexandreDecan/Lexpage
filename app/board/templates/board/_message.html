@@ -67,17 +67,18 @@
         <div class="message-flag">
             <span>
             {% if user.is_authenticated %}
+                <form class="d-inline" method="post" action="{% url 'board_message_mark_unread' message.pk %}">
+                {% csrf_token %}
                 {% if thread.flag.message.date >= message.date %}
-                    <a data-bs-toggle="tooltip" class="btn btn-info btn-xs btn-circle"
-                    title="Marquer ce message comme non-lu"
-                    href="{% url 'board_message_mark_unread' message.pk %}">
-                    <span class="fa-regular fa-eye-slash"></span></a>
+                    <button type="submit" data-bs-toggle="tooltip" class="btn btn-info btn-xs btn-circle"
+                        title="Marquer ce message comme non-lu">
+                        <span class="fa-regular fa-eye-slash"></span></button>
                 {% else %}
-                    <a data-bs-toggle="tooltip" class="btn btn-danger btn-xs btn-circle"
-                        href="{% url 'board_message_mark_unread' message.pk %}"
+                    <button type="submit" data-bs-toggle="tooltip" class="btn btn-danger btn-xs btn-circle"
                         title="Marquer à nouveau ce message comme non-lu">
-                         <span class="fa-regular fa-eye-slash"></span></a>
+                        <span class="fa-regular fa-eye-slash"></span></button>
                 {% endif %}
+                </form>
             {% endif %}
             </span>
         </div>

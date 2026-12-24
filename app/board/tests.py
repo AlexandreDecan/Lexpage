@@ -92,7 +92,7 @@ class ThreadViewsTests(TestCase):
 
     def test_threadmarkunread(self):
         url = reverse("board_thread_mark_unread", kwargs={"thread": self.threads[0].pk})
-        response = self.client.get(url, follow=True)
+        response = self.client.post(url, follow=True)
         self.assertEqual(response.status_code, 200)
 
     def test_deletemessage(self):
@@ -188,7 +188,7 @@ class MessageViewsTests(TestCase):
 
     def test_markunread(self):
         url = reverse("board_message_mark_unread", kwargs={"message": self.messages[0].pk})
-        response = self.client.get(url, follow=True)
+        response = self.client.post(url, follow=True)
         self.assertEqual(response.status_code, 200)
 
 
@@ -427,17 +427,21 @@ class BoardViewsBehaviourTests(TestCase):
         self.assertRedirects(self.client.post(url), reverse("board_latests"), fetch_redirect_response=False)
         self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
 
-    def test_delete_requires_post_and_csrf_token(self):
+    def test_actions_require_post_and_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         client.login(username="admin", password="admin")
+        Flag.objects.read(self.admin, self.messages[-1])
         for url in (
             reverse("board_thread_delete", kwargs={"thread": self.thread.pk}),
+            reverse("board_thread_mark_unread", kwargs={"thread": self.thread.pk}),
             reverse("board_message_delete", kwargs={"message": self.messages[0].pk}),
+            reverse("board_message_mark_unread", kwargs={"message": self.messages[0].pk}),
         ):
             with self.subTest(url=url):
                 self.assertEqual(client.get(url).status_code, 405)
                 self.assertEqual(client.post(url).status_code, 403)
         self.assertEqual(Message.objects.filter(thread=self.thread).count(), len(self.messages))
+        self.assertEqual(Flag.objects.get(user=self.admin, thread=self.thread).message, self.messages[-1])
 
     def test_create_thread(self):
         self.client.login(username="user1", password="user1")
