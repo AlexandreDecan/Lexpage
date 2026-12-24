@@ -139,10 +139,12 @@
                         title="Modérer le message"><span class="fa-regular fa-pen-to-square"></span></a>
                 {% endif %}
                 {% if perms.board.can_destroy or message.author == user and message.is_time_to_delete %}
-                    <a class="confirm-action btn btn-xs btn-danger btn-circle"
-                        href="{% url 'board_message_delete' message.pk %}"
-                        data-bs-toggle="tooltip"
-                        title="Supprimer le message"><span class="fa-regular fa-trash-can"></span></a>
+                    <form class="d-inline" method="post" action="{% url 'board_message_delete' message.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="confirm-action btn btn-xs btn-danger btn-circle"
+                            data-bs-toggle="tooltip"
+                            title="Supprimer le message"><span class="fa-regular fa-trash-can"></span></button>
+                    </form>
                 {% endif %}
             </div>
         {% endif %}

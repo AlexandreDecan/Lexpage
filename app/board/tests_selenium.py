@@ -1,5 +1,6 @@
 from board.models import Message, Thread
 from django.contrib.auth.models import User
+from django.urls import reverse
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 
 SELECT_SCRIPT = """
@@ -51,3 +52,32 @@ class SelectionQuoteTests(LexpageSeleniumTestCase):
         self.select(title, "Hello")
         self.sleep(0.5)
         self.assertFalse(self.button().is_displayed())
+
+
+class DeletionTests(LexpageSeleniumTestCase):
+    def setUp(self):
+        super().setUp()
+        admin = User.objects.create_superuser(username="admin", email="admin@example.com", password="admin")
+        self.thread = Thread.objects.create(title="Hello World!")
+        self.messages = [Message.objects.create(author=admin, thread=self.thread, text=text) for text in ("a", "b")]
+        self.login("admin", "admin")
+
+    def confirm_deletion(self, selector):
+        button = self.selenium.find_element(By.CSS_SELECTOR, selector)
+        self.scroll_to(button)
+        button.click()
+        confirm_button = WebDriverWait(self.selenium, self.timeout).until(
+            EC.element_to_be_clickable((By.ID, "confirm-action-yes"))
+        )
+        with self.wait_for_page_load():
+            confirm_button.click()
+
+    def test_delete_message(self):
+        self.go(self.thread.get_absolute_url())
+        self.confirm_deletion(f"#msg-{self.messages[1].pk} .message-actions .confirm-action")
+        self.assertEqual(list(Message.objects.filter(thread=self.thread)), self.messages[:1])
+
+    def test_delete_thread(self):
+        self.go(reverse("board_archives"))
+        self.confirm_deletion(".board-threadlist-actions form .confirm-action")
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())

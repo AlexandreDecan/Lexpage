@@ -10,9 +10,12 @@
                 title="Marquer la discussion comme non-lue" href="{% url 'board_thread_mark_unread' thread.pk thread.slug %}">
                 <span class="fa-regular fa-eye-slash"></span></a>
             {% if perms.board.can_destroy %}
-                <a class="btn btn-danger btn-sm confirm-action btn-circle" data-bs-toggle="tooltip"
-                    title="Supprimer la conversation" href="{% url 'board_thread_delete' thread.pk thread.slug %}">
-                    <span class="fa-regular fa-trash-can"></span></a>
+                <form class="d-inline" method="post" action="{% url 'board_thread_delete' thread.pk thread.slug %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm confirm-action btn-circle"
+                        data-bs-toggle="tooltip" title="Supprimer la conversation">
+                        <span class="fa-regular fa-trash-can"></span></button>
+                </form>
             {% endif %}
         </div>
     {% endif %}

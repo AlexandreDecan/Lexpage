@@ -152,3 +152,29 @@ class NotificationsDismissTests(NotificationsSeleniumTests):
         WebDriverWait(self.selenium, self.timeout).until_not(
             EC.presence_of_element_located((By.CSS_SELECTOR, ".notification_list .notification"))
         )
+
+
+class NotificationsErrorTests(NotificationsSeleniumTests):
+    def test_recover_after_an_error(self):
+        """
+        The list should be refreshed again, without any action, once the server is back.
+        """
+        user = User.objects.create_user(username="user1", email="user1@example.com", password="user1")
+        Notification.objects.get_or_create(recipient=user, app="test", key="1", title="salut", description="coucou")
+        self.login()
+
+        wait = WebDriverWait(self.selenium, self.timeout)
+        notification = (By.CSS_SELECTOR, ".notification_list .notification")
+        wait.until(EC.presence_of_element_located(notification))
+
+        self.selenium.execute_script(
+            "window.valid_url = app_notifications.content_url;"
+            "app_notifications.timer_delay = 0.2;"
+            "app_notifications.content_url = '/missing/';"
+            "app_notifications.refresh();"
+        )
+        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "#notifications_container .fa-bell-slash")))
+
+        # Nothing changed on the server in the meantime
+        self.selenium.execute_script("app_notifications.content_url = window.valid_url;")
+        wait.until(EC.presence_of_element_located(notification))

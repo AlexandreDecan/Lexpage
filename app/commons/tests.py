@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+from board.models import Message, Thread
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
@@ -15,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers import dates
 from helpers.themes import default_theme
+from slogan.models import Slogan
 
 from . import forms_search
 from .forms_search import SearchForm
@@ -251,6 +253,28 @@ class SearchViewsTests(TestCase):
             }
             response = self.client.post(reverse("search"), fields)
             self.assertEqual(response.status_code, 200)
+
+    def test_search_includes_the_last_day(self):
+        author = User.objects.get(username="user1")
+        thread = Thread.objects.create(title="Recherche")
+        message = Message.objects.create(author=author, thread=thread, text="aiguille")
+        slogan = Slogan.objects.create(author="user1", slogan="aiguille", is_visible=True)
+        day = datetime.date(2024, 3, 5)
+        Slogan.objects.filter(pk=slogan.pk).update(date=day)
+
+        def count(title, date_start, date_end):
+            target = next(i for i, config in enumerate(SEARCH) if config["title"] == title)
+            fields = {"query_text": "aiguille", "target": target, "date_start": date_start, "date_end": date_end}
+            return len(self.client.post(reverse("search"), fields).context["result_list"])
+
+        for time in (datetime.time.min, datetime.time(15, 30), datetime.time.max):
+            Message.objects.filter(pk=message.pk).update(date=datetime.datetime.combine(day, time))
+            for title in ("Discussions - Messages", "Slogans"):
+                with self.subTest(title=title, time=time):
+                    self.assertEqual(count(title, "2024-03-05", "2024-03-05"), 1)
+                    self.assertEqual(count(title, "2024-03-01", "2024-03-04"), 0)
+                    self.assertEqual(count(title, "2024-03-06", "2024-03-07"), 0)
+                    self.assertEqual(count(title, "2024-03-05", "9999-12-31"), 1)
 
 
 class MinifyStaticTests(TestCase):

@@ -147,6 +147,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
             // contrib_message('danger', 'Une erreur est survenue pendant le chargement du minichat. Veuillez rafraichir la page.');
             console.log(data);
             console.log(textStatus);
+            _this.start_timer();
         });
     };
 

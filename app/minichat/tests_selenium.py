@@ -565,3 +565,31 @@ class ReadingStatusTests(MinichatSeleniumTests):
         Message.objects.create(user=self.users[2], text="m4")
 
         self.check_read_and_unread_messages(["m1", "m2"], ["m3", "m4"])
+
+
+class RefreshErrorTests(MinichatSeleniumTests):
+    def test_recover_after_an_error(self):
+        """
+        The minichat should be refreshed again, without any action, once the server is back.
+        """
+        user = User.objects.create_user(username="user1", email="user1@example.com", password="user1")
+        Message.objects.create(user=user, text="Premier")
+        self.login()
+        self.wait_for_minichat()
+
+        wait = WebDriverWait(self.selenium, self.timeout)
+        self.selenium.execute_script(
+            "window.valid_url = app_minichat.content_url;"
+            "window.errors = 0;"
+            "$(document).on('ajaxError', function (e, xhr, settings) {"
+            "    if (settings.url.startsWith('/missing/')) window.errors++;"
+            "});"
+            "app_minichat.timer_delay = 0.2;"
+            "app_minichat.content_url = '/missing/';"
+            "app_minichat.refresh();"
+        )
+        wait.until(lambda driver: driver.execute_script("return window.errors >= 2;"))
+
+        Message.objects.create(user=user, text="Second")
+        self.selenium.execute_script("app_minichat.content_url = window.valid_url;")
+        wait.until(EC.text_to_be_present_in_element((By.ID, "minichat_content"), "Second"))

@@ -205,6 +205,8 @@ class ThreadDeleteView(LoginRequiredMixin, RedirectView):
     """
 
     permanent = False
+    # Deleting changes data: POST only, protected by the CSRF token
+    http_method_names = ("post", "options")
 
     def get_redirect_url(self, **kwargs):
         thread = get_object_or_404(Thread, pk=kwargs["thread"])
@@ -372,6 +374,8 @@ class MessageDeleteView(LoginRequiredMixin, RedirectView):
     """
 
     permanent = False
+    # Deleting changes data: POST only, protected by the CSRF token
+    http_method_names = ("post", "options")
 
     def get_redirect_url(self, **kwargs):
         message = get_object_or_404(Message, pk=kwargs["message"])
