@@ -92,10 +92,13 @@ function Notifications(container, button_container, url) {
             _this.start_timer();
         }).fail(function (data, textStatus) {
             document.title = _this.vanilla_title;
+            // Forget the hash: the list must be sent again (no 304) to replace the error
+            _this.last_hash = null;
             _this.refresh_content_with({data: null, error: true});
             // contrib_message('danger', 'Une erreur est survenue pendant le chargement des notifications. Veuillez rafraichir la page.');
             console.log(data);
             console.log(textStatus);
+            _this.start_timer();
         });
     };
 

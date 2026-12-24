@@ -6,7 +6,7 @@ from board.forms import MessageModerateForm
 from board.models import BlogBoardLink, Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils.timezone import now
 from helpers.mentions import strip_bbcode_quotes
@@ -120,7 +120,7 @@ class ThreadViewsTests(TestCase):
         self.assertEqual(Flag.objects.get(user=user2, thread=thread).message, msg2)
 
         # Remove second message
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": msg2.pk}), follow=True)
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": msg2.pk}), follow=True)
         self.assertEqual(response.status_code, 200)
 
         self.assertEqual(Flag.objects.get(user=user1, thread=thread).message, msg1)
@@ -134,7 +134,7 @@ class ThreadViewsTests(TestCase):
             Message.objects.get(pk=msg2.pk)
 
         # Remove first (and last) message
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": msg1.pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": msg1.pk}))
         self.assertRedirects(response, reverse("board_latests"))
 
         with self.assertRaises(Flag.DoesNotExist):
@@ -381,20 +381,20 @@ class BoardViewsBehaviourTests(TestCase):
 
     def test_delete_redirects_to_previous_message(self):
         self.client.login(username="admin", password="admin")
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": self.messages[5].pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": self.messages[5].pk}))
         self.assertRedirects(response, self.message_url(self.messages[4]), fetch_redirect_response=False)
         self.assertFalse(Message.objects.filter(pk=self.messages[5].pk).exists())
 
     def test_delete_redirects_to_next_message(self):
         self.client.login(username="admin", password="admin")
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": self.messages[0].pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": self.messages[0].pk}))
         self.assertRedirects(response, self.message_url(self.messages[1]), fetch_redirect_response=False)
         self.assertFalse(Message.objects.filter(pk=self.messages[0].pk).exists())
 
     def test_delete_own_recent_message(self):
         message = Message.objects.create(author=self.user1, thread=self.thread, text="Récent")
         self.client.login(username="user1", password="user1")
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": message.pk}))
         self.assertRedirects(response, self.message_url(self.messages[-1]), fetch_redirect_response=False)
         self.assertFalse(Message.objects.filter(pk=message.pk).exists())
 
@@ -402,7 +402,7 @@ class BoardViewsBehaviourTests(TestCase):
         message = self.messages[-1]
         Message.objects.filter(pk=message.pk).update(author=self.user1)
         self.client.login(username="user1", password="user1")
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": message.pk}))
         self.assertRedirects(response, self.message_url(message), fetch_redirect_response=False)
         self.assertTrue(Message.objects.filter(pk=message.pk).exists())
         self.assertEqual(
@@ -413,9 +413,31 @@ class BoardViewsBehaviourTests(TestCase):
     def test_delete_message_of_someone_else(self):
         message = self.messages[-1]
         self.client.login(username="user1", password="user1")
-        response = self.client.get(reverse("board_message_delete", kwargs={"message": message.pk}))
+        response = self.client.post(reverse("board_message_delete", kwargs={"message": message.pk}))
         self.assertRedirects(response, self.message_url(message), fetch_redirect_response=False)
         self.assertTrue(Message.objects.filter(pk=message.pk).exists())
+
+    def test_delete_thread(self):
+        url = reverse("board_thread_delete", kwargs={"thread": self.thread.pk})
+        self.client.login(username="user1", password="user1")
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertTrue(Thread.objects.filter(pk=self.thread.pk).exists())
+
+        self.client.login(username="admin", password="admin")
+        self.assertRedirects(self.client.post(url), reverse("board_latests"), fetch_redirect_response=False)
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+
+    def test_delete_requires_post_and_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.login(username="admin", password="admin")
+        for url in (
+            reverse("board_thread_delete", kwargs={"thread": self.thread.pk}),
+            reverse("board_message_delete", kwargs={"message": self.messages[0].pk}),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(client.get(url).status_code, 405)
+                self.assertEqual(client.post(url).status_code, 403)
+        self.assertEqual(Message.objects.filter(thread=self.thread).count(), len(self.messages))
 
     def test_create_thread(self):
         self.client.login(username="user1", password="user1")

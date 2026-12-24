@@ -1,3 +1,4 @@
+import datetime
 import profile.models
 import re
 
@@ -135,4 +136,6 @@ def get_query_for_author(search_cfg, query_text):
 
 def get_query_for_date(search_cfg, date_start, date_end):
     field = search_cfg["date_field"]
+    # Include the whole last day: compared to a DateTimeField, a date means midnight
+    date_end = datetime.datetime.combine(date_end, datetime.time.max)
     return Q(**{f"{field}__gte": date_start, f"{field}__lte": date_end})
