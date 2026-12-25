@@ -231,7 +231,7 @@ class SubstituteTests(TestCase):
     fixtures = ["devel"]
 
     def setUp(self):
-        self.users = User.objects.all()
+        self.users = User.objects.order_by("pk")
         self.author = self.users[0]
         Message(user=self.author, text="Older message").save()
         Message(user=self.author, text="Hello World!").save()

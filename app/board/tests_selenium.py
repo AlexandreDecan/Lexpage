@@ -25,6 +25,10 @@ class SelectionQuoteTests(LexpageSeleniumTestCase):
 
         self.login()
         self.go(self.thread.get_absolute_url())
+        # The script adds the button when it starts to listen to the selection: a text selected before that is ignored
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".board-selection-quote"))
+        )
 
     def select(self, element, text):
         self.selenium.execute_script(SELECT_SCRIPT, element, text)

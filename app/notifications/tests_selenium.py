@@ -8,8 +8,18 @@ class NotificationsSeleniumTests(LexpageSeleniumTestCase):
     def force_notifications_refresh(self):
         self.selenium.execute_script("app_notifications.reset();")
         self.selenium.execute_script("app_notifications.refresh();")
+        self.wait_for_notifications()
 
         self.open_notifications_dropdown()
+
+    def wait_for_notifications(self):
+        """
+        Wait for the end of the pending requests: each of them (dismiss, refresh) draws the list again when it is done,
+        which would replace the elements the test is about to use.
+        """
+        WebDriverWait(self.selenium, self.timeout).until(
+            lambda driver: driver.execute_script("return jQuery.active === 0;")
+        )
 
     def open_notifications_dropdown(self):
         WebDriverWait(self.selenium, self.timeout).until(
