@@ -10,6 +10,7 @@ const copies = [
   ['devbridge-autocomplete/dist/jquery.autocomplete.min.js', 'autocomplete.js'],
   ['tributejs/dist/tribute.min.js', 'tribute.js'],
   ['@fortawesome/fontawesome-free/css/all.min.css', 'fontawesome/css/all.css'],
+  ['emoji-picker-element-data/fr/cldr-native/data.json', 'emoji-picker/data.json'],
 ];
 
 await rm(libraryDirectory, { recursive: true, force: true });
@@ -48,6 +49,33 @@ for (const [destination, sources] of bundles) {
     parts.map((part) => part.trim()).join(';\n') + '\n',
   );
 }
+
+// emoji-picker-element and its French translation, in a single module: the URL of an imported file would not have
+// the hash that the static files storage adds, and browsers would keep its old version after an update.
+const emojiPicker = {};
+for (const file of ['database.js', 'picker.js', 'i18n/fr.js']) {
+  emojiPicker[file] = await readFile(path.join(packageDirectory, 'emoji-picker-element', file), 'utf8');
+}
+
+function replaceOnce(file, search, replacement) {
+  const parts = emojiPicker[file].split(search);
+  if (parts.length !== 2) {
+    throw new Error(`emoji-picker-element/${file}: "${search}" expected once, found ${parts.length - 1} times`);
+  }
+  emojiPicker[file] = parts.join(replacement);
+}
+
+replaceOnce('database.js', 'export { Database as default };', 'return Database;');
+replaceOnce('picker.js', "import Database from './database.js';", '');
+replaceOnce('i18n/fr.js', 'export default', 'export const i18n =');
+await writeFile(
+  path.join(libraryDirectory, 'emoji-picker/emoji-picker.js'),
+  [
+    `const Database = (() => {\n${emojiPicker['database.js']}\n})();`,
+    emojiPicker['picker.js'],
+    emojiPicker['i18n/fr.js'],
+  ].join('\n').replace(/\/\/# sourceMappingURL=.*/g, ''),
+);
 
 await cp(
   path.join(packageDirectory, '@fortawesome/fontawesome-free/webfonts'),
