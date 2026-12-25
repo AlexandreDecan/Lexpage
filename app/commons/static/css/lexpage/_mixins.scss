@@ -6,3 +6,15 @@
   box-shadow: 0 0px (2 + 3*$depthpx) $depthpx rgba(0, 0, 0, 0.3);
 }
 
+// Icon-only button: no border, and a background when hovered
+@mixin icon-button($color: $icon-color, $hover-bg: $tint-strong) {
+  color: $color;
+  background-color: $icon-button-bg;
+  border-color: transparent;
+
+  &:hover, &:focus-visible {
+    color: $color;
+    background-color: $hover-bg;
+    border-color: transparent;
+  }
+}

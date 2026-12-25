@@ -5,4 +5,4 @@
 $brand-primary:         color.adjust(#056d05, $lightness: 10%);
 $brand-primary-alt:     color.adjust(#15c015, $lightness: -10%);
 $brand-info:            color.adjust($brand-primary, $lightness: 5%);
-
+$h2-font-scale:         1.2;

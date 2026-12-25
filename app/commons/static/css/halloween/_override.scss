@@ -4,7 +4,6 @@
 h2 {
   font-family: "Frijole", Helvetica, sans-serif;
   border: 0;
-  font-size: $h2-font-size * 0.9;
   text-shadow: 0 4px 5px color.adjust(color.adjust($brand-primary, $lightness: 30%), $alpha: 0.6);
   .btn {
     text-shadow: none;
@@ -54,4 +53,21 @@ h2 {
   background-repeat: no-repeat;
   background-position-x: 50%;
   background-position-y: 4px;
+}
+
+// Smaller pumpkins next to the titles and the sharing form
+h2 .btn, .quickshare-form-button .btn-default {
+  padding: .5em .4em;
+  background-size: 1.9em;
+  background-position: center;
+}
+
+// The other actions of a message have no pumpkin
+.board-message .btn-default {
+  background-image: none;
+}
+
+// Tombstones as tall as the line of the author
+.quickshare-list .quickshare-content .post-avatar .avatar {
+  height: 32px;
 }

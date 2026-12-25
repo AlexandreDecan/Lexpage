@@ -6,11 +6,8 @@
 .avatar {
   width:80px;
   height:80px;
-  padding: 1px;
   border: none;
-  background-color: #444;
-
-  @include z-depth(1);
+  background-color: $tint-strong;
   transition: border-radius 0.4s ease-out;
 
   &:hover {

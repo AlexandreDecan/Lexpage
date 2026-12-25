@@ -2,6 +2,104 @@
 // Overrides of the Lexpage theme only (style.scss)
 // --------------------------------------------------
 
+$navbar-offset: 12px;  // space above the floating navbar
+$logo-size:     60px;
+$logo-overflow: 5px;   // on each side of the navbar (50px)
+
+/*********** Floating navbar, aligned with the content */
+.navbar {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .25);
+
+  @include media-breakpoint-up(md) {
+    top: $navbar-offset;
+    margin: 0 auto;
+    border-radius: $border-radius-block;
+
+    > .container {
+      max-width: none;
+      padding: 0 16px 0 22px;
+    }
+  }
+
+  @each $breakpoint, $width in $container-max-widths {
+    @if $breakpoint != sm {
+      @include media-breakpoint-up($breakpoint) {
+        width: $width - $grid-gutter-width;
+      }
+    }
+  }
+
+  // The logo takes the place of the first letter, which stays in the text. It overflows from the navbar.
+  .navbar-brand {
+    padding-left: $logo-size + 4px;
+
+    &::first-letter {
+      font-size: 0;
+      line-height: 0;
+      letter-spacing: 0;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: calc(50% - #{$logo-size * .5});  // whatever the height of the navbar
+      left: 22px;
+      width: $logo-size;
+      height: $logo-size;
+      background: url('/static/images/lexpage/logo.svg') no-repeat bottom / 100% auto;
+      border-radius: 14px;
+      box-shadow: 0 0 5px rgba(0, 0, 0, .4);  // the same on each side, otherwise the logo looks lower than it is
+      transition: opacity .2s ease-in-out;
+    }
+
+    // The navbar is at the top of the screen on small screens, and so is the logo
+    @include media-breakpoint-down(md) {
+      padding: 14px 0 16px ($logo-size + 10px);
+
+      &::before {
+        top: 0;
+        left: 16px;
+        height: $navbar-height + $logo-overflow;
+        background-position: bottom -2px left 0;  // the top of the image is cut
+        border-radius: 0 0 14px 14px;
+      }
+    }
+  }
+
+  // On small screens, the menu and the notifications open below the logo
+  @include media-breakpoint-down(md) {
+    .navbar-collapse {
+      padding-top: 10px;
+    }
+
+    #notifications_container.open > .dropdown-menu {
+      top: $navbar-height + 12px;
+    }
+  }
+
+  // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
+  &.navbar-hidden .navbar-brand::before {
+    opacity: 0;
+  }
+}
+
+.subheader {
+  @include media-breakpoint-up(md) {
+    margin-top: $navbar-offset + $navbar-height + 18px;
+  }
+}
+
+/*********** Colors of the slogan and of the footer, on the dark background */
 #slogan {
   color: color.adjust($brand-info, $lightness: 25%);
+}
+
+.footer {
+  padding-top: 14px;
+  font-size: $font-size-sm;
+  background-color: rgba(0, 0, 0, .28);
+
+  &, a {
+    color: color.adjust($brand-info, $lightness: 28%);
+  }
 }

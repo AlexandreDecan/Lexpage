@@ -5,4 +5,8 @@
 $brand-primary:         #88450E;
 $brand-primary-alt:     color.adjust(#FE9600, $lightness: -20%);
 $brand-info:            color.adjust(#88450E, $alpha: -0.6);
-
+// Readable variants of $brand-info, which is translucent (see lexpage/_variables.scss)
+$info-text:             $brand-primary;
+$icon-color:            color.adjust($brand-primary, $lightness: 8%);
+$navbar-counter-ring:   #6b360b;
+$h2-font-scale:         .95;

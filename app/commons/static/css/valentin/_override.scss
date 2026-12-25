@@ -36,7 +36,6 @@ h2 {
   padding-bottom: 16px;
   font-family: "Dancing Script", cursive;
   font-weight: 700;
-  font-size: $h2-font-size * 1.1;
   text-shadow: 0 2px 3px rgba($brand-primary, .15);
   background:
     url('/static/images/valentin/arrow-tail.svg') no-repeat left bottom 1px / 22px 12px,
@@ -201,4 +200,10 @@ h2 {
   .navbar .navbar-brand::before, .avatar:hover {
     animation: none;
   }
+}
+
+// Above the arrow
+h2 .btn {
+  padding-top: 2px;
+  padding-bottom: 2px;
 }

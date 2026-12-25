@@ -1,4 +1,4 @@
-function Notifications(container, button_container, url) {
+function Notifications(container, url) {
     "use strict";
 
     this.timer_delay = 10;
@@ -7,29 +7,44 @@ function Notifications(container, button_container, url) {
 
     this.content_url = url;
     this.template = "notifications/notifications.html";
-    this.template_button = "notifications/button.html";
 
     this.container_selector = container;
-    this.button_container_selector = button_container;
     this.vanilla_title = document.title.replace(/\((\d+)\)/g,'⟨$1⟩'); // Mind "⟨" != "(";
 
     this.init = function() {
         var _this = this;
 
+        var container = $(_this.container_selector);
+        var touched = false;
+
         // Disable click event to prevent dropdown closing
-        $(_this.container_selector).on('click', function (e) {
+        container.on('click', function (e) {
             e.stopPropagation();
         });
 
         // Allow to show notifications on mouse over
-        $(_this.container_selector).on('mouseenter', function () {
-            // Only if navbar is not collapsed
-            //if (!$(this).closest('.navbar-collapse').hasClass('in'))
-                $(this).addClass('open');
+        container.on('mouseenter', function () {
+            // A tap also triggers this event, before the click
+            if (!touched) {
+                container.addClass('open');
+            }
         }).on('mouseleave', function () {
-            //if (!$(this).closest('.navbar-collapse').hasClass('in'))
-                $(this).removeClass('open');
+            container.removeClass('open');
         });
+
+        // On touch screens, the bell opens and closes the notifications, and so does a tap elsewhere
+        container.on('click', '.dropdown-toggle', function (e) {
+            e.preventDefault();
+            if (touched) {
+                container.toggleClass('open');
+            }
+        });
+        document.addEventListener('touchstart', function (e) {
+            touched = true;
+            if (!container[0].contains(e.target)) {
+                container.removeClass('open');
+            }
+        }, {passive: true});
 
         _this.refresh();
     };
@@ -64,9 +79,6 @@ function Notifications(container, button_container, url) {
         // Update content
         var template_html = nunjucks.render(_this.template, content);
         $(_this.container_selector).html(template_html);
-
-        var template_button_html = nunjucks.render(_this.template_button, content);
-        $(_this.button_container_selector).html(template_button_html);
 
         if (content && content.data && content.data.length > 0) {
             // Update title

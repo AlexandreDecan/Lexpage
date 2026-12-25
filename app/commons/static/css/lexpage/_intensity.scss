@@ -4,6 +4,11 @@
   @for $i from 0 through $n {
       .intensity-#{$s + $i}-bg {
         background-color: color.mix($info, $info-bg-subtle, math.div(100% * $i, $n));
+
+        // White is not readable on the lightest shades
+        @if $i <= 55 {
+          color: $brand-primary-alt;
+        }
       }
   }
 

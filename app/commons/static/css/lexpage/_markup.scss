@@ -7,9 +7,10 @@ form textarea.markup-input {
 }
 
 .markup-preview {
-  border: 1px solid $mutedColor;
+  border: 1px solid $line;
+  border-radius: 10px;
   padding: $padding-base-vertical $padding-base-horizontal;
-  background-color: #ecf0f1;
+  background-color: $tint;
 }
 
 
@@ -28,14 +29,13 @@ form .markup-toolbar {
   gap: 5px;
 
   .btn {
-    background-color: #ffffff;
-    color: gray;
-    border:1px solid $mutedColor;
-
+    color: $icon-color;
+    background-color: $tint-strong;
+    border: none;
 
     &:hover {
-      color: $brand-primary;
-      background-color: $mutedColor;
+      color: $brand-primary-alt;
+      background-color: color.mix($brand-primary-alt, white, 16%);
     }
   }
 }
@@ -70,11 +70,21 @@ form .markup-toolbar {
 
 .markdown, .bbcode {
   blockquote {
-    padding: $padding-base-vertical $padding-base-horizontal;
-    margin: 10px 10px 10px 10px;
-    line-height: 12pt;
-    font-size: 11pt;
-    border-color: $brand-info;
+    margin: 12px 0;
+    padding: 10px 16px;
+    font-size: inherit;
+    background-color: $tint;
+    border-left: 3px solid $icon-color;
+    border-radius: 0 10px 10px 0;
+
+    cite {
+      display: block;
+      margin-bottom: 2px;
+      font-size: $font-size-sm;
+      font-style: normal;
+      font-weight: bold;
+      color: $info-text;
+    }
   }
 
   img, iframe {
@@ -103,24 +113,6 @@ form .markup-toolbar {
 }
 
 .bbcode {
-  blockquote {
-    border-top: 1px solid $mutedColor;
-    border-right: 1px solid $mutedColor;
-    border-bottom: 1px solid $mutedColor;
-    box-shadow: rgba(0, 0, 0, 0.1) 2px 2px 3px;
-
-    margin-top: 25px;
-    margin-bottom: 10px;
-    background-color: rgba(94, 132, 171, 0.1);
-
-    cite {
-      margin-left: 15px;
-      margin-bottom: 5px;
-      display: block;
-      font-weight: bold;
-    }
-  }
-
   .spoiler {
     cursor: pointer;
 
