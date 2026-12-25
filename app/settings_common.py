@@ -164,6 +164,10 @@ ABSOLUTE_URL_OVERRIDES = {
 RECAPTCHA_PUBLIC_KEY = "6LdAH_ASAAAAACAHEysPBjLekWJX94nYM0hI3hHy"
 
 
+# Smileys
+EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, instead of the smileys of the site
+
+
 # Themes
 THEMES = {
     "ALL": (

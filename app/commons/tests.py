@@ -29,7 +29,7 @@ from .templatetags import misc
 from .templatetags.markup_bbcode import bbcode
 from .templatetags.markup_markdown import blogpost_markdown
 from .templatetags.sliced_pagination import _SlicedPaginator
-from .templatetags.smiley import smiley
+from .templatetags.smiley import emoticon_list, smiley
 from .widgets import DateInput
 
 
@@ -533,6 +533,22 @@ class SmileyTests(TestCase):
     def test_missing_directory(self):
         with override_settings(STATIC_ROOT="/nonexistent", STATIC_URL="/static/"):
             self.assertEqual(smiley(":lol: ;-)"), ':lol: <img alt=";-)" src="/static/images/smiley/wink.gif"/>')
+
+    def test_emoticons_as_smileys(self):
+        with override_settings(STATIC_ROOT="/nonexistent", STATIC_URL="/static/"):
+            for code, name, _ in emoticon_list:
+                with self.subTest(code=code):
+                    self.assertEqual(
+                        smiley(f"a {code} b"), f'a <img alt="{code}" src="/static/images/smiley/{name}.gif"/> b'
+                    )
+
+    @override_settings(EMOTICONS_AS_EMOJIS=True)
+    def test_emoticons_as_emojis(self):
+        with override_settings(STATIC_ROOT="/nonexistent"):
+            # The longer emoticons are not mistaken for those they contain
+            self.assertEqual(smiley(":-( :-(( :'( :'(("), "🙁 😡 😥 😭")
+            for code, _, emoji in emoticon_list:
+                self.assertEqual(smiley(f"a {code} b"), f"a {emoji} b")
 
 
 class SearchFormTests(TestCase):
