@@ -40,6 +40,32 @@
   }
 }
 
+/*********** List of the profiles */
+.profile-list {
+  display: grid;
+  // As many columns as the screen can hold: 3 on most phones
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 20px 8px;
+  margin: 10px 0 20px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+
+  @include media-breakpoint-up(md) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  a {
+    display: block;
+    overflow-wrap: anywhere;  // long usernames
+  }
+
+  .avatar {
+    display: block;
+    margin: 0 auto 6px;
+  }
+}
+
 /*********** Autocomplete */
 .autocomplete-suggestions {
   border: 1px solid #999;
