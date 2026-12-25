@@ -159,7 +159,7 @@ class DraftPostListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["pending_list"] = BlogPost.objects.filter(
             author=self.request.user, status__in=(BlogPost.STATUS_SUBMITTED, BlogPost.STATUS_APPROVED)
-        ).order_by("priority", "date_created")
+        ).by_priority()
         return context
 
 
@@ -216,18 +216,19 @@ class QuickShareCreateView(LoginRequiredMixin, FormView):
 
     def form_valid(self, form):
         data = form.cleaned_data
+        queued = "queue" in self.request.POST
 
         post = BlogPost(
             title=data["title"],
             author=self.request.user,
             tags=" ".join(data["tags"]),
             abstract=data["content"],
-            priority=BlogPost.PRIORITY_HIGH,
+            priority=BlogPost.PRIORITY_HIGH if queued else BlogPost.PRIORITY_VERY_HIGH,
             date_published=now(),
         )
         post.save()
 
-        if "queue" in self.request.POST:
+        if queued:
             post.change_status(self.request.user, BlogPost.STATUS_APPROVED)
             messages.success(self.request, "Le lien que vous avez partagé a été mis en attente pour publication.")
         else:

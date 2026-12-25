@@ -1,6 +1,7 @@
 import math
 import re
 from collections import Counter
+from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.db import models
@@ -80,13 +81,23 @@ class BlogPostQuerySet(models.QuerySet):
         return self.filter(status=BlogPost.STATUS_DRAFT).order_by("-date_created")
 
     def submitted(self):
-        return self.filter(status=BlogPost.STATUS_SUBMITTED).order_by("priority", "date_created")
+        return self.filter(status=BlogPost.STATUS_SUBMITTED).by_priority()
 
     def approved(self):
-        return self.filter(status=BlogPost.STATUS_APPROVED).order_by("priority", "date_created")
+        return self.filter(status=BlogPost.STATUS_APPROVED).by_priority()
 
     def published(self):
         return self.filter(status=BlogPost.STATUS_PUBLISHED).order_by("date_published")
+
+    def by_priority(self):
+        """
+        Order posts by creation date, each one being delayed by as many days as its priority value.
+        Low priority posts are thus overtaken by more urgent ones, but not indefinitely.
+        """
+        delay = models.ExpressionWrapper(
+            models.F("priority") * models.Value(timedelta(days=1)), output_field=models.DurationField()
+        )
+        return self.order_by(models.ExpressionWrapper(models.F("date_created") + delay, models.DateTimeField()))
 
     def get_tags_list(self, by_number=False, relative=True):
         """
@@ -125,6 +136,7 @@ class BlogPost(models.Model):
         (STATUS_HIDDEN, "Masqué"),
     )
 
+    # Values are numbers of days, see BlogPostQuerySet.by_priority()
     PRIORITY_VERY_HIGH = 1
     PRIORITY_HIGH = 2
     PRIORITY_NORMAL = 5
