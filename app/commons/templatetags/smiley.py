@@ -29,8 +29,18 @@ emoticon_list = [
 
 _emoticon = re.compile("|".join(re.escape(code) for code, _, _ in emoticon_list))
 
+# Rendered blocks of code, in which nothing is converted
+_code_block = re.compile(r"(<code\b.*?</code>)", flags=re.DOTALL)
+
 
 def replace_smiley(value):
+    """
+    Convert the smileys of given HTML content, except in blocks of code.
+    """
+    # Django escapes apostrophes, unlike our markups, which hides the smileys that use them. This is only needed in
+    # single-quoted attributes, and there are none in the contents that are given to this filter.
+    value = value.replace("&#x27;", "'")
+
     # List of available smileys in smileys directory
     local_smiley_dir = Path(settings.STATIC_ROOT, "images", "smiley")
     online_smiley_dir = f"{settings.STATIC_URL}images/smiley"
@@ -49,13 +59,16 @@ def replace_smiley(value):
         replacements = {
             code: f'<img alt="{code}" src="{online_smiley_dir}/{name}.gif"/>' for code, name, _ in emoticon_list
         }
-    value = _emoticon.sub(lambda match: replacements[match.group()], value)
 
-    # Convert :name: smileys
-    for name in smiley_other:
-        value = value.replace(f":{name}:", f'<img alt=":{name}:" src="{online_smiley_dir}/{name}.gif"/>')
+    def convert(text):
+        text = _emoticon.sub(lambda match: replacements[match.group()], text)
+        # Convert :name: smileys
+        for name in smiley_other:
+            text = text.replace(f":{name}:", f'<img alt=":{name}:" src="{online_smiley_dir}/{name}.gif"/>')
+        return text
 
-    return value
+    # Blocks of code are the odd parts
+    return "".join(part if i % 2 else convert(part) for i, part in enumerate(_code_block.split(value)))
 
 
 @register.filter
