@@ -156,6 +156,7 @@
     grid-template-columns: 1fr auto;
     margin-bottom: 18px;
     padding: 12px 18px 6px;
+    background-color: $tint;
     border: 1px solid $line;
     border-radius: 14px;
 
@@ -206,13 +207,35 @@
     border-color: $brand-primary;
   }
 
+  // The corner of the bubble next to its author, on the right for the current user
+  &.self-author .message-content {
+    border-top-right-radius: 4px;
+  }
+
+  &.other-author .message-content {
+    border-top-left-radius: 4px;
+  }
+
+  @include media-breakpoint-down(md) {
+    &.self-author .message-side {
+      display: flex;
+      justify-content: flex-end;
+
+      a {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 5px;
+      }
+    }
+  }
+
   // On large screens, bubble effect
   @include media-breakpoint-up(md) {
     &.self-author {
       .message-content {
         margin-left: 60px;
         margin-right: 100px;
-        border-top-right-radius: 4px;
       }
 
       .message-side {
@@ -223,7 +246,6 @@
     &.other-author .message-content {
       margin-left: 100px;
       margin-right: 60px;
-      border-top-left-radius: 4px;
     }
   } // end of large screens
 }
