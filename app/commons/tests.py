@@ -550,6 +550,34 @@ class SmileyTests(TestCase):
             for code, _, emoji in emoticon_list:
                 self.assertEqual(smiley(f"a {code} b"), f"a {emoji} b")
 
+    @override_settings(EMOTICONS_AS_EMOJIS=True)
+    def test_code_is_not_converted(self):
+        for template, text, expected in (
+            (
+                "{% load markup_bbcode smiley %}{{ text|bbcode|smiley }}",
+                ":-) [code]:-)[/code] :-D [code]\n:-)\n8-)\n[/code] ;-)",
+                "🙂 <code>:-)</code> 😁 <pre><code>:-)<br/>8-)</code></pre> 😉",
+            ),
+            (
+                "{% load markup_markdown smiley %}{{ text|markdown|smiley }}",
+                ":-) `:-)` ;-)",
+                "<p>🙂 <code>:-)</code> 😉</p>",
+            ),
+        ):
+            with self.subTest(template=template):
+                self.assertEqual(Template(template).render(Context({"text": text})), expected)
+
+    @override_settings(EMOTICONS_AS_EMOJIS=True)
+    def test_apostrophes(self):
+        # As in the private messages and in the minichat
+        for urlize in (
+            "{% load smiley %}{{ text|urlize|smiley }}",
+            "{% load minichat smiley %}{{ text|urlize3|smiley }}",
+        ):
+            with self.subTest(template=urlize):
+                rendered = Template(urlize).render(Context({"text": "l'eau :'( :'(( <b>\"&#x27;"}))
+                self.assertEqual(rendered, "l'eau 😥 😭 &lt;b&gt;&quot;&amp;#x27;")
+
 
 class SearchFormTests(TestCase):
     def test_target_is_an_integer(self):
