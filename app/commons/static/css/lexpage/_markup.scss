@@ -29,13 +29,83 @@ form .markup-toolbar {
   gap: 5px;
 
   .btn {
+    // The icons and the labels have the same vertical center
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
     color: $icon-color;
     background-color: $tint-strong;
     border: none;
 
+    // The browsers draw the icons on a whole pixel, the one above: half a pixel makes it the nearest one
+    > [class*="fa-"] {
+      position: relative;
+      top: .5px;
+    }
+
+    // Labels (H1, H2...): only the height of the capitals is centered, whatever the font
+    > :not([class*="fa-"]) {
+      text-box: trim-both cap alphabetic;
+    }
+
     &:hover {
       color: $brand-primary-alt;
       background-color: color.mix($brand-primary-alt, white, 16%);
+    }
+  }
+
+  .markup-toolbar-toggle {
+    display: none;
+  }
+
+  // On small screens, only the main buttons are displayed until the toolbar is expanded (see markup.js).
+  // The last button expands it: it stays visible on the right when the expanded toolbar scrolls.
+  @include media-breakpoint-down(md) {
+    .btn-group {
+      flex: none;
+    }
+
+    &:not(.markup-toolbar-expanded) {
+      .markup-toolbar-extra, .btn-group:not(:has(> .btn:not(.markup-toolbar-extra))) {
+        display: none;
+      }
+
+      // The first or the last button of a group may be hidden
+      .btn-group {
+        overflow: hidden;
+        border-radius: $markup-toolbar-radius;
+      }
+    }
+
+    .markup-toolbar-toggle {
+      display: inline-flex;
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      margin-left: auto;
+
+      // A touch screen keeps the hover after a tap
+      .btn:hover {
+        color: $icon-color;
+        background-color: $tint-strong;
+      }
+    }
+
+    // Smallest phones
+    @media (max-width: 340px) {
+      &:not(.markup-toolbar-expanded) .btn {
+        padding-inline: 5px;
+      }
+    }
+
+    // The buttons fade out before the last one
+    &.markup-toolbar-expanded .markup-toolbar-toggle::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -4px -4px -4px -20px;
+      background: linear-gradient(to right, transparent, white 16px);
     }
   }
 }

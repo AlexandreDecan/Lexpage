@@ -105,6 +105,7 @@ $border-radius-sm:          4px !default;
 $border-radius:             8px !default;
 $border-radius-lg:          12px !default;
 $border-radius-control:     9px !default;   // buttons, links of the navbar
+$markup-toolbar-radius:     $border-radius-control !default;  // groups of buttons of the markup toolbar
 $border-radius-block:       16px !default;  // content blocks
 
 // Soft shadows of the navbar, the content blocks and the buttons

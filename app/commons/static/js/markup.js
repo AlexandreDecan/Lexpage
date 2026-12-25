@@ -311,6 +311,13 @@ function get_markup_toolbar(markup, target) {
         return false;
     }
 
+    function hide_if_compact(link, action) {
+        // On small screens, only some buttons are displayed until the toolbar is expanded (see _markup.scss)
+        if (!COMPACT_TOOLBAR[markup].includes(action)) {
+            link.addClass("markup-toolbar-extra");
+        }
+    }
+
     function add_tooltip(link, text) {
         link.attr("data-bs-toggle", "tooltip");
         link.attr("data-bs-placement", "top");
@@ -323,6 +330,7 @@ function get_markup_toolbar(markup, target) {
         link.on('click', {markup:markup, action:action, target:target}, function(e) {
             markup_proceed(MARKUP[e.data.markup][e.data.action], e.data.target);
         });
+        hide_if_compact(link, action);
         add_tooltip(link, MARKUP[markup][action].desc+"\n"+MARKUP[markup][action].syntaxe);
 
         var span;
@@ -356,42 +364,43 @@ function get_markup_toolbar(markup, target) {
     }
 
 
-    // If BBCode, add smileys
-    if (markup == BBCODE_name) {
-        function get_smiley_html(target) {
-            var html = $("<div>", {"class": "smiley-popup"});
-            for (var i=0; i<SMILEY_LIST.length; i++) {
-                var elem = $("<a>", {"class":"btn btn-xs"});
-                elem.on('click', {smiley:SMILEY_LIST[i], target:target}, function(e){
-                    markup_proceed(get_smiley_tag(e.data.smiley), e.data.target);
-                });
-                elem.append($("<img>", {src:SMILEY_URL+SMILEY_LIST[i]+".gif", title:":"+SMILEY_LIST[i]+":"}));
-                html.append(elem);
-            }
-            return html;
+    // Add smileys
+    function get_smiley_html(target) {
+        var html = $("<div>", {"class": "smiley-popup"});
+        for (var i=0; i<SMILEY_LIST.length; i++) {
+            var elem = $("<a>", {"class":"btn btn-xs"});
+            elem.on('click', {smiley:SMILEY_LIST[i], target:target}, function(e){
+                markup_proceed(get_smiley_tag(e.data.smiley), e.data.target);
+            });
+            elem.append($("<img>", {src:SMILEY_URL+SMILEY_LIST[i]+".gif", title:":"+SMILEY_LIST[i]+":"}));
+            html.append(elem);
         }
-
-        var div = $("<div>", {"class": "btn-group btn-group-sm"});
-        var link = $("<a>", {"class": "btn btn-default"});
-        add_tooltip(link, "Liste des smileys");
-
-        link.on('click', {target:target}, function(e) {
-            var smiley = e.data.target.prev(".smiley-popup").get(0);
-            if (! smiley) {
-                html = get_smiley_html(e.data.target);
-                html.css("position", "absolute");
-                e.data.target.before(html);
-            } else {
-                $(smiley).remove();
-            }
-        });
-
-        link.append($("<span>", {"class": "fa-regular fa-face-smile"}));
-
-        div.append(link);
-        div.append(get_button(target, markup, 'sign'));
-        html.append(div);
+        return html;
     }
+
+    var div = $("<div>", {"class": "btn-group btn-group-sm"});
+    var link = $("<a>", {"class": "btn btn-default"});
+    hide_if_compact(link, 'smileys');
+    add_tooltip(link, "Liste des smileys");
+
+    link.on('click', {target:target}, function(e) {
+        var smiley = e.data.target.prev(".smiley-popup").get(0);
+        if (! smiley) {
+            html = get_smiley_html(e.data.target);
+            html.css("position", "absolute");
+            e.data.target.before(html);
+        } else {
+            $(smiley).remove();
+        }
+    });
+
+    link.append($("<span>", {"class": "fa-regular fa-face-smile"}));
+
+    div.append(link);
+    if (markup == BBCODE_name) {
+        div.append(get_button(target, markup, 'sign'));
+    }
+    html.append(div);
 
     // Add preview
     var div = $("<div>", {"class": "btn-group btn-group-sm"});
@@ -415,6 +424,7 @@ function get_markup_toolbar(markup, target) {
         }
     });
     link.append($("<span>", {"class": "fa-regular fa-eye"}));
+    hide_if_compact(link, 'preview');
     add_tooltip(link, "Prévisualisation");
     div.append(link);
 
@@ -425,10 +435,25 @@ function get_markup_toolbar(markup, target) {
     var div = $("<div>", {"class":"btn-group btn-group-sm"});
     var link = $("<a>", {"class": "btn btn-default"});
     link.attr("href", MARKUP_URL.help[markup])
+    hide_if_compact(link, 'help');
     add_tooltip(link, "Aide sur "+markup)
     link.attr("target", "new");
     link.append($("<span>", {"class": "fa-solid fa-question"}));
     div.append(link);
+    html.append(div);
+
+    // Add the button that expands the toolbar, displayed on small screens only
+    var div = $("<div>", {"class":"btn-group btn-group-sm markup-toolbar-toggle"});
+    var toggle = $("<button>", {"type": "button", "class": "btn btn-default", "aria-expanded": "false",
+        "aria-label": "Afficher tous les boutons"});
+    toggle.append($("<span>", {"class": "fa-solid fa-chevron-right"}));
+    toggle.on('click', function() {
+        var toolbar = toggle.closest(".markup-toolbar").toggleClass("markup-toolbar-expanded").scrollLeft(0);
+        var expanded = toolbar.hasClass("markup-toolbar-expanded");
+        toggle.attr("aria-expanded", expanded);
+        toggle.find("span").toggleClass("fa-chevron-right", !expanded).toggleClass("fa-chevron-left", expanded);
+    });
+    div.append(toggle);
     html.append(div);
 
     return html;
@@ -471,6 +496,12 @@ SMILEY_URL = "/static/images/smiley/";
 
 BBCODE_name = "bbcode";
 MARKDOWN_name = 'markdown';
+
+// Buttons that are always displayed on small screens
+COMPACT_TOOLBAR = {
+    'bbcode': ['bold', 'italic', 'quote', 'spoiler', 'smileys', 'preview'],
+    'markdown': ['bold', 'italic', 'url', 'smileys', 'preview']
+};
 
 MARKUP_URL = {
     'preview': {

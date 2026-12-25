@@ -43,6 +43,15 @@ class PostsTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
+    def test_show_smileys(self):
+        post = self.posts[0]
+        post.abstract = "Abstract :-)"
+        post.text = "Text ;-)"
+        post.save()
+        response = self.client.get(reverse("blog_post_show", kwargs={"pk": post.pk}))
+        self.assertContains(response, "images/smiley/smile.gif")
+        self.assertContains(response, "images/smiley/wink.gif")
+
 
 class LoginPostsTests(TestCase):
     fixtures = ["devel"]
