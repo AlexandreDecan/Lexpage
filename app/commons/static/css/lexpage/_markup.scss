@@ -138,12 +138,42 @@ form .markup-toolbar {
 }
 
 
+// Background of the nested quotes: the deeper, the darker. $levels are the percentages of the brand color, and the
+// names are darker from the level $dark-names.
+@mixin quote-backgrounds($levels, $dark-names) {
+  $selector: "blockquote";
+  $depth: 1;
+
+  @each $level in $levels {
+    #{$selector} {
+      background-color: color.mix($brand-primary-alt, white, $level);
+    }
+
+    @if $depth == $dark-names {
+      #{$selector} cite {
+        color: color.adjust($info-text, $lightness: -8%);
+      }
+    }
+
+    $selector: "#{$selector} blockquote";
+    $depth: $depth + 1;
+  }
+}
+
+.markdown, .bbcode {
+  @include quote-backgrounds(4% 11% 18% 25%, 3);
+}
+
+// One level darker, over the background of the messages and of the preview
+.board-message .bbcode, .markup-preview {
+  @include quote-backgrounds(11% 18% 25% 32%, 2);
+}
+
 .markdown, .bbcode {
   blockquote {
     margin: 12px 0;
     padding: 10px 16px;
     font-size: inherit;
-    background-color: $tint;
     border-left: 3px solid $icon-color;
     border-radius: 0 10px 10px 0;
 
