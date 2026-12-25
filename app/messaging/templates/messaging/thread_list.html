@@ -15,14 +15,6 @@
     {% block content %}
     {% if not archived %}
         <h3>Boîte de réception <small>({{ box_list|length }})</small></h3>
-
-        <p class="well">Votre boîte de réception contient toutes les conversations dans lesquelles
-        vous intervenez. Vous pouvez marquer ces conversations d'une
-        étoile (<span class="fa-solid fa-star"></span>) afin de les repérer plus facilement,
-        changer l'état de lecture (<span class="fa-regular fa-eye"></span>),
-        les déplacer dans les archives (<span class="fa-solid fa-folder-open"></span>), ou
-        encore les supprimer (<span class="text-danger fa-regular fa-trash-can"></span>).</p>
-
     {% else %}
         <h3>Messages archivés <small>({{ box_list|length }})</small></h3>
     {% endif %}
@@ -31,94 +23,54 @@
 
     <form method="post">
     {% csrf_token %}
-    <table class="table table-middle msg-msglist">
-    <thead>
-    <tr>
-    <th></th>
-    <th>Conversation</th>
-    <th>Participants</th>
-    <th>Actions</th>
-    </tr>
-    </thead>
-    <tbody>
-
     {% for box in box_list %}
-        <tr>
-        <td>
-        <div class="msg-msglist-flag">
-            {% if not box.is_read %}
-                <a data-bs-toggle="tooltip" title="Aller au premier message non-lu"
-                    class="btn btn-sm btn-danger btn-circle"
-                    href="{% url 'messaging_show' box.thread.pk %}#unread"><span class="fa-regular fa-eye-slash"></span></span></a>
-            {% else %}
-                <a data-bs-toggle="tooltip" title="Aller au dernier message"
-                    class="btn btn-sm btn-info btn-circle"
-                    href="{% url 'messaging_show' box.thread.pk %}#last"><span class="fa-regular fa-eye"></span></span></a>
-            {% endif %}
+    {% with message=box.thread.last_message number=box.thread.number %}
+    <div class="messaging-conversation{% if not box.is_read %} messaging-conversation-unread{% endif %}">
+        <a class="messaging-conversation-avatars" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}" data-bs-toggle="tooltip" title="{{ box.correspondents|join:', ' }}">
+        {% if box.correspondents|length == 1 %}
+            <img src="{{ box.correspondents.0.profile.avatar }}" alt="" class="avatar smallavatar"/>
+        {% elif box.correspondents|length <= 3 %}
+            {% for correspondent in box.correspondents %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar verysmallavatar"/>{% endfor %}
+        {% else %}
+            {% for correspondent in box.correspondents|slice:":2" %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar verysmallavatar"/>{% endfor %}<span class="messaging-conversation-others">+{{ box.correspondents|length|add:-2 }}</span>
+        {% endif %}
+        </a>
 
+        <div class="messaging-conversation-main">
+            <a class="messaging-conversation-title stretched-link" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}">{{ box.thread.title }}</a>
+            <div class="messaging-conversation-text">{% if message.author == request.user %}Vous{% else %}{{ message.author.username }}{% endif %} : {{ message.text|truncatechars:150 }}</div>
+        </div>
+
+        <div class="messaging-conversation-metadata">
+            {{ message.date|naturalday:"j M Y" }}
+            <span class="messaging-conversation-number" title="{{ number }} message{{ number|pluralize }}"><span class="fa-regular fa-comments"></span> {{ number }}</span>
+        </div>
+
+        <div class="messaging-conversation-actions dropdown">
             {% if box.is_starred %}
-                <button type="submit" data-bs-toggle="tooltip" title="Retirer l'étoile"
-                    class="btn btn-sm btn-warning btn-circle"
-                    formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}"><span class="fa-solid fa-star"></span></button>
-            {% endif %}
-        </div>
-        </td>
-
-        <td>
-        <div class="msg-msglist-title">
-        <a href="{% url 'messaging_show' box.thread.pk %}">{{ box.thread.title }}</a>
-        </div>
-
-        <div class="msg-msglist-last-message text-muted small">
-            <span class="badge" data-bs-toggle="tooltip" title="Nombre de messages">{{ box.thread.number }}</span>
-            Dernier :
-            {{ box.thread.last_message.date|naturalday }}
-            à {{ box.thread.last_message.date|time:'H:i' }} par
-            <a href="{% url 'profile_show' box.thread.last_message.author %}">
-                {{ box.thread.last_message.author.username }}</a>.
-        </div>
-        </td>
-
-
-        <td>
-        <div class="msg-msglist-authors">
-        {% for user in box.thread.recipients %}
-            <a href="{% url 'profile_show' user %}">
-                <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/>
-            </a>
-        {% endfor %}
-        </div>
-        </td>
-
-
-        <td>
-        <div class="msg-msglist-actions">
-            <div class="button-group">
-            {% if box.is_starred %}
-                <button type="submit" class="btn btn-sm btn-warning btn-circle" data-bs-toggle="tooltip" title="Retirer l'étoile" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}{{ next }}"><span class="fa-regular fa-star"></span></button>
+                <button type="submit" class="btn btn-sm btn-circle messaging-starred" data-bs-toggle="tooltip" title="Retirer l'étoile" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}{{ next }}"><span class="fa-solid fa-star"></span></button>
             {% else %}
-                <button type="submit" class="btn btn-sm btn-warning btn-circle" data-bs-toggle="tooltip" title="Ajouter l'étoile" formaction="{% url 'messaging_mark_starred' box.thread.pk %}{{ next }}"><span class="fa-solid fa-star"></span></button>
+                <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Ajouter une étoile" formaction="{% url 'messaging_mark_starred' box.thread.pk %}{{ next }}"><span class="fa-regular fa-star"></span></button>
             {% endif %}
-            {% if box.is_read %}
-                <button type="submit" class="btn btn-sm btn-info btn-circle" data-bs-toggle="tooltip" title="Marquer non-lue" formaction="{% url 'messaging_mark_unread' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye-slash"></span></button>
-            {% else %}
-                <button type="submit" class="btn btn-sm btn-info btn-circle" data-bs-toggle="tooltip" title="Marquer lue" formaction="{% url 'messaging_mark_read' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye"></span></button>
-            {% endif %}
-            {% if box.is_archived %}
-                <button type="submit" class="btn btn-sm btn-info btn-circle" data-bs-toggle="tooltip" title="Déplacer vers la boîte de réception" formaction="{% url 'messaging_mark_unarchived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-inbox"></span></button>
-            {% else %}
-                <button type="submit" class="btn btn-sm btn-info btn-circle" data-bs-toggle="tooltip" title="Déplacer vers les archives" formaction="{% url 'messaging_mark_archived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-folder-open"></span></button>
-            {% endif %}
-            <button type="submit" class="confirm-action btn btn-sm btn-danger btn-circle" data-bs-toggle="tooltip" title="Supprimer" formaction="{% url 'messaging_mark_deleted' box.thread.pk %}{{ next }}"><span class="fa-regular fa-trash-can"></span></button>
-            </div>
+            <button type="button" class="btn btn-sm btn-circle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions"><span class="fa-solid fa-ellipsis-vertical"></span></button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                {% if box.is_read %}
+                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_unread' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye-slash fa-fw"></span> Marquer comme non lue</button></li>
+                {% else %}
+                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_read' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye fa-fw"></span> Marquer comme lue</button></li>
+                {% endif %}
+                {% if box.is_archived %}
+                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_unarchived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-inbox fa-fw"></span> Vers la boîte de réception</button></li>
+                {% else %}
+                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_archived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-folder-open fa-fw"></span> Archiver</button></li>
+                {% endif %}
+                <li><button type="submit" class="dropdown-item text-danger confirm-action" formaction="{% url 'messaging_mark_deleted' box.thread.pk %}{{ next }}"><span class="fa-regular fa-trash-can fa-fw"></span> Supprimer</button></li>
+            </ul>
         </div>
-        </td>
-        </tr>
+    </div>
+    {% endwith %}
     {% endfor %}
-    </tbody>
-    </table>
     </form>
-
 
     {% else %}
         <em>Vous n'avez aucune conversation ici.</em>

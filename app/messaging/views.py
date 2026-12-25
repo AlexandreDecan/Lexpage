@@ -194,6 +194,9 @@ class ThreadListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        for box in context["box_list"]:
+            box.correspondents = [user for user in box.thread.recipients if user != self.request.user]
+
         # Set '?next=' if needed
         if self.kwargs.get("filter") == "archived":
             context["archived"] = True
