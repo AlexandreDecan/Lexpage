@@ -85,7 +85,7 @@ class LoginPostsTests(TestCase):
             tags="hello world",
             abstract="Hello World!",
             text="Hello World!",
-            priority=BlogPost.STATUS_DRAFT,
+            priority=BlogPost.PRIORITY_NORMAL,
         )
         post.save()
 
@@ -196,7 +196,7 @@ class PendingTests(TestCase):
             tags="hello world",
             abstract="Hello World!",
             text="Hello World!",
-            priority=BlogPost.STATUS_SUBMITTED,
+            priority=BlogPost.PRIORITY_NORMAL,
         )
         self.post.save()
 
@@ -346,6 +346,26 @@ class ManagersTests(TestCase):
         self.assertEqual(BlogPost.objects.approved().first(), self.approved2)
         self.assertEqual(BlogPost.objects.count(), 9)
 
+    def test_priority_is_a_number_of_days(self):
+        now = timezone.now()
+
+        def set_age(post, **age):
+            BlogPost.objects.filter(pk=post.pk).update(date_created=now - timedelta(**age))
+
+        # Low is 8 days and high is 2 days: a low priority post is overtaken for 6 days, no more
+        set_age(self.submitted_high)
+        set_age(self.submitted_low, days=5, hours=23)
+        self.assertEqual(list(BlogPost.objects.submitted()), [self.submitted_high, self.submitted_low])
+        set_age(self.submitted_low, days=6, hours=1)
+        self.assertEqual(list(BlogPost.objects.submitted()), [self.submitted_low, self.submitted_high])
+
+        # Same for approved posts: normal is 5 days and very high is 1 day
+        set_age(self.approved2)
+        set_age(self.approved1, days=3, hours=23)
+        self.assertEqual(BlogPost.objects.approved().first(), self.approved2)
+        set_age(self.approved1, days=4, hours=1)
+        self.assertEqual(BlogPost.objects.approved().first(), self.approved1)
+
     def test_chaining(self):
         self.assertEqual(list(BlogPost.objects.published().filter(tags__contains="a")), [self.published_new])
 
@@ -452,6 +472,26 @@ class EditBehaviourTests(TestCase):
         self.client.login(username="user1", password="user1")
         response = self.client.get(reverse("blog_draft_list"))
         self.assertEqual(list(response.context["pending_list"]), [pending[2], pending[0], pending[1]])
+
+
+class QuickShareTests(TestCase):
+    fixtures = ["devel"]
+
+    def share(self, **kwargs):
+        self.client.login(username="user1", password="user1")
+        data = {"content": "Un lien https://example.com/partage", **kwargs}
+        self.assertRedirects(self.client.post(reverse("blog_quickshare_create"), data), reverse("homepage"))
+        return BlogPost.objects.get(abstract=data["content"])
+
+    def test_publish_now(self):
+        post = self.share()
+        self.assertEqual(post.status, BlogPost.STATUS_PUBLISHED)
+        self.assertEqual(post.priority, BlogPost.PRIORITY_VERY_HIGH)
+
+    def test_publish_later(self):
+        post = self.share(queue="")
+        self.assertEqual(post.status, BlogPost.STATUS_APPROVED)
+        self.assertEqual(post.priority, BlogPost.PRIORITY_HIGH)
 
 
 class NextPreviousTests(TestCase):
