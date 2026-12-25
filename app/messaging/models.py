@@ -42,7 +42,7 @@ class Thread(models.Model):
         related_name="+",
         db_constraint=False,
         default=-1,
-        on_delete=models.CASCADE,
+        on_delete=models.DO_NOTHING,
     )
 
     objects = ThreadManager()
@@ -65,23 +65,14 @@ class Thread(models.Model):
 
     def post_message(self, user, text):
         """
-        Post a message in the current thread and update the MessageBox instances of the participants.
+        Post a message in the current thread. The thread, the MessageBox instances of the participants and
+        their notifications are updated by the signals of Message.
         :param user: author of the new message
         :param text: text of the new message
         :return: user's MessageBox instance
         """
-        self.last_message = Message.objects.create(author=user, thread=self, text=text)
-        self.save()
-
-        # Deleted and archived conversations are moved back to the inbox of the participants
-        MessageBox.objects.filter(
-            thread=self, status__in=(MessageBox.STATUS_DELETED, MessageBox.STATUS_ARCHIVED)
-        ).update(status=MessageBox.STATUS_NORMAL)
-
-        # Update current user MessageBox's date_read
-        message_box = MessageBox.objects.get(user=user, thread=self)
-        message_box.mark_read()
-        return message_box
+        Message.objects.create(author=user, thread=self, text=text)
+        return MessageBox.objects.get(user=user, thread=self)
 
 
 class Message(models.Model):
