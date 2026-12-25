@@ -8,20 +8,15 @@
 
 
 
-    <table class="table table-unbordered">
-    <tbody>
+    <ul class="profile-list">
     {% for user in user_list %}
-        {% cycle '<tr><td>' '<td>' '<td>' '<td>' '<td>' %}
-        <div align="center">
+        <li>
             <a href="{% url 'profile_show' user.username %}">
             <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar"/>
-            <br/>
             {{ user.username }}</a>
-        </div>
-        {% cycle '</td>' '</td>' '</td>' '</td>' '</td></tr>' %}
+        </li>
     {% endfor %}
-    </tbody>
-    </table>
+    </ul>
 
 
     {% include "_pagination.html" with page_obj=page_obj page_url='profile_list' %}

@@ -71,14 +71,6 @@ a[name] {
   font-size: $font-size-sm;
 }
 
-.table.table-unbordered th, .table.table-unbordered td {
-  border-top: none !important;
-}
-
-.table.table-unbordered {
-  border: none;
-}
-
 .table.table-middle tr td {
   vertical-align:middle;
 }
