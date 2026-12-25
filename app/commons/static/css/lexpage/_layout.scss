@@ -102,9 +102,25 @@ h2 {
     font-size: 1.125rem * $h2-font-scale;
   }
 
-  // Contains the buttons when they do not fit on the line of a long title
-  @include media-breakpoint-down(md) {
-    display: flow-root;
+  // Title with buttons: centered on the same line, whatever the size of the title
+  &:has(> .float-end) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    > .float-end {
+      display: flex;
+      flex: none;
+      gap: 6px;
+      margin: -6px 0;  // the buttons do not make the title taller
+    }
+
+    // Centered in the button, instead of being on the baseline of its text
+    .btn > [class*="fa-"] {
+      display: block;
+      line-height: 1.5;
+    }
   }
 }
 
@@ -148,6 +164,14 @@ input[type="file"] {
   border-radius: $border-radius-control;
 }
 
+// The buttons of the forms, and the previous / next links, do not touch each other when they are on several lines.
+// The buttons of the titles and of the messaging toolbar have their own spacing.
+form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
+  > .btn:not(.btn-circle) {
+    margin-block: 3px;
+  }
+}
+
 .btn-primary {
   @include button-variant($brand-primary-alt, $brand-primary-alt);
 }
@@ -183,6 +207,87 @@ h2 .btn {
     &:last-child {
       margin-right: -6px;
     }
+  }
+}
+
+// On small screens, the buttons of a title are grouped in a menu, as soon as there are two of them.
+// The menu opens when it is tapped (which sets the hover) or when one of its links has the focus.
+@include media-breakpoint-down(md) {
+  h2:has(> .float-end > .btn + .btn) {
+    position: relative;
+    padding-right: 40px;
+
+    > .float-end {
+      position: absolute;
+      z-index: 5;
+      top: calc((1lh - 34px) / 2);  // centered on the first line of the title
+      right: -9px;
+      display: block;
+      width: 34px;
+      height: 34px;
+      margin: 0;
+      // Not "display: none" for the links, so that they can still have the focus
+      overflow: hidden;
+      border-radius: 14px;
+      cursor: pointer;
+
+      &::before {
+        content: "\f142";  // fa-ellipsis-vertical
+        display: block;
+        width: 34px;
+        margin-left: auto;
+        font: 900 16px/34px "Font Awesome 7 Free";
+        text-align: center;
+        text-shadow: none;
+        color: $icon-color;
+      }
+
+      &:hover, &:focus-within {
+        width: auto;
+        height: auto;
+        padding: 0 8px 8px;
+        background-color: white;
+        box-shadow: $menu-shadow;
+
+        &::before {
+          margin-right: -8px;
+        }
+      }
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      padding: 6px 12px;
+      font-family: $font-family-base;
+      letter-spacing: 0;
+      white-space: nowrap;
+      background: none;
+      border: none;
+      border-radius: 8px;
+
+      > [class*="fa-"] {
+        width: 1.25em;
+        text-align: center;
+      }
+
+      // The name of the button, that Bootstrap moves to another attribute when it creates the tooltip
+      &::after {
+        content: attr(title) attr(data-bs-original-title);
+        color: $body-color;
+      }
+
+      &:hover, &:focus-visible {
+        background-color: $tint-strong;
+      }
+    }
+  }
+
+  // The names are already in the menu
+  body:has(h2 > .float-end > .btn + .btn):has(h2 > .float-end:hover, h2 > .float-end:focus-within) > .tooltip {
+    display: none;
   }
 }
 
