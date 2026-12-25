@@ -1,11 +1,15 @@
+import csv
 import datetime
 from pathlib import Path
+from profile.models import Profile
 from tempfile import TemporaryDirectory
 from unittest import mock
 
 from board.models import Message, Thread
+from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from django.core.management import call_command
@@ -552,3 +556,69 @@ class SearchFormTests(TestCase):
 
     def test_author_widget(self):
         self.assertEqual(SearchForm().fields["author"].widget.attrs["class"], "author_complete")
+
+
+# Isolated from the Redis cache, shared with the other test processes and with the development site
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "world-days-tests"}}
+)
+class WorldDaysTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        cache.clear()
+
+    def days_at(self, month, day, year=2027):
+        with mock.patch("commons.templatetags.world_days.today", return_value=datetime.date(year, month, day)):
+            return world_days()
+
+    def sidebar_at(self, month, day):
+        with mock.patch("commons.templatetags.world_days.today", return_value=datetime.date(2027, month, day)):
+            return self.client.get(reverse("homepage"))
+
+    def test_data(self):
+        with WORLD_DAYS_PATH.open(encoding="utf-8", newline="") as csv_file:
+            for row in csv.DictReader(csv_file):
+                with self.subTest(row=row):
+                    datetime.date(2028, int(row["mois"]), int(row["jour"]))  # ValueError if the date does not exist
+                    self.assertTrue(row["titre"])
+                    self.assertRegex(row["lien"], r"^https://www\.journee-mondiale\.com/\d+/[a-z0-9-]+\.htm$")
+
+    def test_same_days_every_year(self):
+        self.assertEqual(self.days_at(5, 25)[0]["title"], "Journée mondiale de la serviette")
+        self.assertEqual(self.days_at(5, 25, 2027), self.days_at(5, 25, 2030))
+
+    def test_file_is_read_once_a_day(self):
+        with mock.patch("commons.templatetags.world_days.read_world_days", wraps=read_world_days) as read:
+            for _ in range(2):
+                self.days_at(5, 25)
+            self.assertEqual(read.call_count, 1)
+            # Including when there is no world day
+            for _ in range(2):
+                self.days_at(12, 25)
+            self.assertEqual(read.call_count, 2)
+
+    def test_day_without_world_day(self):
+        self.assertEqual(self.days_at(12, 25), [])
+
+    def test_sidebar_is_public(self):
+        response = self.sidebar_at(5, 25)
+        self.assertContains(response, "<h2>Événements</h2>", html=True)
+        self.assertContains(
+            response,
+            '<a href="https://www.journee-mondiale.com/323/journee-mondiale-de-la-serviette.htm">'
+            "Journée mondiale de la serviette</a>",
+            html=True,
+        )
+
+    def test_no_block_without_event(self):
+        self.assertNotContains(self.sidebar_at(12, 25), "Événements")
+
+    def test_birthdays_are_restricted_to_members(self):
+        with mock.patch("profile.templatetags.birthday.current_date", return_value=datetime.date(2027, 12, 25)):
+            Profile.objects.filter(user__username="user1").update(birthdate=datetime.date(1980, 12, 25))
+            self.assertNotContains(self.sidebar_at(12, 25), "birthday_date")
+            self.client.login(username="user1", password="user1")
+            response = self.sidebar_at(12, 25)
+        self.assertContains(response, "<h2>Événements</h2>", html=True)
+        self.assertContains(response, "birthday_date")

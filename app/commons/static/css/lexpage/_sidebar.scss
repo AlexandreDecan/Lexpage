@@ -180,6 +180,22 @@
 
 
 
+/*********** World days */
+.world-days {
+  margin-bottom: 0;
+
+  li + li {
+    margin-top: $padding-small-vertical;
+  }
+}
+
+.birthday + .world-days {
+  margin-top: $padding-large-vertical;
+  padding-top: $padding-large-vertical;
+  border-top: 1px dotted $mutedColor;
+}
+
+
 /*********** Birthday */
 .birthday .birthday_avatar {
   float: right;
