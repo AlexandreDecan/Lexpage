@@ -4,7 +4,7 @@
     </a>
 {% else %}
     <a href="#" class="nav-link dropdown-toggle{% if data|length == 0 %} d-none{% endif %}">
-        <span class="badge"><span class="fa-solid fa-bell"> {{ data|length }}</span></span>
+        <span class="badge"><span class="fa-solid fa-bell"></span> {{ data|length }}</span>
     </a>
     <div class="dropdown-menu dropdown-menu-end notification_list">
     {% for notification in data %}

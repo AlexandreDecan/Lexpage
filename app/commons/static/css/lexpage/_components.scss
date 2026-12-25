@@ -43,11 +43,14 @@ blockquote {
 // Wells
 .well {
   min-height: 20px;
-  padding: 19px;
+  padding: 16px 20px;
   margin-bottom: 20px;
-  background-color: $well-bg;
-  border: 1px solid $well-border;
-  border-radius: $border-radius;
+  background-color: $tint-strong;
+  border-radius: $border-radius-lg;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
 
   blockquote {
     border-color: rgba(0, 0, 0, .15);

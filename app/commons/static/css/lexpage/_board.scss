@@ -1,56 +1,63 @@
 /* ********** Board ***/
 
 .board-threadlist {
-  padding-top: $padding-base-vertical;
-  padding-bottom: $padding-base-vertical;
-
-  margin-left: math.div($padding-base-horizontal, 2);
-  border-left: 0.4em solid transparent;
-  margin-bottom: 1px;
-
-  border-top: none;
+  position: relative;
   clear: both;
+  margin: 0 (-12px);
+  padding: 11px 12px 11px 26px;
+  border-radius: 10px;
 
-  + .board-threadlist {
-    border-top: 1px dotted $mutedColor;
+  &:hover {
+    background-color: $tint;
   }
 
-  &.board-threadlist-read {
-    border-left-color: $brand-info;
-  }
-
-  &.board-threadlist-unread {
-    /* border-left-color: $danger-bg-subtle; */
+  // Status of the thread: nothing if it is not followed, a pale dot if it is, a red one if it has new messages
+  &.board-threadlist-read::before, &.board-threadlist-updated::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: color.mix($icon-color, white, 55%);
   }
 
   &.board-threadlist-updated {
-    border-left-color: $danger;
-  }
-
-  .board-threadlist-title {
-    margin-left: $padding-base-horizontal;
-
-    .badge {
-      margin-top: -3px;
+    &::before {
+      background-color: $danger;
     }
 
+    .board-threadlist-title a {
+      font-weight: 700;
+    }
+  }
+
+  .board-threadlist-title .badge {
+    min-width: 32px;
+    margin-top: -3px;
+    margin-right: 4px;
+    font-variant-numeric: tabular-nums;
   }
 
   .board-threadlist-metadata {
     color: $text-muted;
     font-size: $font-size-sm;
-    margin-left: $padding-base-horizontal;
   }
 
   .board-threadlist-avatar {
     float: right;
     max-width: 40%;
     margin-top: 6px;
-    margin-right: 5px;
     text-align: right;
 
+    // Stacked avatars
     .avatar {
+      box-shadow: 0 0 0 2px white;
+    }
 
+    a + a .avatar {
+      margin-left: -11px;
     }
 
     .board-threadlist-avatar-extra {
@@ -67,6 +74,14 @@
     margin-left: 10px;
     margin-right: 5px;
     max-width: 40%;
+
+    .btn {
+      @include icon-button;
+
+      &.btn-danger {
+        @include icon-button($danger, rgba($danger, .1));
+      }
+    }
   }
 }
 
@@ -75,23 +90,29 @@
 }
 
 .board-message {
-  clear:both;
-
-  &.message-quoted .message-content {
-    border-color: $brand-primary !important;
-    &:after {
-      background: none;
-    }
-  }
+  clear: both;
 
   .message-side {
-    text-align: center;
-    vertical-align: top;
     width: 90px;
     float: left;
+    text-align: center;
+    line-height: 1.35;
+
+    .message-author {
+      font-weight: 600;
+    }
 
     .message-number, .message-level {
       font-size: $font-size-sm;
+    }
+
+    .message-level {
+      color: $text-muted;
+    }
+
+    .badge {
+      color: $info-text;
+      background-color: $tint-strong;
     }
 
     @include media-breakpoint-down(md) {
@@ -102,92 +123,58 @@
       .avatar {
         width: 30px;
         height: 30px;
-        box-shadow: none;
       }
+
       .message-number, .message-level {
         display: none;
       }
     }
 
     @include media-breakpoint-up(md) {
+      .avatar {
+        display: block;
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 5px;
+      }
+
       .message-level {
         display: block;
       }
+
       .message-number {
         display: block;
-        margin-top: 8px;
+        margin-top: 4px;
       }
     }
   } // end of message-side
 
-
-  &.message-unread .message-content {
-    border-color: color.adjust($danger, $lightness: 5%);
-  }
-  &.message-read .message-content {
-    border-color: $brand-primary;
-  }
-
+  // The date and the flag on the first line, then the text, then the actions
   .message-content {
     position: relative;
-    margin-top: 15px;
-    margin-bottom: 25px;
-    padding: $padding-base-vertical $padding-base-horizontal;
-    border-style: solid;
-    border-width: 0px;
-
-    @include z-depth(1);
-
-    &:hover {
-      @include z-depth(0);
-    }
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin-bottom: 18px;
+    padding: 12px 18px 6px;
+    border: 1px solid $line;
+    border-radius: 14px;
 
     .message-text {
-      min-height: 90px;
+      grid-column: 1 / -1;
+      padding: 4px 0;
+    }
+
+    .message-actions {
+      grid-column: 1 / -1;
     }
 
     @include media-breakpoint-down(md) {
       clear: both;
-      border-left-width: 4px;
-
-      .message-text {
-        min-height: 30px;
-      }
     }
   }
 
-  // On large screen, bubble effect
-  @include media-breakpoint-up(md) {
-    &.self-author {
-      .message-content {
-        margin-left: 10px;
-        margin-right: 100px;
-        border-right-width: 4px;
-        border-radius: $border-radius 0 0 $border-radius;
-      }
-
-      .message-side {
-        float: right;
-      }
-    }
-
-    &.other-author {
-      .message-content {
-        margin-left: 100px;
-        margin-right: 10px;
-        border-left-width: 4px;
-        border-radius: 0 $border-radius-sm $border-radius-sm 0;
-      }
-    }
-
-  } // end of large screen
-
-  // Above the message, at its right: placed from its bottom, so that the gap does not depend on the font size
   .message-date {
-    position: absolute;
-    bottom: 100%;
-    right: $padding-base-horizontal;
-    margin-bottom: 5px;
+    align-self: center;
     font-size: $font-size-sm;
     line-height: 1.2;
 
@@ -196,13 +183,49 @@
     }
   }
 
-  .message-flag {
+  .message-flag, .message-actions {
+    margin-right: -8px;
     text-align: right;
+
+    .btn {
+      @include icon-button($hover-bg: rgba($icon-color, .15));
+      padding: 4px 8px;
+      font-size: $font-size-sm;
+    }
+
+    .btn-danger {
+      @include icon-button($danger, rgba($danger, .1));
+    }
   }
 
-  .message-actions {
-    text-align: right;
+  &.message-unread .message-content {
+    border-color: rgba($danger, .6);
   }
+
+  &.message-quoted .message-content {
+    border-color: $brand-primary;
+  }
+
+  // On large screens, bubble effect
+  @include media-breakpoint-up(md) {
+    &.self-author {
+      .message-content {
+        margin-left: 60px;
+        margin-right: 100px;
+        border-top-right-radius: 4px;
+      }
+
+      .message-side {
+        float: right;
+      }
+    }
+
+    &.other-author .message-content {
+      margin-left: 100px;
+      margin-right: 60px;
+      border-top-left-radius: 4px;
+    }
+  } // end of large screens
 }
 
 // Floating button displayed when some text of a message is selected

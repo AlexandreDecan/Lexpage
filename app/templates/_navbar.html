@@ -9,20 +9,23 @@
 <nav class="navbar navbar-expand-md fixed-top" id="navbar">
   <div class="container">
     <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
+
+    {% if user.is_authenticated %}
+      <div class="navbar-nav navbar-bell">
+        <div class="nav-item dropdown" id="notifications_container">
+          <!-- Content dynamically set -->
+        </div>
+      </div>
+    {% endif %}
+
     <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
             aria-controls="navbarA-collapse" aria-expanded="false">
       <span class="visually-hidden">Menu</span>
-
-      {% if user.is_authenticated %}
-          <span id="notifications_button"></span>
-      {% else %}
-          <span class="fa-solid fa-right-to-bracket"></span>
-      {% endif %}
-
+      <span class="fa-solid {% if user.is_authenticated %}fa-bars{% else %}fa-right-to-bracket{% endif %}"></span>
     </button>
 
     <div class="collapse navbar-collapse" id="navbarA-collapse">
-      <ul class="navbar-nav me-auto">
+      <ul class="navbar-nav navbar-menus">
 
         <li class="nav-item dropdown">
             <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -129,11 +132,7 @@
 
 
     {% if user.is_authenticated %}
-        <ul class="navbar-nav navbar-right ms-auto">
-            <li class="nav-item dropdown" id="notifications_container">
-                <!-- Content dynamically set -->
-            </li>
-
+        <ul class="navbar-nav navbar-right">
             <li class="nav-item dropdown" id="account_menu">
                 <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fa-solid fa-chevron-down"></span>
@@ -162,7 +161,7 @@
             </li>
         </ul>
     {% else %}
-        <ul class="navbar-nav navbar-right ms-auto">
+        <ul class="navbar-nav navbar-right">
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'auth_login' %}" title="S'identifier"><span class="fa-solid fa-right-to-bracket fa-lg"></span></a>
             </li>
@@ -171,7 +170,7 @@
     {% if user.is_authenticated %}
         <script>
             $(document).ready(function() {
-                app_notifications = new Notifications("#notifications_container", "#notifications_button", "{% url 'notifications_api_list' %}");
+                app_notifications = new Notifications("#notifications_container", "{% url 'notifications_api_list' %}");
                 app_notifications.init();
             });
         </script>

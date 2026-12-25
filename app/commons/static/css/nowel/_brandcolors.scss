@@ -11,3 +11,13 @@ $danger:                color.adjust($brand-primary, $lightness: -10%);
 $nowel-gold:            #f2c14e;
 $nowel-snow:            #fdfeff;
 $nowel-snow-shade:      #dbe7f1;
+
+// Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
+$info-text:             $brand-primary-alt;
+$icon-color:            $brand-primary;
+$h2-font-scale:         1.35;
+
+// The red of the other themes would not be visible on this navbar
+$navbar-counter-color:  #4a1018;
+$navbar-counter-bg:     $nowel-gold;
+$navbar-counter-ring:   $brand-primary;

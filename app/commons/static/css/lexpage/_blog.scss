@@ -2,13 +2,12 @@
 
 .post-show,
 .post-list {
-  margin-right: 5px;
   padding-top: $padding-base-vertical;
   padding-bottom: 6px;
   border-top: none;
 
   + .post-list {
-    border-top: 1px dotted $mutedColor;
+    border-top: 1px solid $line;
   }
 
   .post-title {
@@ -46,6 +45,8 @@
 }
 
 .post-list {
+  padding: 14px 0;
+
   .post-icon {
     float: left;
     margin-top: 5px;
@@ -73,58 +74,102 @@
 }
 
 .post-show {
+  h3 {
+    margin-top: 12px;
+    font-size: 1.75rem;
+    letter-spacing: -.02em;
+  }
+
   .post-avatar {
-    margin-top: -30px;
+    margin: 0 0 8px 16px;
+
+    .avatar {
+      display: block;
+      width: 56px;
+      height: 56px;
+      margin: auto;
+    }
+
     span {
       display: block;
+      margin-top: 4px;
+      font-size: $font-size-sm;
       text-align: center;
     }
   }
+
   .post-abstract {
-    padding: $padding-base-vertical $padding-base-horizontal;
-    @extend .lead;
+    font-size: 1.125rem;
+    color: $brand-primary;
+  }
+
+  .post-text {
+    max-width: 72ch;
+    line-height: 1.65;
   }
 }
 
 
 .quickshare-list {
+  > .row {
+    --#{$prefix}gutter-x: 14px;
 
+    > [class*="col-"] {
+      display: flex;
+    }
+  }
+
+  // Cards of the same row have the same height, with the author and the comments at the bottom
   .quickshare-content {
-    @include z-depth(1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 14px;
+    background-color: $tint;
+    border: 1px solid transparent;
+    border-radius: $border-radius-lg;
+    transition: background-color .15s ease-out, border-color .15s ease-out;
 
     &:hover {
-      @include z-depth(0);
+      background-color: white;
+      border-color: $line;
     }
 
-    margin-right: 5px;
-    padding-top: $padding-base-vertical;
-    padding-bottom: 6px;
-    border-left: 0.4em solid transparent;
-
     &.quickshare-recent {
-      border-left-color: $danger;
+      border-color: rgba($danger, .55);
+    }
+
+    .post-avatar {
+      position: absolute;
+      bottom: 13px;
+      left: 18px;
+
+      .avatar {
+        @extend .verysmallavatar;
+        width: 26px;
+        height: 26px;
+      }
     }
 
     .post-metadata {
-      clear: both;
-      text-align: left;
-      margin-top: $padding-small-vertical;
+      display: flex;
+      align-items: center;
+      box-sizing: content-box;
+      min-height: 26px;
+      margin-top: auto;
+      padding-top: 12px;
+      padding-left: 34px;
       font-size: $font-size-sm;
 
       .post-date {
-        display: inline;
         color: $text-muted;
 
         a { color: $text-muted; }
-
-        &:before {
-          content: "\2013";
-          padding: 0 0.2em;
-        }
       }
 
       .post-edit {
-        display: inline;
+        margin-left: 8px;
         visibility: hidden;
         opacity: 0;
 
@@ -134,10 +179,12 @@
       }
 
       .post-comment {
-        display: inline;
+        order: 3;
+        margin-left: auto;
 
         a {
           @extend .badge;
+          padding: .4em .7em;
           &, &:hover { text-decoration: none; }
         }
 
@@ -146,7 +193,8 @@
         }
 
         &.without-comment a {
-          background-color: $mutedColor;
+          color: $info-text;
+          background-color: transparent;
         }
       }
     }
@@ -165,51 +213,23 @@
       }
     }
 
-    .post-avatar {
-      float: right;
-      margin-right: -2 * $padding-base-horizontal;
-    }
-
     &.quickshare-large {
-      margin: $padding-base-vertical 0px 2 * $padding-base-vertical 0px;
-      padding: $padding-base-vertical $padding-base-horizontal;
-
-      .post-avatar .avatar {
-        @extend .smallavatar;
-      }
+      padding: 16px 18px 14px;
     }
 
     &.quickshare-small {
+      padding: 13px 15px;
       font-size: $font-size-sm;
-      margin: $padding-small-vertical 0 2 * $padding-small-vertical 0;
-      padding: $padding-small-vertical $padding-small-horizontal;
 
-      .post-avatar .avatar {
-        @extend .verysmallavatar;
-      }
-
-      @include media-breakpoint-down(md) {
-        .post-metadata {
-          display: none;
-        }
+      .post-avatar {
+        left: 15px;
       }
     }
   }
 
   .quickshare-form {
-    margin-top: 1em;
-    margin-left: 3em;
-
-    .quickshare-form-content {
-      @include z-depth(0);
-
-      padding: $padding-base-vertical $padding-base-horizontal;
-      padding-left: 2 * $padding-base-horizontal;
-    }
-
     .quickshare-form-avatar {
-      float: left;
-      margin-left: -4 * $padding-base-horizontal;
+      display: none;
     }
 
     .quickshare-form-input {
@@ -223,11 +243,11 @@
     .quickshare-form-button {
       float: right;
       text-align: center;
-      padding-top: 1em;
+      padding-top: .35em;
+      line-height: 2;
     }
   }
 }
-
 
 
 .post-list-flat {

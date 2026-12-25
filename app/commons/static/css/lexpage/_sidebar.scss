@@ -4,11 +4,17 @@
 .sidebar-online {
   text-align: center;
   margin-bottom: $padding-large-vertical;
-  padding: $padding-small-vertical $padding-small-horizontal;
+  padding-bottom: 10px;
+  border-bottom: 1px dotted $mutedColor;
+
   .avatar {
     margin-bottom: 2px;
+
+    &.smallavatar {
+      width: 34px;
+      height: 34px;
+    }
   }
-  border-bottom: 1px dotted $mutedColor;
 }
 
 /* Full minichat, external div */
@@ -23,9 +29,16 @@
   }
 }
 
-#minichat_form {
-  padding-top: $padding-large-vertical;
-  border-top: 2px dotted $brand-primary;
+#minichat_form .btn {
+  @include icon-button;
+  background-color: $tint;
+  border-color: $line;
+  border-radius: 0 10px 10px 0;
+
+  &:hover, &:focus-visible {
+    color: $brand-primary-alt;
+    border-color: $line;
+  }
 }
 
 
@@ -35,39 +48,39 @@
   padding: $padding-xs-vertical $padding-xs-horizontal;
 
   .minichat-date {
+    margin: 6px 0 8px;
     text-align: center;
-    margin-top: 3px;
     color: $text-muted;
   }
 
   /* Full message (time, text, user, ...) */
   .minichat-message {
-    margin-bottom: $padding-large-vertical + 4px;
+    margin-bottom: 12px;
 
     .avatar {
-      margin-top: -4px;
+      width: 28px;
+      height: 28px;
       vertical-align: top;
     }
 
-
+    /* Bubble, with the consecutive messages of a user */
     .minichat-group {
       position: relative;
+      width: fit-content;
       margin-top: 3px;
       margin-bottom: 3px;
-      padding: 0px;
-
-      @include z-depth(1);
-      &:hover {
-        @include z-depth(0);
-      }
+      overflow: hidden;
+      background-color: $tint-strong;
+      border-radius: 13px;
     }
 
     .minichat-text {
-        padding: $padding-xs-vertical $padding-xs-horizontal;
-        &:not(:first-child){
-            /* We use box shadow because having borders of the same size causes disruption in the right line*/
-            box-shadow: 0px 1px 0px 0px rgba(0, 0, 0, 0.1) inset;
-        }
+      padding: 5px 11px;
+      text-wrap: pretty;
+
+      + .minichat-text {
+        padding-top: 0;
+      }
     }
 
     &.self-author {
@@ -75,9 +88,9 @@
         float: right;
       }
       .minichat-group {
+        margin-left: auto;
         margin-right: 35px;
-        border-right: 2px solid $brand-primary;
-        border-radius: $border-radius-sm 0 0 $border-radius-sm;
+        border-top-right-radius: 4px;
       }
     }
 
@@ -86,16 +99,11 @@
         float: left;
       }
       .minichat-group {
-        border-left: 0px;
-        position: relative;
         margin-left: 35px;
-        border-radius: 0 $border-radius-sm $border-radius-sm 0;
+        border-top-left-radius: 4px;
       }
-      .minichat-text {
-        border-left: 2px solid $brand-primary;
-        &.new{
-          border-left-color: color.adjust($danger, $lightness: 5%);
-        }
+      .minichat-text.new {
+        box-shadow: inset 3px 0 0 color.adjust($danger, $lightness: 5%);
       }
     }
 
@@ -172,7 +180,7 @@
 }
 
 .minichat-remainingChars {
-  margin-top: $padding-large-vertical;
+  margin-top: 6px;
   text-align: center;
   font-size: $font-size-sm;
   color: $text-muted;
@@ -189,4 +197,8 @@
   display: block;
   font-size: $font-size-sm;
   color: $text-muted;
+}
+
+.birthday a.birtday_user {
+  font-weight: 600;
 }

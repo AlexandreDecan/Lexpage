@@ -5,7 +5,6 @@ $nowel-garland-height: 24px;
 h2 {
   border-bottom: none;
   font-family: Damion, cursive;
-  font-size: $h2-font-size * 1.15;
   text-shadow: 0 2px 3px rgba($brand-primary-alt, .2);
 }
 
@@ -138,5 +137,19 @@ h2 {
     .post-metadata {
       border-bottom: 1px solid $brand-primary;
     }
+  }
+}
+
+/*********** Avatars of the posts and of the messages */
+// Smaller than the other large avatars; no arms on small screens, where the name is next to the avatar
+.post-show .post-avatar .avatar, .board-message .message-side .avatar {
+  @include nowel-snowman-arms(56px);
+}
+
+.board-message .message-side .avatar {
+  @include media-breakpoint-down(md) {
+    @include nowel-snow-cap(4px);
+    border: none;
+    border-image: none;
   }
 }

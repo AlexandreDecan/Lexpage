@@ -23,23 +23,48 @@ a[name] {
 }
 
 .subheader {
-  margin-top: 8px + $navbar-height;
-  margin-bottom: 8px;
+  margin-top: $navbar-height + 20px;
+  margin-bottom: 18px;
   text-align: center;
 }
 
 #slogan {
   display: inline-block;
+  font-size: $font-size-sm;
   color: $mutedColor;
+
+  [class*="fa-quote"] {
+    opacity: .5;
+  }
 }
 
 .pagecontent, .sidebar-block {
   background-color: white;
-  padding: 0 20px 20px 20px;
-  margin-bottom: 30px;
+  padding: 24px 28px 28px;
+  margin-bottom: 24px;
   border-top: 4px solid $brand-primary-alt;
-  border-radius: $border-radius-lg;
-  box-shadow: $soft-shadow;
+  border-radius: $border-radius-block;
+  box-shadow: $block-shadow;
+}
+
+.sidebar-block {
+  padding: 20px;
+}
+
+@include media-breakpoint-down(md) {
+  .container, .row {
+    --#{$prefix}gutter-x: 20px;
+  }
+
+  .pagecontent, .sidebar-block {
+    padding: 18px 16px 20px;
+    margin-bottom: 14px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid $icon-color;
+  outline-offset: 2px;
 }
 
 .form-text {
@@ -59,15 +84,34 @@ a[name] {
 }
 
 h2 {
-  font-size: $h2-font-size * .9;
-  letter-spacing: -.01em;
-  color: $brand-primary;
+  margin: 36px 0 14px;
+  padding-bottom: 8px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  text-wrap: balance;
   border-bottom: 2px solid rgba($brand-primary-alt, .15);
-  padding-bottom: $padding-base-vertical;
+
+  .pagecontent > &:first-child,
+  .pagecontent > a[name]:first-child + &,
+  .sidebar-block > &:first-child {
+    margin-top: 0;
+  }
+
+  .sidebar-block & {
+    font-size: 1.125rem * $h2-font-scale;
+  }
+
+  // Contains the buttons when they do not fit on the line of a long title
+  @include media-breakpoint-down(md) {
+    display: flow-root;
+  }
 }
 
 h3 {
-  font-size: $h3-font-size;
+  margin: 18px 0 14px;
+  line-height: 1.3;
+  text-wrap: balance;
 
   small, small a {
     color: $text-muted;
@@ -84,7 +128,12 @@ input[type="file"] {
 }
 
 .form-control, .form-select {
+  background-color: $tint;
+  border-color: $line;
+  border-radius: 10px;
+
   &:focus {
+    background-color: white;
     border-color: $brand-primary-alt;
     box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
   }
@@ -96,18 +145,21 @@ input[type="file"] {
 .btn,
 .pagination .page-link {
   text-align: center;
-
-  // Rise on hover without moving the layout
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: $soft-shadow-light;
-  }
+  border-radius: $border-radius-control;
 }
 
-// Disable for pagination
-.pagination .disabled .page-link:hover {
-  transform: none;
-  box-shadow: none;
+.btn-primary {
+  @include button-variant($brand-primary-alt, $brand-primary-alt);
+}
+
+.pagination {
+  gap: 4px;
+
+  .page-link {
+    min-width: 34px;
+    border: none;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .btn-default {
@@ -118,7 +170,20 @@ input[type="file"] {
 
 h2 .btn {
   @extend .btn-default;
-  @extend .btn-xs;
+  @include icon-button;
+  padding: 5px 9px;
+
+  &:last-child {
+    margin-right: -9px;
+  }
+
+  @include media-breakpoint-down(md) {
+    padding: 2px 6px;
+
+    &:last-child {
+      margin-right: -6px;
+    }
+  }
 }
 
 .btn-toolbar .btn-group .btn {

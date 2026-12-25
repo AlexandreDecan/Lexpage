@@ -130,6 +130,7 @@ class RemainingChars(MinichatSeleniumTests):
         Empty message should display a proper error message.
         See https://github.com/AlexandreDecan/Lexpage/issues/176
         """
+        self.scroll_to(self.button_element)
         self.button_element.click()
 
         message = self.selenium.find_element(By.CSS_SELECTOR, ".contrib-messages .alert-danger")

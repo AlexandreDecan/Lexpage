@@ -11,3 +11,13 @@ $valentin-red:          #e0245e;
 $valentin-blush:        #fff0f5;
 $valentin-rose:         #f8bbd0;
 $valentin-lace:         #f48fb1;
+
+// Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
+$info-text:             $brand-primary;
+$icon-color:            $brand-primary-alt;
+$icon-button-bg:        $valentin-rose;  // makes the heart-shaped buttons visible
+$h2-font-scale:         1.25;
+
+// The red of the other themes would not be visible on this navbar
+$navbar-counter-color:  $brand-primary;
+$navbar-counter-bg:     white;
