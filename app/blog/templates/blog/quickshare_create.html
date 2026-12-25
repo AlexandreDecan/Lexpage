@@ -12,6 +12,11 @@
         Le Markdown, les hashtags et les smiley sont automatiquement convertis.
     </p>
 
+    <p>
+        Avec &laquo;&nbsp;Publier plus tard&nbsp;&raquo;, le billet sera publié automatiquement plus tard, en fonction
+        des billets publiés récemment et des autres billets en attente.
+    </p>
+
     <form method="post" class="form" action="{% url 'blog_quickshare_create' %}">
     {% csrf_token %}
     {% include "_form_errors.html" %}

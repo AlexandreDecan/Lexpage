@@ -227,25 +227,103 @@
     }
   }
 
-  .quickshare-form {
-    .quickshare-form-avatar {
-      display: none;
+  // A single line, that shows its actions as soon as the field has the focus, and as long as it has a content
+  // Outlined, whereas the cards of the posts have a background
+  .quickshare-form-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 10px;
+    margin-top: 8px;
+    padding: 7px 14px 7px 9px;
+    background-color: white;
+    border: 1.5px solid $icon-color;
+    border-radius: 23px;
+
+    .avatar {
+      display: block;
+      height: 30px;
+    }
+  }
+
+  .quickshare-form-input {
+    flex: 1;
+    min-width: 0;
+
+    textarea, .markup-preview {
+      min-height: 30px;
+      padding: 3px 0;
+      line-height: 24px;
+      background: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
     }
 
-    .quickshare-form-input {
-      margin-right: 4.8em;
+    textarea {
+      display: block;
+      max-height: 200px;
+      resize: none;
+      field-sizing: content;  // grows with its content
+    }
+  }
 
+  .quickshare-form-actions {
+    display: none;
+    flex: 0 0 100%;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+
+    @include media-breakpoint-up(md) {
+      padding-left: 31px;  // the icons are below the text
+    }
+
+    .btn {
+      @include icon-button;
+      padding: 5px 10px;
+      font-size: $font-size-sm;
+      line-height: 22px;
+    }
+
+    // Only the main button has a background when it is not hovered, whatever the theme
+    .btn:not(:hover, :focus-visible, .quickshare-form-publish) {
+      background-color: transparent;
+    }
+
+    .quickshare-form-later {
+      margin-left: auto;
+    }
+
+    .quickshare-form-publish {
+      @include icon-button($link-color, $line);
+      font-weight: 600;
+      background-color: $tint-strong;
+    }
+  }
+
+  // ":active" because Safari does not give the focus to the buttons and links that are clicked: without it, the
+  // actions would be hidden before the end of the click
+  .quickshare-form:is(:focus-within, :active, :has(textarea:not(:placeholder-shown)), :has(.markup-preview)) {
+    .quickshare-form-content {
+      padding: 9px 12px 8px 9px;
+      border-radius: $border-radius-block;
+    }
+
+    .quickshare-form-actions {
+      display: flex;
+    }
+
+    // Browsers that cannot resize the field
+    @supports not (field-sizing: content) {
       textarea {
-        height: 4em;
+        height: 78px;
       }
     }
+  }
 
-    .quickshare-form-button {
-      float: right;
-      text-align: center;
-      padding-top: .35em;
-      line-height: 2;
-    }
+  .quickshare-form:focus-within .quickshare-form-content {
+    box-shadow: 0 0 0 3px rgba($icon-color, .18);
   }
 }
 
