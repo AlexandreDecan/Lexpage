@@ -77,12 +77,8 @@
       text-decoration: none;
     }
 
-    .verysmallavatar, .messaging-conversation-others {
-      box-shadow: 0 0 0 2px white;
-
-      + .verysmallavatar, + .messaging-conversation-others {
-        margin-left: -14px;
-      }
+    :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
+      margin-left: -14px;
     }
   }
 
@@ -91,11 +87,13 @@
     width: 30px;
     height: 30px;
     font-size: $font-size-sm;
-    line-height: 30px;
+    line-height: 26px;
     text-align: center;
     color: $info-text;
     background-color: $tint-strong;
+    border: $avatar-border;
     border-radius: 50%;
+    box-shadow: $avatar-shadow;
   }
 
   // Above the link, which covers the whole conversation

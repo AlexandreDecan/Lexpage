@@ -94,6 +94,11 @@ h2 {
 }
 
 /*********** Heart-shaped avatars, that beat when hovered */
+// The mask cuts the ring and the shadow of the other themes: the shadow of the heart is the one of its parent
+:has(> .avatar):not(.navbar *) {
+  filter: drop-shadow(0 0 1px rgba($brand-primary, .55));
+}
+
 // The rounded border of the other themes would cut the lobes of the heart, in every state
 .avatar,
 .avatar:hover,
@@ -106,6 +111,7 @@ h2 {
 .avatar {
   @include valentin-heart-mask;
   padding: 0;
+  border: none;
   object-fit: cover;
   background-color: $valentin-rose;
 
