@@ -4,6 +4,7 @@ from django.contrib.messages import get_messages
 from django.test import Client, TestCase
 from django.urls import reverse
 from messaging.models import Message, MessageBox, Thread
+from notifications.models import Notification
 
 
 class PostsTests(TestCase):
@@ -195,3 +196,117 @@ class ThreadModelTests(TestCase):
         self.assertFalse(other_box.is_read)
         self.assertTrue(box.is_read)
         self.assertTrue(result.is_read)
+
+
+class SignalsTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.user1 = ActiveUser.objects.get(username="user1")
+        self.admin = ActiveUser.objects.get(username="admin")
+        self.box = Thread.objects.create_thread(self.user1, "Titre <b>", "Premier", [self.admin])
+        self.thread = self.box.thread
+        self.admin_box = MessageBox.objects.get(thread=self.thread, user=self.admin)
+        self.url = reverse("messaging_show", kwargs={"thread": self.thread.pk})
+
+    def notifications(self, user):
+        return Notification.objects.filter(app="messaging", key=f"thread-{self.thread.pk}", recipient=user)
+
+    def test_message_created_without_post_message(self):
+        self.admin_box.mark_archived()
+        message = Message.objects.create(author=self.user1, thread=self.thread, text="Direct")
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message, message)
+        self.assertTrue(MessageBox.objects.get(pk=self.box.pk).is_read)
+        admin_box = MessageBox.objects.get(pk=self.admin_box.pk)
+        self.assertEqual(admin_box.status, MessageBox.STATUS_NORMAL)
+        self.assertFalse(admin_box.is_read)
+
+    def test_message_edition_changes_nothing(self):
+        first = self.thread.last_message
+        self.thread.post_message(self.user1, "Second")
+        MessageBox.objects.get(pk=self.admin_box.pk).mark_read()
+        first.text = "Premier, modifié"
+        first.save()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message.text, "Second")
+        self.assertTrue(MessageBox.objects.get(pk=self.admin_box.pk).is_read)
+        self.assertFalse(self.notifications(self.admin).exists())
+
+    def test_last_message_deletion(self):
+        first = self.thread.last_message
+        self.thread.post_message(self.admin, "Second")
+        self.thread.last_message.delete()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message, first)
+        self.assertEqual(MessageBox.objects.filter(thread=self.thread).count(), 2)
+
+    def test_previous_message_deletion(self):
+        first = self.thread.last_message
+        self.thread.post_message(self.admin, "Second")
+        first.delete()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message.text, "Second")
+
+    def test_only_message_deletion(self):
+        self.thread.last_message.delete()
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+        self.assertFalse(MessageBox.objects.filter(thread=self.thread.pk).exists())
+        self.assertFalse(self.notifications(self.admin).exists())
+
+    def test_author_deletion(self):
+        first = self.thread.last_message
+        self.thread.post_message(self.admin, "Second")
+        self.thread.post_message(self.admin, "Troisième")
+        self.admin.delete()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message, first)
+
+    def test_only_author_deletion(self):
+        self.user1.delete()
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+        self.assertFalse(MessageBox.objects.filter(pk=self.admin_box.pk).exists())
+        self.assertFalse(self.notifications(self.admin).exists())
+
+    def test_notification_on_new_thread(self):
+        notification = self.notifications(self.admin).get()
+        self.assertEqual(notification.title, "Nouvelle conversation")
+        self.assertIn("user1 a entamé", notification.description)
+        self.assertIn("<em>Titre &lt;b&gt;</em>", notification.description)
+        self.assertEqual(notification.action, self.url)
+        self.assertFalse(self.notifications(self.user1).exists())
+
+    def test_notification_on_reply(self):
+        self.client.login(username="admin", password="admin")
+        self.client.post(reverse("messaging_reply", kwargs={"thread": self.thread.pk}), {"text": "Réponse"})
+        notification = self.notifications(self.user1).get()
+        self.assertEqual(notification.title, "Nouveau message")
+        self.assertIn("admin a posté", notification.description)
+        self.assertEqual(notification.action, self.url + "#unread")
+        # The author of the reply has read the conversation
+        self.assertFalse(self.notifications(self.admin).exists())
+
+    def test_single_notification_by_thread(self):
+        self.thread.post_message(self.user1, "Second")
+        self.assertEqual(self.notifications(self.admin).get().title, "Nouvelle conversation")
+
+    def test_notification_removed_when_read(self):
+        other_thread = Thread.objects.create_thread(self.user1, "Autre", "Texte", [self.admin]).thread
+        self.client.login(username="admin", password="admin")
+        self.client.get(reverse("messaging_inbox"))
+        self.assertTrue(self.notifications(self.admin).exists())
+        self.client.get(self.url)
+        self.assertFalse(self.notifications(self.admin).exists())
+        self.assertTrue(Notification.objects.filter(key=f"thread-{other_thread.pk}").exists())
+
+    def test_notification_removed_when_marked_as_read(self):
+        self.client.login(username="admin", password="admin")
+        for mark in ("starred", "archived", "unread"):
+            self.client.post(reverse(f"messaging_mark_{mark}", kwargs={"thread": self.thread.pk}))
+            self.assertTrue(self.notifications(self.admin).exists(), mark)
+        self.client.post(reverse("messaging_mark_read", kwargs={"thread": self.thread.pk}))
+        self.assertFalse(self.notifications(self.admin).exists())
+
+    def test_notification_removed_with_thread(self):
+        self.thread.delete()
+        self.assertFalse(self.notifications(self.admin).exists())
