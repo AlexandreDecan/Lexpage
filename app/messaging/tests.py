@@ -25,6 +25,27 @@ class PostsTests(TestCase):
             response = self.client.get(reverse(url))
             self.assertEqual(response.status_code, 200)
 
+    def test_inbox_conversation(self):
+        self.thread.post_message(ActiveUser.objects.get(username="admin"), "Hello user1!")
+        response = self.client.get(reverse("messaging_inbox"))
+        self.assertContains(response, "admin : Hello user1!")
+        self.assertContains(response, 'title="2 messages"')
+        self.assertContains(response, "messaging-conversation-unread")
+
+        # The user is not one of the correspondents
+        self.assertEqual([user.username for user in response.context["box_list"][0].correspondents], ["admin"])
+
+    def test_inbox_many_correspondents(self):
+        targets = [
+            ActiveUser.objects.create_user(username=name, email=f"{name}@example.com", password=name)
+            for name in "abcde"
+        ]
+        Thread.objects.create_thread(self.user, "Many", "Hello!", targets)
+        response = self.client.get(reverse("messaging_inbox"))
+        self.assertContains(response, "Vous : Hello!")
+        # Two avatars, and the number of the other correspondents
+        self.assertContains(response, ">+3</span>")
+
     def test_create(self):
         response = self.client.get(reverse("messaging_create"))
         self.assertEqual(response.status_code, 200)
