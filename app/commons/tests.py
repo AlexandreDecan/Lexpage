@@ -66,6 +66,15 @@ class MarkupViewsTests(TestCase):
         self.assertContains(response, "Hello World", status_code=200)
         self.client.logout()
 
+    def test_markuppreview_smiley(self):
+        self.client.login(username="user1", password="user1")
+        for markup in ("bbcode", "markdown"):
+            with self.subTest(markup=markup):
+                url = reverse("markup_preview", kwargs={"markup": markup})
+                response = self.client.post(url, {"content": "Hello :-)"})
+                self.assertContains(response, "images/smiley/smile.gif", status_code=200)
+        self.client.logout()
+
     def test_markup_embed(self):
         self.client.login(username="user1", password="user1")
         url = reverse("markup_preview", kwargs={"markup": "bbcode"})

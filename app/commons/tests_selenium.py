@@ -233,6 +233,32 @@ class MarkupToolbarTests(FrontendSeleniumTests):
         self.toolbar.find_element(By.CSS_SELECTOR, ".fa-bold").click()
         self.assertIn("**", self.textarea.get_attribute("value"))
 
+    def test_smiley_button_inserts_smiley(self):
+        self.scroll_to(self.toolbar)
+        self.toolbar.find_element(By.CSS_SELECTOR, ".fa-face-smile").click()
+        self.wait_for(".smiley-popup .btn").click()
+        self.assertIn(":angel:", self.textarea.get_attribute("value"))
+
+    def test_toolbar_is_compact_on_small_screens(self):
+        bold = self.toolbar.find_element(By.CSS_SELECTOR, ".fa-bold")
+        code = self.toolbar.find_element(By.CSS_SELECTOR, ".fa-code")
+        toggle = self.toolbar.find_element(By.CSS_SELECTOR, ".markup-toolbar-toggle .btn")
+        self.assertTrue(code.is_displayed())
+        self.assertFalse(toggle.is_displayed())
+
+        size = self.selenium.get_window_size()
+        self.addCleanup(self.selenium.set_window_size, size["width"], size["height"])
+        self.selenium.set_window_size(500, 900)
+        WebDriverWait(self.selenium, self.timeout).until(EC.visibility_of(toggle))
+        self.assertTrue(bold.is_displayed())
+        self.assertFalse(code.is_displayed())
+
+        self.scroll_to(self.toolbar)
+        toggle.click()
+        self.assertTrue(code.is_displayed())
+        toggle.click()
+        self.assertFalse(code.is_displayed())
+
     def test_preview_button_toggles_the_preview(self):
         self.textarea.send_keys("**Bonjour**")
         preview_button = self.toolbar.find_element(By.CSS_SELECTOR, ".fa-eye")

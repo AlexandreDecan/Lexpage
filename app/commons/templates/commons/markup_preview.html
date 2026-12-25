@@ -1,7 +1,8 @@
 {% if markup == "markdown" %}
     {% load markup_markdown %}
+    {% load smiley %}
     <div class="markdown">
-    {{ content|markdown }}
+    {{ content|markdown|smiley }}
     </div>
 {% elif markup == "bbcode" %}
     {% load markup_bbcode %}

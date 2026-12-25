@@ -7,6 +7,7 @@
 
 
     {% load markup_markdown %}
+    {% load smiley %}
     {% load humanize %}
 
     <div class="post-show">
@@ -46,11 +47,11 @@
 
         </h3>
         <div class="post-abstract markdown">
-            {{ post.abstract|markdown }}
+            {{ post.abstract|markdown|smiley }}
         </div>
         {% if post.text %}
             <div class="post-text markdown">
-                {{ post.text|markdown }}
+                {{ post.text|markdown|smiley }}
             </div>
         {% endif %}
         <div style="clearfix"></div>
