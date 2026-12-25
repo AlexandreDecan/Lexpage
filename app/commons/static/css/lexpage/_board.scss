@@ -52,10 +52,6 @@
     text-align: right;
 
     // Stacked avatars
-    .avatar {
-      box-shadow: 0 0 0 2px white;
-    }
-
     a + a .avatar {
       margin-left: -11px;
     }

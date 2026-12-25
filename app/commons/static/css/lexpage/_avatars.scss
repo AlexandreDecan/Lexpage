@@ -6,7 +6,8 @@
 .avatar {
   width:80px;
   height:80px;
-  border: none;
+  border: $avatar-border;
+  box-shadow: $avatar-shadow;
   background-color: $tint-strong;
   transition: border-radius 0.4s ease-out;
 
@@ -37,6 +38,8 @@
     top:-20px;
     margin-right:-70px;
     background: none;
+    border: none;
+    box-shadow: none;
   }
 }
 
