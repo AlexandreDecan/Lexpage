@@ -78,26 +78,39 @@
 
 
 {% block sidebar_events %}
+    {% load birthday world_days %}
     {% if user.is_authenticated %}
-        {% load birthday %}
         {% birthday as birthday_users %}
-        {% if birthday_users|length > 0 %}
-            <div class="birthday sidebar-block">
-                <h2>Anniversaires</h2>
+    {% endif %}
+    {% world_days as days %}
+    {% if birthday_users or days %}
+        <div class="events sidebar-block">
+            <h2>Événements</h2>
 
-                {% for user in birthday_users %}
-                    <div class="birthday_avatar">
-                        <a href="{% url 'profile_show' user %}">
-                            <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
-                    </div>
-                    <a class="birtday_user" href="{% url 'profile_show' user %}">
-                        {{ user.username }}</a>
-                    <span class="birthday_date">
-                {{ user.profile.get_birthdate|naturalday|capfirst }}
-                ({{ user.profile.get_birthday_age }} ans)
-            </span>
-                {% endfor %}
-            </div>
-        {% endif %}
+            {% if birthday_users %}
+                <div class="birthday">
+                    {% for user in birthday_users %}
+                        <div class="birthday_avatar">
+                            <a href="{% url 'profile_show' user %}">
+                                <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
+                        </div>
+                        <a class="birtday_user" href="{% url 'profile_show' user %}">
+                            {{ user.username }}</a>
+                        <span class="birthday_date">
+                            {{ user.profile.get_birthdate|naturalday|capfirst }}
+                            ({{ user.profile.get_birthday_age }} ans)
+                        </span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if days %}
+                <ul class="world-days list-unstyled">
+                    {% for day in days %}
+                        <li><a href="{{ day.url }}">{{ day.title }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
     {% endif %}
 {% endblock sidebar_events %}
