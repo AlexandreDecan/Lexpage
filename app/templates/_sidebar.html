@@ -105,7 +105,7 @@
             {% endif %}
 
             {% if days %}
-                <ul class="world-days list-unstyled">
+                <ul class="world-days{% if days|length == 1 %} list-unstyled{% endif %}">
                     {% for day in days %}
                         <li><a href="{{ day.url }}">{{ day.title }}</a></li>
                     {% endfor %}

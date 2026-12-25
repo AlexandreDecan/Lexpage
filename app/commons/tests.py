@@ -611,6 +611,10 @@ class WorldDaysTests(TestCase):
             html=True,
         )
 
+    def test_bullets_only_for_several_days(self):
+        self.assertContains(self.sidebar_at(5, 25), '<ul class="world-days">')
+        self.assertContains(self.sidebar_at(1, 14), '<ul class="world-days list-unstyled">')
+
     def test_no_block_without_event(self):
         self.assertNotContains(self.sidebar_at(12, 25), "Événements")
 

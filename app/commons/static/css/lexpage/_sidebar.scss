@@ -184,6 +184,14 @@
 .world-days {
   margin-bottom: 0;
 
+  &:not(.list-unstyled) {
+    padding-left: 1.2em;
+  }
+
+  li::marker {
+    color: $text-muted;
+  }
+
   li + li {
     margin-top: $padding-small-vertical;
   }
