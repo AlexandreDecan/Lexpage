@@ -97,7 +97,8 @@ STORAGES = {
 
 MINIFY_JS = True
 MINIFY_CSS = True
-MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/jquery/src", "rest_framework/"]  # List of path prefixes
+# List of path prefixes. The minifier removes spaces that matter in the HTML templates of the emoji picker.
+MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/emoji-picker/", "libs/jquery/src", "rest_framework/"]
 
 # Templates
 TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#the-templates-settings

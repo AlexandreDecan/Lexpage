@@ -364,38 +364,13 @@ function get_markup_toolbar(markup, target) {
     }
 
 
-    // Add smileys
-    function get_smiley_html(target) {
-        var html = $("<div>", {"class": "smiley-popup"});
-        for (var i=0; i<SMILEY_LIST.length; i++) {
-            var elem = $("<a>", {"class":"btn btn-xs"});
-            elem.on('click', {smiley:SMILEY_LIST[i], target:target}, function(e){
-                markup_proceed(get_smiley_tag(e.data.smiley), e.data.target);
-            });
-            elem.append($("<img>", {src:SMILEY_URL+SMILEY_LIST[i]+".gif", title:":"+SMILEY_LIST[i]+":"}));
-            html.append(elem);
-        }
-        return html;
-    }
-
+    // Add the emoji picker
     var div = $("<div>", {"class": "btn-group btn-group-sm"});
-    var link = $("<a>", {"class": "btn btn-default"});
+    var link = $("<a>", {"class": "btn btn-default markup-emoji-button"});
     hide_if_compact(link, 'smileys');
-    add_tooltip(link, "Liste des smileys");
-
-    link.on('click', {target:target}, function(e) {
-        var smiley = e.data.target.prev(".smiley-popup").get(0);
-        if (! smiley) {
-            html = get_smiley_html(e.data.target);
-            html.css("position", "absolute");
-            e.data.target.before(html);
-        } else {
-            $(smiley).remove();
-        }
-    });
-
+    add_tooltip(link, "Insérer un emoji");
+    link.on('click', function() { toggle_emoji_picker(markup, target, $(this)); });
     link.append($("<span>", {"class": "fa-regular fa-face-smile"}));
-
     div.append(link);
     if (markup == BBCODE_name) {
         div.append(get_button(target, markup, 'sign'));
@@ -478,15 +453,90 @@ function attach_toolbar(target, markup_name) {
 };
 
 
-function get_smiley_tag(smiley) {
+// URLs of the emoji picker and of its data, given by the script tag
+EMOJI_URL = {
+    'picker': document.currentScript.dataset.emojiPicker,
+    'data': document.currentScript.dataset.emojiData
+};
+
+
+function get_emoji_tag(text) {
     return {'before': '',
-        'after': ":"+smiley+": ",
+        'after': text,
         'cursor': { 'position': 'after', 'offset': 0}};
 };
 
 
+function get_emoji_picker(module, markup) {
+    /* Return a new <emoji-picker>. The smileys of the site are only proposed in BBCode. */
+    var options = {locale: "fr", dataSource: EMOJI_URL.data, i18n: module.i18n};
+    if (markup == BBCODE_name) {
+        options.i18n = Object.assign({}, module.i18n, {
+            categories: Object.assign({}, module.i18n.categories, {custom: "Lexpage"})
+        });
+        options.customEmoji = SMILEY_LIST.map(function (name) {
+            return {name: ":" + name + ":", shortcodes: [name], url: SMILEY_URL + name + ".gif", category: "Lexpage"};
+        });
+    }
+    var picker = new module.default(options);
+    picker.classList.add("light");  // Do not follow the dark mode of the system: the site has none
+
+    // Display the smileys of the "Lexpage" category at their own size, as some of them contain a text
+    var menu = ".emoji-menu[role=menu]:has(> .custom-emoji)";
+    $("<style>").text(
+        menu + " { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); justify-items: center; }" +
+        menu + " > .custom-emoji { width: 66px; height: 52px; border-radius: 8px; }" +
+        menu + " > .custom-emoji::after { width: 100%; height: 100%; background-size: auto; }"
+    ).appendTo(picker.shadowRoot);
+    return picker;
+};
 
 
+function toggle_emoji_picker(markup, target, button) {
+    /* Open the emoji picker below the toolbar of given target, or close it if it is open.
+    The picker is only loaded the first time it is needed. */
+    var popup = target.prev(".emoji-popup");
+    if (popup.length > 0) {
+        popup.trigger("emoji:close");
+        return;
+    }
+
+    var content = $("<div>", {"class": "emoji-popup-content"})
+        .append("<p class='emoji-popup-message'><span class='fa-solid fa-spinner fa-spin'></span></p>");
+    popup = $("<div>", {"class": "emoji-popup"}).append(content);
+    target.before(popup);
+
+    function close() {
+        document.removeEventListener("pointerdown", close_outside);
+        document.removeEventListener("keydown", close_on_escape);
+        popup.remove();
+    }
+    function close_outside(e) {
+        if (!popup[0].contains(e.target) && !button[0].contains(e.target)) { close(); }
+    }
+    function close_on_escape(e) {
+        if (e.key == "Escape") {
+            close();
+            target.trigger("focus");
+        }
+    }
+    popup.on("emoji:close", close);
+    document.addEventListener("pointerdown", close_outside);
+    document.addEventListener("keydown", close_on_escape);
+
+    import(EMOJI_URL.picker).then(function (module) {
+        var picker = get_emoji_picker(module, markup);
+        picker.addEventListener("emoji-click", function (e) {
+            close();
+            // Smileys have no unicode, and a space separates them from the following text
+            markup_proceed(get_emoji_tag(e.detail.unicode || e.detail.name + " "), target);
+        });
+        content.empty().append(picker);
+    }).catch(function (error) {
+        console.log(error);
+        content.find(".emoji-popup-message").text("Impossible de charger les emojis.");
+    });
+};
 
 
 SMILEY_LIST = ['angel', 'angel2', 'angry', 'angry2', 'angry3', 'applause', 'approve', 'asleep', 'bad', 'bat', 'bawling', 'bawling2', 'bigsmile', 'bigsmile2', 'blind', 'blush', 'boolay', 'brave', 'broken', 'bunny', 'clown', 'confused', 'dark', 'devil', 'disgust', 'door', 'door2', 'evil', 'fail', 'frightened', 'fuck', 'fuckbroken', 'fucklaugh', 'fucktongue', 'heart', 'hello', 'help', 'innocent', 'innocent2', 'innocent3', 'jap', 'juggler', 'kc', 'kc2', 'kiss', 'kiss2', 'kiss3', 'kiss4', 'kiss5', 'lol', 'lol2', 'love', 'mad', 'mad2', 'mad3', 'masturbator', 'metal', 'moaner', 'mocker', 'no', 'odd', 'old', 'old2', 'pirate', 'pompomgirl', 'poppet', 'puke', 'quiet', 'reproving', 'sad', 'sad2', 'satisfy', 'sex', 'showoff', 'showoff2', 'slave', 'smile', 'stupid', 'surprised', 'tired', 'tongue', 'tongue2', 'tongue3', 'up', 'upset', 'wall', 'wink', 'yes', 'yes2', 'yes3', 'yes4', 'yum'];
