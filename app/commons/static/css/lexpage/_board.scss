@@ -81,6 +81,76 @@
   }
 }
 
+// Post the thread is about: its icon is above the avatars, and its text is aligned with the text of the messages
+.board-post {
+  display: flex;
+  margin: 18px 0;
+  overflow: hidden;
+  border: 1px solid $line;
+  border-radius: 14px;
+
+  .board-post-icon {
+    display: flex;
+    flex: 0 0 99px;
+    align-items: center;
+    justify-content: center;
+    color: $icon-color;
+    background-color: $tint-strong;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    @include media-breakpoint-down(md) {
+      flex-basis: 52px;
+      font-size: $font-size-sm;
+    }
+  }
+
+  .board-post-content {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 18px 14px 19px;  // padding and border of the messages
+    overflow-wrap: break-word;
+
+    @include media-breakpoint-down(md) {
+      padding: 12px 14px;
+    }
+  }
+
+  .board-post-title {
+    font-size: $h4-font-size;
+    font-weight: 600;
+    line-height: 1.3;
+    color: $brand-primary;
+  }
+
+  .board-post-abstract {
+    margin: 4px 0 8px;
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .board-post-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    color: $text-muted;
+    font-size: $font-size-sm;
+
+    a:not(.board-post-next) {
+      color: $text-muted;
+    }
+  }
+
+  .board-post-next {
+    margin-left: auto;
+    font-weight: 600;
+  }
+}
+
 .board-missed-messages {
   clear: both;
 }
@@ -226,22 +296,26 @@
     }
   }
 
-  // On large screens, bubble effect
+  // On large screens, bubble effect: the bubble takes all the width next to its author, and is at least as tall as
+  // the column of the author
   @include media-breakpoint-up(md) {
-    &.self-author {
-      .message-content {
-        margin-left: 60px;
-        margin-right: 100px;
-      }
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
 
-      .message-side {
-        float: right;
-      }
+    &.self-author {
+      flex-direction: row-reverse;
     }
 
-    &.other-author .message-content {
-      margin-left: 100px;
-      margin-right: 60px;
+    .message-side {
+      flex: none;
+    }
+
+    .message-content {
+      flex: 1;
+      min-width: 0;
+      grid-template-rows: auto 1fr auto;  // the actions stay at the bottom
+      margin-bottom: 0;
     }
   } // end of large screens
 }
