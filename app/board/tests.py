@@ -58,6 +58,19 @@ class ThreadViewsTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
+    def test_threadshow_linked_post(self):
+        thread = self.threads[0]
+        BlogBoardLink.objects.filter(thread=thread).delete()
+        url = reverse("board_thread_show", kwargs={"thread": thread.pk, "slug": thread.slug})
+        self.assertNotContains(self.client.get(url), 'class="board-post"')
+
+        post = BlogPost.objects.published().latest()
+        BlogBoardLink.objects.filter(post=post).delete()
+        BlogBoardLink.objects.create(thread=thread, post=post)
+        response = self.client.get(url)
+        self.assertContains(response, 'class="board-post"', count=1)
+        self.assertContains(response, reverse("blog_post_show", kwargs={"pk": post.pk, "slug": post.slug}))
+
     def test_threadpost(self):
         old_message = self.threads[0].last_message
         Message(author=ActiveUser.objects.get(username="user1"), thread=self.threads[0], text="Hello World!").save()
