@@ -317,6 +317,20 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
 
+    def test_picker_does_not_cover_the_textarea(self):
+        self.open_picker(reverse("board_create"), "id_text")
+        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content")
+        self.assertGreaterEqual(popup.rect["y"], self.textarea.rect["y"] + self.textarea.rect["height"])
+
+    def test_buttons_below_the_picker_can_be_clicked(self):
+        self.open_picker(reverse("board_create"), "id_text")
+        submit = self.selenium.find_element(By.CSS_SELECTOR, "form.form button[type=submit]")
+        self.scroll_to(submit)
+        # The browser refuses the empty form, and gives the focus to its first field
+        submit.click()
+        self.assertPickerClosed()
+        self.assertEqual(self.selenium.switch_to.active_element.get_attribute("name"), "title")
+
     def test_picker_can_be_closed(self):
         self.open_picker(reverse("board_create"), "id_text")
         self.button.click()
@@ -329,5 +343,7 @@ class EmojiPickerTests(FrontendSeleniumTests):
 
         self.button.click()
         self.wait_for("emoji-picker")
-        self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2").click()
+        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+        self.scroll_to(outside)
+        outside.click()
         self.assertPickerClosed()

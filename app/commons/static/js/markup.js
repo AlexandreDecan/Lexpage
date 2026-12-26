@@ -493,9 +493,9 @@ function get_emoji_picker(module, markup) {
 
 
 function toggle_emoji_picker(markup, target, button) {
-    /* Open the emoji picker below the toolbar of given target, or close it if it is open.
+    /* Open the emoji picker below given target (or its preview), or close it if it is open.
     The picker is only loaded the first time it is needed. */
-    var popup = target.prev(".emoji-popup");
+    var popup = target.nextAll(".emoji-popup");
     if (popup.length > 0) {
         popup.trigger("emoji:close");
         return;
@@ -504,10 +504,10 @@ function toggle_emoji_picker(markup, target, button) {
     var content = $("<div>", {"class": "emoji-popup-content"})
         .append("<p class='emoji-popup-message'><span class='fa-solid fa-spinner fa-spin'></span></p>");
     popup = $("<div>", {"class": "emoji-popup"}).append(content);
-    target.before(popup);
+    target.nextAll(".markup-preview").addBack().last().after(popup);
 
     function close() {
-        document.removeEventListener("pointerdown", close_outside);
+        document.removeEventListener("click", close_outside);
         document.removeEventListener("keydown", close_on_escape);
         popup.remove();
     }
@@ -521,7 +521,8 @@ function toggle_emoji_picker(markup, target, button) {
         }
     }
     popup.on("emoji:close", close);
-    document.addEventListener("pointerdown", close_outside);
+    // Not "pointerdown": the elements below the picker move when it is closed, which would cancel the click on them
+    document.addEventListener("click", close_outside);
     document.addEventListener("keydown", close_on_escape);
 
     import(EMOJI_URL.picker).then(function (module) {
@@ -532,6 +533,8 @@ function toggle_emoji_picker(markup, target, button) {
             markup_proceed(get_emoji_tag(e.detail.unicode || e.detail.name + " "), target);
         });
         content.empty().append(picker);
+        // The picker may be below the bottom of the screen
+        popup[0].scrollIntoView({block: "nearest"});
     }).catch(function (error) {
         console.log(error);
         content.find(".emoji-popup-message").text("Impossible de charger les emojis.");

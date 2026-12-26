@@ -10,6 +10,30 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+
+  // Same background for all the actions: only the star, and the deletion, have their own color
+  .btn-warning {
+    @extend .btn-info;
+
+    [class*="fa-star"] {
+      color: $warning;
+    }
+  }
+
+  .btn-danger {
+    $color: shade-color($danger, 15%);
+    @include button-variant(
+      rgba($danger, .1),
+      transparent,
+      $color,
+      $hover-background: rgba($danger, .2),
+      $hover-border: transparent,
+      $hover-color: $color,
+      $active-background: rgba($danger, .2),
+      $active-border: transparent,
+      $active-color: $color
+    );
+  }
 }
 
 .messaging-participants {

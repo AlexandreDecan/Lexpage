@@ -126,14 +126,12 @@
     flex-direction: column;
     width: 100%;
     margin-bottom: 14px;
-    background-color: $tint;
-    border: 1px solid transparent;
+    @include surface;
     border-radius: $border-radius-lg;
-    transition: background-color .15s ease-out, border-color .15s ease-out;
+    transition: background-color .15s ease-out;
 
     &:hover {
-      background-color: white;
-      border-color: $line;
+      background-color: $tint-strong;
     }
 
     &.quickshare-recent {
@@ -228,7 +226,7 @@
   }
 
   // A single line, that shows its actions as soon as the field has the focus, and as long as it has a content
-  // Outlined, whereas the cards of the posts have a background
+  // White, as the other fields, whereas the cards of the posts have a background
   .quickshare-form-content {
     display: flex;
     flex-wrap: wrap;
@@ -237,7 +235,7 @@
     margin-top: 8px;
     padding: 7px 14px 7px 9px;
     background-color: white;
-    border: 1.5px solid $icon-color;
+    border: 1px solid $line;
     border-radius: 23px;
 
     .avatar {
@@ -323,7 +321,8 @@
   }
 
   .quickshare-form:focus-within .quickshare-form-content {
-    box-shadow: 0 0 0 3px rgba($icon-color, .18);
+    border-color: $brand-primary-alt;
+    box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
   }
 }
 

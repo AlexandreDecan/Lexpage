@@ -86,7 +86,7 @@
   display: flex;
   margin: 18px 0;
   overflow: hidden;
-  border: 1px solid $line;
+  @include surface;
   border-radius: 14px;
 
   .board-post-icon {
@@ -199,8 +199,6 @@
     @include media-breakpoint-up(md) {
       .avatar {
         display: block;
-        width: 56px;
-        height: 56px;
         margin: 0 auto 5px;
       }
 
@@ -222,8 +220,7 @@
     grid-template-columns: 1fr auto;
     margin-bottom: 18px;
     padding: 12px 18px 6px;
-    background-color: $tint;
-    border: 1px solid $line;
+    @include surface;
     border-radius: 14px;
 
     .message-text {

@@ -45,7 +45,7 @@ blockquote {
   min-height: 20px;
   padding: 16px 20px;
   margin-bottom: 20px;
-  background-color: $tint-strong;
+  @include surface;
   border-radius: $border-radius-lg;
 
   > :last-child {
@@ -57,18 +57,33 @@ blockquote {
   }
 }
 
-// Default button: white, with a gray border
+// Default button: white, with a border
 .btn-default {
   @include button-variant(
     $btn-default-bg,
     $btn-default-border,
     $btn-default-color,
-    $hover-background: shade-color($btn-default-bg, 10%),
+    $hover-background: $tint-strong,
     $hover-border: shade-color($btn-default-border, 20%),
-    $hover-color: $gray-dark,
-    $active-background: shade-color($btn-default-bg, 10%),
+    $hover-color: $brand-primary,
+    $active-background: $tint-strong,
     $active-border: shade-color($btn-default-border, 20%),
-    $active-color: $gray-dark
+    $active-color: $brand-primary
+  );
+}
+
+// Secondary actions: tinted, as the buttons of the markup toolbar
+.btn-info {
+  @include button-variant(
+    $tint-strong,
+    $tint-strong,
+    $info-text,
+    $hover-background: $line,
+    $hover-border: $line,
+    $hover-color: $brand-primary,
+    $active-background: $line,
+    $active-border: $line,
+    $active-color: $brand-primary
   );
 }
 

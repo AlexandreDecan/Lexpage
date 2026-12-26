@@ -136,12 +136,11 @@ input[type="file"] {
 }
 
 .form-control, .form-select {
-  background-color: $tint;
+  background-color: white;
   border-color: $line;
   border-radius: 10px;
 
   &:focus {
-    background-color: white;
     border-color: $brand-primary-alt;
     box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
   }
@@ -164,10 +163,6 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
   }
 }
 
-.btn-primary {
-  @include button-variant($brand-primary-alt, $brand-primary-alt);
-}
-
 .pagination {
   gap: 4px;
 
@@ -175,12 +170,6 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
     min-width: 34px;
     border: none;
     font-variant-numeric: tabular-nums;
-  }
-}
-
-.btn-default {
-  &:hover {
-    background-color: color.adjust($btn-default-bg, $lightness: -5%);
   }
 }
 

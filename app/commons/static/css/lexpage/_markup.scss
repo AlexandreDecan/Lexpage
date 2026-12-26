@@ -7,10 +7,9 @@ form textarea.markup-input {
 }
 
 .markup-preview {
-  border: 1px solid $line;
+  @include surface;
   border-radius: 10px;
   padding: $padding-base-vertical $padding-base-horizontal;
-  background-color: $tint;
 }
 
 
@@ -110,21 +109,18 @@ form .markup-toolbar {
   }
 }
 
-// Displayed below the toolbar, over the textarea
+// Displayed below the textarea, without covering anything (see markup.js)
 .emoji-popup {
-  position: relative;
-  z-index: $zindex-popover;
+  margin-top: 8px;
+  scroll-margin: 12px;
 
   .emoji-popup-content {
-    position: absolute;
-    top: 0;
-    left: 0;
+    width: fit-content;
     max-width: 100%;
     overflow: hidden;
     background-color: white;
     border: 1px solid $line;
     border-radius: $border-radius-lg;
-    box-shadow: $menu-shadow;
   }
 
   .emoji-popup-message {

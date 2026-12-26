@@ -5,7 +5,7 @@
   text-align: center;
   margin-bottom: $padding-large-vertical;
   padding-bottom: 10px;
-  border-bottom: 1px dotted $mutedColor;
+  border-bottom: 1px solid $line;
 
   .avatar {
     margin-bottom: 2px;
@@ -70,7 +70,7 @@
       margin-top: 3px;
       margin-bottom: 3px;
       overflow: hidden;
-      background-color: $tint-strong;
+      @include surface;
       border-radius: 13px;
     }
 
@@ -208,7 +208,7 @@
 .birthday + .world-days {
   margin-top: $padding-large-vertical;
   padding-top: $padding-large-vertical;
-  border-top: 1px dotted $mutedColor;
+  border-top: 1px solid $line;
 }
 
 
