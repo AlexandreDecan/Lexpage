@@ -4,6 +4,8 @@ and that the other Selenium tests do not cover.
 """
 
 from blog.models import BlogPost
+from board.models import Message as BoardMessage
+from board.models import Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
@@ -317,10 +319,26 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
 
-    def test_picker_does_not_cover_the_textarea(self):
+    def assertPickerAboveToolbar(self):
+        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content").rect
+        toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
+        self.assertGreaterEqual(popup["y"], 0)
+        self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
+
+    def test_picker_is_above_the_toolbar(self):
+        thread = Thread.objects.create(title="Test", slug="test")
+        for _ in range(5):
+            BoardMessage(author=self.user, thread=thread, text="Hello").save()
+        url = reverse("board_thread_show", kwargs={"thread": thread.pk, "slug": thread.slug})
+        self.go(url)
+        position = self.selenium.find_element(By.ID, "id_text").rect["y"]
+        self.open_picker(url, "id_text")
+        self.assertPickerAboveToolbar()
+        self.assertAlmostEqual(self.textarea.rect["y"], position, delta=1)
+
+    def test_picker_without_room_above_the_toolbar(self):
         self.open_picker(reverse("board_create"), "id_text")
-        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content")
-        self.assertGreaterEqual(popup.rect["y"], self.textarea.rect["y"] + self.textarea.rect["height"])
+        self.assertPickerAboveToolbar()
 
     def test_buttons_below_the_picker_can_be_clicked(self):
         self.open_picker(reverse("board_create"), "id_text")

@@ -116,18 +116,29 @@ form .markup-toolbar {
   }
 }
 
-// Displayed below the textarea, without covering anything (see markup.js)
+// Displayed above the toolbar, over what precedes it, so that the textarea neither moves nor is covered
 .emoji-popup {
-  margin-top: 8px;
-  scroll-margin: 12px;
+  position: relative;
+  z-index: $zindex-sticky;  // below the navbar
 
   .emoji-popup-content {
-    width: fit-content;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: max-content;
+    scroll-margin: ($navbar-height + 24px) 0 12px;
     max-width: 100%;
     overflow: hidden;
     background-color: white;
     border: 1px solid $line;
     border-radius: $border-radius-lg;
+    box-shadow: $menu-shadow;
+  }
+
+  // Without enough room above the toolbar (see markup.js)
+  &.emoji-popup-inline .emoji-popup-content {
+    position: static;
+    box-shadow: none;
   }
 
   .emoji-popup-message {

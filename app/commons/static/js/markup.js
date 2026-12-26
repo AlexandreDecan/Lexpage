@@ -493,9 +493,10 @@ function get_emoji_picker(module, markup) {
 
 
 function toggle_emoji_picker(markup, target, button) {
-    /* Open the emoji picker below given target (or its preview), or close it if it is open.
+    /* Open the emoji picker above the toolbar of given target, or close it if it is open.
     The picker is only loaded the first time it is needed. */
-    var popup = target.nextAll(".emoji-popup");
+    var toolbar = button.closest(".markup-toolbar");
+    var popup = toolbar.prev(".emoji-popup");
     if (popup.length > 0) {
         popup.trigger("emoji:close");
         return;
@@ -504,12 +505,18 @@ function toggle_emoji_picker(markup, target, button) {
     var content = $("<div>", {"class": "emoji-popup-content"})
         .append("<p class='emoji-popup-message'><span class='fa-solid fa-spinner fa-spin'></span></p>");
     popup = $("<div>", {"class": "emoji-popup"}).append(content);
-    target.nextAll(".markup-preview").addBack().last().after(popup);
+    toolbar.before(popup);
+
+    // The tooltip of the button would be displayed over the picker
+    var tooltip = bootstrap.Tooltip.getInstance(button[0]);
+    tooltip.hide();
+    tooltip.disable();
 
     function close() {
         document.removeEventListener("click", close_outside);
         document.removeEventListener("keydown", close_on_escape);
         popup.remove();
+        tooltip.enable();
     }
     function close_outside(e) {
         if (!popup[0].contains(e.target) && !button[0].contains(e.target)) { close(); }
@@ -521,7 +528,7 @@ function toggle_emoji_picker(markup, target, button) {
         }
     }
     popup.on("emoji:close", close);
-    // Not "pointerdown": the elements below the picker move when it is closed, which would cancel the click on them
+    // Not "pointerdown": the elements below the picker may move when it is closed, which would cancel the click on them
     document.addEventListener("click", close_outside);
     document.addEventListener("keydown", close_on_escape);
 
@@ -533,8 +540,10 @@ function toggle_emoji_picker(markup, target, button) {
             markup_proceed(get_emoji_tag(e.detail.unicode || e.detail.name + " "), target);
         });
         content.empty().append(picker);
-        // The picker may be below the bottom of the screen
-        popup[0].scrollIntoView({block: "nearest"});
+        // Near the top of the page, there is no room above the toolbar: the picker moves it down
+        var top = popup.offset().top - content.outerHeight();
+        popup.toggleClass("emoji-popup-inline", top < parseFloat(content.css("scroll-margin-top")));
+        content[0].scrollIntoView({block: "nearest"});
     }).catch(function (error) {
         console.log(error);
         content.find(".emoji-popup-message").text("Impossible de charger les emojis.");
