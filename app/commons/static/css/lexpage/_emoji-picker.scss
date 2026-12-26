@@ -33,11 +33,6 @@
   }
 }
 
-// The label of the field would be visible behind the rounded corners of the picker
-.form-label:has(+ .emoji-popup) {
-  visibility: hidden;
-}
-
 .emoji-picker {
   display: flex;
   flex-direction: column;
