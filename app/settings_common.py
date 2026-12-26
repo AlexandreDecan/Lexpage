@@ -97,7 +97,7 @@ STORAGES = {
 
 MINIFY_JS = True
 MINIFY_CSS = True
-# List of path prefixes. The minifier removes spaces that matter in the HTML templates of the emoji picker.
+# List of path prefixes. The minifier may break the template literals of the emoji database, when it is updated.
 MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/emoji-picker/", "libs/jquery/src", "rest_framework/"]
 
 # Templates

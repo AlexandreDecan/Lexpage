@@ -27,10 +27,16 @@ $danger:                #d9534f;
 $min-contrast-ratio:    2.5;
 
 
+// Roles of the colors:
+// - $brand-primary: titles, main buttons, current page of the pagination;
+// - $brand-primary-alt: navbar and top of the blocks, links, focus of the fields;
+// - $tint, with a $line border: contents (messages, minichat, posts, wells), see the surface mixin;
+// - white, with a $line border: fields and secondary buttons;
+// - $tint-strong: small buttons and hovered elements.
 // Tints of the brand colors. $info-text is $brand-info, dark enough for small text: a theme whose $brand-info is
 // light or translucent has to set it, as well as $icon-color.
 $tint:                  color.mix($brand-primary-alt, white, 4%) !default;  // resting surfaces
-$tint-strong:           color.mix($brand-primary-alt, white, 9%) !default;  // hovered surfaces, bubbles
+$tint-strong:           color.mix($brand-primary-alt, white, 9%) !default;  // small buttons, hovered surfaces
 $line:                  color.mix($brand-primary, white, 17%) !default;     // hairlines
 $info-text:             color.adjust($brand-info, $lightness: -10%) !default;
 $icon-color:            $brand-info !default;                               // icon buttons, icons of the menus
@@ -123,12 +129,12 @@ $menu-shadow:               0 2px 6px rgba($gray-darker, .12), 0 16px 40px rgba(
 //== Buttons
 //
 
-$btn-default-color:              $gray-light;
+$btn-default-color:              $info-text;
 // Vertical position of the icons in the buttons, which depends on the font (see _components.scss):
 // centered for the system font (measured with Noto Sans, the system font of Linux)
 $btn-icon-vertical-align:        0.0625em !default;
 $btn-default-bg:                 #fff;
-$btn-default-border:             #ccc;
+$btn-default-border:             color.mix($brand-primary, white, 30%);
 
 
 //== Forms
@@ -185,7 +191,7 @@ $pagination-focus-color:               white;
 $pagination-focus-bg:                  $brand-info;
 
 $pagination-active-color:              white;
-$pagination-active-bg:                 $brand-primary-alt;
+$pagination-active-bg:                 $brand-primary;
 $pagination-active-border-color:       transparent;
 
 $pagination-disabled-color:            $gray-light;

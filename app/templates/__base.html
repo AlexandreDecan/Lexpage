@@ -28,8 +28,9 @@
         <script src="{% static "js/scripts.js" %}"></script>
         <script src="{% static "js/notifications.js" %}"></script>
         <script src="{% static "js/minichat.js" %}"></script>
-        <script src="{% static "js/markup.js" %}"
-            data-emoji-picker="{% static "libs/emoji-picker/emoji-picker.js" %}"
+        <script src="{% static "js/markup.js" %}"></script>
+        <script src="{% static "js/emoji-picker.js" %}"
+            data-emoji-database="{% static "libs/emoji-picker/database.js" %}"
             data-emoji-data="{% static "libs/emoji-picker/data.json" %}"></script>
 
     {% endblock javascript %}

@@ -4,6 +4,8 @@ and that the other Selenium tests do not cover.
 """
 
 from blog.models import BlogPost
+from board.models import Message as BoardMessage
+from board.models import Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
@@ -269,11 +271,13 @@ class MarkupToolbarTests(FrontendSeleniumTests):
 
 
 class EmojiPickerTests(FrontendSeleniumTests):
-    """emoji-picker-element, opened from the markup toolbars (markup.js)."""
+    """Emoji picker of the markup toolbars (emoji-picker.js), and the database of emoji-picker-element."""
 
     def setUp(self):
         super().setUp()
         self.login()
+        # The most used emojis and the skin tone are kept by the browser
+        self.selenium.execute_script("indexedDB.deleteDatabase('emoji-picker-element-fr')")
 
     def open_picker(self, url, field):
         self.go(url)
@@ -283,10 +287,11 @@ class EmojiPickerTests(FrontendSeleniumTests):
         ).find_element(By.CSS_SELECTOR, ".markup-emoji-button")
         self.scroll_to(self.button)
         self.button.click()
-        return self.wait_for("emoji-picker").shadow_root
+        self.wait_for(".emoji-list button, .emoji-list p")
+        return self.wait_for(".emoji-picker")
 
     def click_in(self, picker, css_selector):
-        # Elements are redrawn while the picker loads its data
+        # Elements are redrawn when another category is displayed
         WebDriverWait(self.selenium, self.timeout, ignored_exceptions=[exceptions.WebDriverException]).until(
             lambda _: picker.find_element(By.CSS_SELECTOR, css_selector).click() or True
         )
@@ -298,24 +303,105 @@ class EmojiPickerTests(FrontendSeleniumTests):
 
     def test_markdown_inserts_an_emoji(self):
         picker = self.open_picker(reverse("blog_draft_create"), "id_abstract")
-        self.click_in(picker, ".tabpanel button.emoji[id='emo-😀']")
+        self.click_in(picker, ".emoji-list button[title='visage rieur']")
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), "😀")
 
     def test_markdown_has_no_smiley(self):
         picker = self.open_picker(reverse("blog_draft_create"), "id_abstract")
-        WebDriverWait(self.selenium, self.timeout).until(
-            lambda _: picker.find_elements(By.CSS_SELECTOR, ".tabpanel button.emoji")
-        )
-        self.assertEqual(picker.find_elements(By.CSS_SELECTOR, "[data-group-id='-1'], .custom-emoji"), [])
+        self.wait_for(".emoji-frequent button")
+        self.assertEqual(picker.find_elements(By.CSS_SELECTOR, "[data-group='smileys'], .emoji-smiley"), [])
 
     def test_bbcode_inserts_a_smiley(self):
         picker = self.open_picker(reverse("board_create"), "id_text")
-        self.assertEqual(picker.find_element(By.CSS_SELECTOR, "[data-group-id='-1']").get_attribute("title"), "Lexpage")
-        self.click_in(picker, "[data-group-id='-1']")
-        self.click_in(picker, "button.custom-emoji[title='lol']")
+        self.click_in(picker, ".emoji-list button[title='lol']")
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
+
+    def test_bbcode_inserts_an_emoticon(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, ".emoji-list button[title='smile']")
+        self.assertPickerClosed()
+        self.assertEqual(self.textarea.get_attribute("value"), ":-) ")
+
+    def test_frequent_emojis(self):
+        def get_names():
+            self.wait_for(".emoji-frequent button")
+            buttons = self.selenium.find_elements(By.CSS_SELECTOR, ".emoji-frequent button")
+            return [button.get_attribute("title") for button in buttons]
+
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.assertEqual(get_names()[:3], ["smile", "wink", "bigsmile"])
+
+        # The ones of the user come first
+        self.click_in(picker, ".emoji-list button[title='applause']")
+        self.assertPickerClosed()
+        self.button.click()
+        self.assertEqual(get_names()[:3], ["applause", "smile", "wink"])
+
+    def test_categories(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, "[data-group='3']")
+        self.click_in(picker, ".emoji-list button[title='tête de singe']")
+        self.assertEqual(self.textarea.get_attribute("value"), "🐵")
+
+    def test_search_does_not_send_the_form(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        search = picker.find_element(By.CSS_SELECTOR, ".emoji-search")
+        search.send_keys("zzzzz")
+        self.wait_for(".emoji-list p")
+        search.clear()
+        search.send_keys("licorne")
+        self.wait_for(".emoji-list button[title*='licorne']")
+        search.send_keys(Keys.ENTER)
+        self.assertPickerClosed()
+        self.assertEqual(self.textarea.get_attribute("value"), "🦄")
+
+    def test_skin_tone_is_kept(self):
+        def select_thumb():
+            self.click_in(self.wait_for(".emoji-picker"), "[data-group='1']")
+            self.click_in(self.wait_for(".emoji-picker"), ".emoji-list button[title='pouce vers le bas']")
+            self.assertPickerClosed()
+
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, ".emoji-tone")
+        self.click_in(picker, ".emoji-tones button[title='Moyen']")
+        select_thumb()
+        self.button.click()
+        select_thumb()
+        self.assertEqual(self.textarea.get_attribute("value"), "👎🏽👎🏽")
+
+    def test_picker_is_between_the_navbar_and_the_toolbar(self):
+        # The page with the least room above the toolbar
+        thread = Thread.objects.create(title="Test", slug="test")
+        BoardMessage(author=self.user, thread=thread, text="Hello").save()
+        url = reverse("board_thread_reply", kwargs={"thread": thread.pk})
+        self.go(url)
+        position = self.selenium.find_element(By.ID, "id_text").rect["y"]
+
+        self.open_picker(url, "id_text")
+        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content").rect
+        navbar = self.selenium.find_element(By.CSS_SELECTOR, ".navbar").rect
+        toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
+        self.assertGreaterEqual(popup["y"], navbar["y"] + navbar["height"])
+        self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
+
+        # Not wider than the buttons of the toolbar
+        groups = self.selenium.find_elements(
+            By.CSS_SELECTOR, ".markup-toolbar > .btn-group:not(.markup-toolbar-toggle)"
+        )
+        self.assertGreaterEqual(popup["x"], groups[0].rect["x"] - 1)
+        self.assertLessEqual(popup["x"] + popup["width"], groups[-1].rect["x"] + groups[-1].rect["width"] + 1)
+        self.assertAlmostEqual(self.textarea.rect["y"], position, delta=1)
+
+    def test_other_buttons_can_be_clicked_while_the_picker_is_open(self):
+        self.open_picker(reverse("board_create"), "id_text")
+        submit = self.selenium.find_element(By.CSS_SELECTOR, "form.form button[type=submit]")
+        self.scroll_to(submit)
+        # The browser refuses the empty form, and gives the focus to its first field
+        submit.click()
+        self.assertPickerClosed()
+        self.assertEqual(self.selenium.switch_to.active_element.get_attribute("name"), "title")
 
     def test_picker_can_be_closed(self):
         self.open_picker(reverse("board_create"), "id_text")
@@ -323,11 +409,13 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
 
         self.button.click()
-        self.wait_for("emoji-picker")
+        self.wait_for(".emoji-picker")
         ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform()
         self.assertPickerClosed()
 
         self.button.click()
-        self.wait_for("emoji-picker")
-        self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2").click()
+        self.wait_for(".emoji-picker")
+        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+        self.scroll_to(outside)
+        outside.click()
         self.assertPickerClosed()

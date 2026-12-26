@@ -7,12 +7,18 @@ form textarea.markup-input {
 }
 
 .markup-preview {
-  border: 1px solid $line;
+  @include surface;
   border-radius: 10px;
   padding: $padding-base-vertical $padding-base-horizontal;
-  background-color: $tint;
 }
 
+
+// On large screens, as wide as the buttons, and so is the emoji picker that is added above the toolbar
+.markup-toolbar-container {
+  @include media-breakpoint-up(md) {
+    width: fit-content;
+  }
+}
 
 form .markup-toolbar {
   margin-bottom:10px;
@@ -116,55 +122,6 @@ form .markup-toolbar {
     }
   }
 }
-
-// Displayed below the toolbar, over the textarea
-.emoji-popup {
-  position: relative;
-  z-index: $zindex-popover;
-
-  .emoji-popup-content {
-    position: absolute;
-    top: 0;
-    left: 0;
-    max-width: 100%;
-    overflow: hidden;
-    background-color: white;
-    border: 1px solid $line;
-    border-radius: $border-radius-lg;
-    box-shadow: $menu-shadow;
-  }
-
-  .emoji-popup-message {
-    margin: 0;
-    padding: 20px 40px;
-    color: $text-muted;
-    text-align: center;
-  }
-
-  emoji-picker {
-    --border-size: 0;
-    --border-color: #{$line};
-    --indicator-color: #{$brand-primary-alt};
-    --button-hover-background: #{$tint-strong};
-    --button-active-background: #{$line};
-    --input-border-color: #{$line};
-    --input-border-radius: #{$border-radius-control};
-    --input-padding: 4px 10px;
-    --outline-color: #{$brand-info};
-    --category-font-size: #{$font-size-sm};
-
-    max-width: 100%;
-    height: 340px;
-
-    // The ten categories fit in the width of a phone
-    @include media-breakpoint-down(sm) {
-      --num-columns: 7;
-      --category-emoji-size: 1.125rem;
-      --category-emoji-padding: 4px;
-    }
-  }
-}
-
 
 // Background of the nested quotes: the deeper, the darker. $levels are the percentages of the brand color, and the
 // names are darker from the level $dark-names.

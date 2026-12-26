@@ -141,12 +141,15 @@ h2 {
 }
 
 /*********** Avatars of the posts and of the messages */
-// Smaller than the other large avatars; no arms on small screens, where the name is next to the avatar
-.post-show .post-avatar .avatar, .board-message .message-side .avatar {
+// Smaller than the other large avatars
+.post-show .post-avatar .avatar {
   @include nowel-snowman-arms(56px);
 }
 
+// Short arms, that do not reach the message. None on small screens, where the name is next to the avatar
 .board-message .message-side .avatar {
+  @include nowel-snowman-arms(46px);
+
   @include media-breakpoint-down(md) {
     @include nowel-snow-cap(4px);
     border: none;

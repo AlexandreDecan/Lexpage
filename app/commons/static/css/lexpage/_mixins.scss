@@ -6,6 +6,12 @@
   box-shadow: 0 0px (2 + 3*$depthpx) $depthpx rgba(0, 0, 0, 0.3);
 }
 
+// Block with a content: message, post, well...
+@mixin surface {
+  background-color: $tint;
+  border: 1px solid $line;
+}
+
 // Icon-only button: no border, and a background when hovered
 @mixin icon-button($color: $icon-color, $hover-bg: $tint-strong) {
   color: $color;

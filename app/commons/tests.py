@@ -550,6 +550,12 @@ class SmileyTests(TestCase):
             for code, _, emoji in emoticon_list:
                 self.assertEqual(smiley(f"a {code} b"), f"a {emoji} b")
 
+    def test_emoji_picker_has_the_same_emoticons(self):
+        script = (settings.BASE_DIR / "commons/static/js/emoji-picker.js").read_text()
+        for code, name, _ in emoticon_list:
+            if code != "o_O":  # same smiley as "o.O"
+                self.assertIn(f'"{name}": "{code}"', script)
+
     @override_settings(EMOTICONS_AS_EMOJIS=True)
     def test_code_is_not_converted(self):
         for template, text, expected in (
