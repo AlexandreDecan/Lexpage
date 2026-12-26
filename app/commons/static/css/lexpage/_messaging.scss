@@ -60,13 +60,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0 12px;
-  margin: 0 (-12px);
   padding: 10px 4px 10px 12px;
-  border-radius: 10px;
-
-  &:hover {
-    background-color: $tint;
-  }
+  @include list-row;
 
   .messaging-conversation-title, .messaging-conversation-text {
     display: block;
@@ -139,36 +134,15 @@
     z-index: 3;
   }
 
-  .dropdown-menu {
-    padding: 8px;
-    border: none;
-    border-radius: 14px;
-    box-shadow: $menu-shadow;
-  }
-
-  .dropdown-item {
-    padding: 6px 12px;
-    color: $body-color;
-    border-radius: 8px;
-
-    &:hover, &:focus {
-      background-color: $tint-strong;
-    }
-  }
-
   &.messaging-conversation-unread {
     .messaging-conversation-title {
       font-weight: 700;
 
       &::before {
-        content: "";
+        @include status-dot;
         display: inline-block;
-        width: 8px;
-        height: 8px;
         margin-right: 7px;
         vertical-align: .1em;
-        border-radius: 50%;
-        background-color: $danger;
       }
     }
 

@@ -18,7 +18,6 @@ $gray-lighter:           color.adjust($gray-base, $lightness: 93.5%) !default; /
 $mutedColor:            lightgray;
 
 $primary:               $brand-primary;
-$info:                  $brand-info;
 $success:               #5cb85c;
 $warning:               #f0ad4e;
 $danger:                #d9534f;
@@ -41,6 +40,7 @@ $line:                  color.mix($brand-primary, white, 17%) !default;     // h
 $info-text:             color.adjust($brand-info, $lightness: -10%) !default;
 $icon-color:            $brand-info !default;                               // icon buttons, icons of the menus
 $icon-button-bg:        transparent !default;
+$info:                  $icon-color;                                        // readable, contrary to $brand-info
 
 
 //== Scaffolding
@@ -79,6 +79,11 @@ $headings-line-height:    1.1;
 $headings-margin-bottom:  10px;
 $headings-color:          $brand-primary;
 
+// Titles of the blocks (h2), that most themes decorate
+$title-font-family:       inherit !default;
+$title-border:            2px solid rgba($brand-primary-alt, .15) !default;
+$title-shadow:            none !default;
+
 
 //== Spacing
 // Bootstrap 3 paddings, used by the Lexpage styles
@@ -109,12 +114,13 @@ $container-max-widths: (
 //== Components
 //
 
-$border-radius-sm:          4px !default;
-$border-radius:             8px !default;
-$border-radius-lg:          12px !default;
-$border-radius-control:     9px !default;   // buttons, links of the navbar
+$border-radius-sm:          4px !default;   // extra small buttons, corner of a bubble next to its author
+$border-radius:             8px !default;   // items of the menus, small popups
+$border-radius-control:     9px !default;   // buttons, fields, links of the navbar, rows of the lists, quotes
+$border-radius-lg:          14px !default;  // surfaces (messages, posts, wells) and menus
 $markup-toolbar-radius:     $border-radius-control !default;  // groups of buttons of the markup toolbar
 $border-radius-block:       16px !default;  // content blocks
+$block-border-width:        4px;            // colored top of the content blocks
 
 // Soft shadows of the navbar, the content blocks and the buttons
 $soft-shadow:               0 6px 20px rgba(0, 0, 0, .25);
@@ -147,14 +153,16 @@ $form-label-margin-bottom:        5px;
 //== Dropdowns
 //
 
-$dropdown-padding-y:             5px;
-$dropdown-item-padding-y:        3px;
-$dropdown-item-padding-x:        20px;
-$dropdown-header-padding-y:      3px;
-$dropdown-header-padding-x:      20px;
-$dropdown-link-color:            $brand-primary-alt;
-$dropdown-link-hover-color:      #fff;
-$dropdown-link-hover-bg:         $brand-primary-alt;
+$dropdown-padding-x:             8px;
+$dropdown-padding-y:             8px;
+$dropdown-border-width:          0;
+$dropdown-border-radius:         $border-radius-lg;
+$dropdown-item-padding-y:        6px;
+$dropdown-item-padding-x:        12px;
+$dropdown-header-color:          $info-text;
+$dropdown-link-color:            $body-color;
+$dropdown-link-hover-color:      $brand-primary-alt;
+$dropdown-link-hover-bg:         $tint-strong;
 $dropdown-link-active-color:     #fff;
 $dropdown-link-active-bg:        $brand-primary-alt;
 
@@ -179,16 +187,16 @@ $navbar-counter-ring:              $navbar-default-bg !default;
 //== Pagination
 //
 
-$pagination-color:                     $brand-info;
+$pagination-color:                     $info-text;
 $pagination-bg:                        transparent;
 $pagination-border-color:              $mutedColor;
 
 $pagination-hover-color:               $brand-primary-alt;
 $pagination-hover-bg:                  $tint-strong;
-$pagination-hover-border-color:        $brand-info;
+$pagination-hover-border-color:        $icon-color;
 
 $pagination-focus-color:               white;
-$pagination-focus-bg:                  $brand-info;
+$pagination-focus-bg:                  $icon-color;
 
 $pagination-active-color:              white;
 $pagination-active-bg:                 $brand-primary;

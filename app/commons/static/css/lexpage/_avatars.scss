@@ -1,34 +1,31 @@
 /*********** Avatar */
-.avatar, .smallavatar, .verysmallavatar {
-  border-radius: 50%;
-}
-
+// The size is set with --avatar-size, never with width and height: the themes whose avatars have another shape, or a
+// decoration, compute it from this size.
 .avatar {
-  width:80px;
-  height:80px;
+  --avatar-size: 80px;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
   border: $avatar-border;
+  border-radius: 50%;
   box-shadow: $avatar-shadow;
   background-color: $tint-strong;
   transition: border-radius 0.4s ease-out;
 
   &:hover {
-    border-radius: 8px;
+    border-radius: $border-radius;
   }
 
   &.smallavatar {
-    width:40px;
-    height:40px;
+    --avatar-size: 40px;
   }
 
   &.verysmallavatar {
-    width:30px;
-    height:30px;
+    --avatar-size: 30px;
   }
 
   &.smallavatar, &.verysmallavatar {
-    // @include z-depth(2);
     &:hover {
-      border-radius: 4px;
+      border-radius: $border-radius-sm;
     }
   }
 
@@ -69,43 +66,39 @@
   }
 }
 
-/*********** Autocomplete */
-.autocomplete-suggestions {
-  border: 1px solid $line;
-  background: white;
-  cursor: default;
+/*********** Suggestions: autocomplete (authors, tags) and mentions (Tribute.js) */
+.autocomplete-suggestions, .tribute-container {
+  @include popup;
   overflow: auto;
-  @include z-depth(3);
+  cursor: default;
+
+  strong {
+    font-weight: normal;
+    color: $link-color;
+  }
+}
+
+.autocomplete-suggestion, .tribute-container li {
+  padding: $padding-xs-vertical $padding-xs-horizontal;
+  white-space: nowrap;
 }
 
 .autocomplete-suggestion {
-  padding: $padding-xs-vertical $padding-xs-horizontal;
-  white-space: nowrap;
   overflow: hidden;
 }
 
-.autocomplete-selected {
+.autocomplete-selected, .tribute-container li.highlight {
   background: $tint-strong;
 }
 
-.autocomplete-suggestions strong {
-  font-weight: normal; color: $link-color;
-}
-
-/*********** Mentions (Tribute.js) */
 .tribute-container {
   position: absolute;
   top: 0;
   left: 0;
   max-height: 300px;
   max-width: 500px;
-  overflow: auto;
   display: block;
   z-index: 9999;
-  border: 1px solid $line;
-  background: white;
-  cursor: default;
-  @include z-depth(3);
 
   ul {
     margin: 0;
@@ -114,16 +107,6 @@
   }
 
   li {
-    padding: $padding-xs-vertical $padding-xs-horizontal;
-    white-space: nowrap;
     cursor: pointer;
-  }
-
-  li.highlight {
-    background: $tint-strong;
-  }
-
-  strong {
-    font-weight: normal; color: $link-color;
   }
 }

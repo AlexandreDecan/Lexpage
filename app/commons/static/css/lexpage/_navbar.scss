@@ -149,10 +149,6 @@
 
   .dropdown-menu {
     --#{$prefix}dropdown-spacer: 0;
-    border: none;
-    padding: 8px;
-    border-radius: 14px;
-    box-shadow: $menu-shadow;
 
     @include media-breakpoint-up(md) {
       margin-top: 4px;
@@ -169,26 +165,10 @@
     }
   }
 
-  .dropdown-header {
-    padding: 8px 12px 4px;
-    font-size: $font-size-sm;
-    font-weight: 600;
-    color: $info-text;
-  }
-
   .dropdown-item {
-    padding: 6px 12px;
-    color: $body-color;
-    border-radius: 8px;
-
     > [class*="fa-"] {
       margin-right: 4px;
       color: $icon-color;
-    }
-
-    &:hover, &:focus {
-      color: $brand-primary-alt;
-      background-color: $tint-strong;
     }
 
     &.disabled, &:disabled {
@@ -227,8 +207,7 @@
     margin-top:-10px;
     margin-left:10px;
     margin-bottom:-40px;
-    width: 60px;
-    height: 60px;
+    --avatar-size: 60px;
 
     transition: opacity 0.5s linear;
     @include z-depth(3);
@@ -238,8 +217,7 @@
     }
 
     @include media-breakpoint-down(md) {
-      width: 40px;
-      height: 40px;
+      --avatar-size: 40px;
     }
   }
 
@@ -262,7 +240,7 @@
 
 .notification {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: $border-radius;
 
   &:hover {
     background-color: $tint;

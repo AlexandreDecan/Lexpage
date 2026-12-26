@@ -11,8 +11,7 @@
     margin-bottom: 2px;
 
     &.smallavatar {
-      width: 34px;
-      height: 34px;
+      --avatar-size: 34px;
     }
   }
 }
@@ -33,7 +32,7 @@
   @include icon-button;
   background-color: $tint;
   border-color: $line;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 $border-radius-control $border-radius-control 0;
 
   &:hover, &:focus-visible {
     color: $brand-primary-alt;
@@ -58,8 +57,7 @@
     margin-bottom: 12px;
 
     .avatar {
-      width: 28px;
-      height: 28px;
+      --avatar-size: 28px;
       vertical-align: top;
     }
 
@@ -71,7 +69,7 @@
       margin-bottom: 3px;
       overflow: hidden;
       @include surface;
-      border-radius: 13px;
+      border-radius: $border-radius-lg;
     }
 
     .minichat-text {
@@ -90,7 +88,7 @@
       .minichat-group {
         margin-left: auto;
         margin-right: 35px;
-        border-top-right-radius: 4px;
+        border-top-right-radius: $border-radius-sm;
       }
     }
 
@@ -100,7 +98,7 @@
       }
       .minichat-group {
         margin-left: 35px;
-        border-top-left-radius: 4px;
+        border-top-left-radius: $border-radius-sm;
       }
       .minichat-text.new {
         box-shadow: inset 3px 0 0 color.adjust($danger, $lightness: 5%);
@@ -175,7 +173,7 @@
     bottom: 0;
     left: -4px;
     width: 8px;
-    background: linear-gradient(to right, transparent 3px, var(--bs-danger) 3px, var(--bs-danger) 5px, transparent 5px);
+    background: linear-gradient(to right, transparent 3px, $danger 3px, $danger 5px, transparent 5px);
   }
 }
 

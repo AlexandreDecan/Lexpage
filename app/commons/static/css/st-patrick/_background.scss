@@ -1,8 +1,4 @@
 body {
-    background: url('/static/images/st-patrick/beer.svg') no-repeat bottom right, url(/static/images/st-patrick/clovers.png);
-    background-color: color.adjust($brand-primary, $lightness: -20%);
-}
-
-.footer .container p:first-child:after {
-    content: " — bière arrière plan: CC-BY-SA 3.0 by Ocatecir";
+  background: url('/static/images/st-patrick/beer.svg') no-repeat bottom right, url('/static/images/st-patrick/clovers.png');
+  background-color: color.adjust($brand-primary, $lightness: -20%);
 }

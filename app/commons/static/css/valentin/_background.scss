@@ -1,76 +1,15 @@
-// A fixed pattern of small hearts on a blush gradient, plus two layers of hearts that rise slowly and sway lightly
-// from side to side. As in the Nowel theme, the layers are only moved (transform for the rise, translate for the
-// sway, which add up), so that the browser animates them without repainting the page.
+// A fixed pattern of small hearts on a blush gradient, plus two layers of rising hearts (see lexpage/_mixins.scss)
 body {
   background-color: $valentin-blush;
 }
 
-// The fixed pattern does not scroll with the page. It has its own fixed layer, below the rising hearts, because
-// iOS does not properly support "background-attachment: fixed".
-html::before {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background:
-    url('/static/images/valentin/pattern.svg'),
-    linear-gradient(to bottom, $valentin-blush, color.mix($valentin-rose, $valentin-blush, 60%));
-}
+@include fixed-background(#{url('/static/images/valentin/pattern.svg'), linear-gradient(to bottom, $valentin-blush, color.mix($valentin-rose, $valentin-blush, 60%))});
 
-body::before, body::after {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  // Wider than the screen, so that the sway never uncovers its edges
-  left: -40px;
-  right: -40px;
-  pointer-events: none;
-  will-change: transform;
-}
-
-// Each layer is one image tile taller than the screen, and rises by exactly one tile before looping
 body::before {
-  top: 0;
-  bottom: -460px;
-  background-image: url('/static/images/valentin/hearts-near.svg');
-  animation:
-    valentin-rise-near 26s linear infinite,
-    valentin-sway-near 5s ease-in-out infinite alternate;
+  @include drifting-layer(valentin-rise-near, url('/static/images/valentin/hearts-near.svg'), -460px, 26s, 15px, 5s);
 }
 
 body::after {
-  top: 0;
-  bottom: -580px;
-  background-image: url('/static/images/valentin/hearts-far.svg');
+  @include drifting-layer(valentin-rise-far, url('/static/images/valentin/hearts-far.svg'), -580px, 44s, -10px, 8s, -3s);
   background-position: 230px 0;
-  animation:
-    valentin-rise-far 44s linear infinite,
-    valentin-sway-far 8s ease-in-out -3s infinite alternate;
-}
-
-@keyframes valentin-rise-near {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, -460px, 0); }
-}
-
-@keyframes valentin-rise-far {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, -580px, 0); }
-}
-
-@keyframes valentin-sway-near {
-  from { translate: -15px 0; }
-  to { translate: 15px 0; }
-}
-
-@keyframes valentin-sway-far {
-  from { translate: 10px 0; }
-  to { translate: -10px 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before, body::after {
-    animation: none;
-  }
 }

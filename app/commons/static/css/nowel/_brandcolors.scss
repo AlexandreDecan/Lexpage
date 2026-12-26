@@ -15,6 +15,11 @@ $nowel-snow-shade:      #dbe7f1;
 // Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
 $info-text:             $brand-primary-alt;
 $icon-color:            $brand-primary;
+
+// Titles
+$title-font-family:     Damion, cursive;
+$title-border:          none;
+$title-shadow:          0 2px 3px rgba($brand-primary-alt, .2);
 $h2-font-scale:         1.35;
 
 // The red of the other themes would not be visible on this navbar

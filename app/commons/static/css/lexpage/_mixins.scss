@@ -24,3 +24,123 @@
     border-color: transparent;
   }
 }
+
+@mixin icon-button-danger {
+  @include icon-button($danger, rgba($danger, .1));
+}
+
+// Row of a list, whose background overflows from the text when hovered
+@mixin list-row {
+  margin: 0 (-12px);
+  border-radius: $border-radius-control;
+
+  &:hover {
+    background-color: $tint;
+  }
+}
+
+// Small disc in front of the unread contents
+@mixin status-dot($color: $danger) {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: $color;
+}
+
+// List or panel displayed over the content
+@mixin popup($radius: $border-radius) {
+  background-color: white;
+  border: 1px solid $line;
+  border-radius: $radius;
+  box-shadow: $menu-shadow;
+}
+
+// Field that has the focus
+@mixin field-focus {
+  border-color: $brand-primary-alt;
+  box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
+}
+
+
+//== Decorations of the themes
+//
+
+// Garland that hangs below the navbar, with some room for it above the slogan. $image is repeated horizontally.
+@mixin navbar-garland($image, $height) {
+  .navbar {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: $height;
+      background: $image repeat-x left top / auto 100%;
+      pointer-events: none;
+      transition: opacity .2s ease-in-out;
+    }
+
+    // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
+    &.navbar-hidden::after {
+      opacity: 0;
+    }
+  }
+
+  .subheader {
+    margin-top: 8px + $navbar-height + $height;
+  }
+}
+
+// Background that does not scroll with the page. It has its own fixed layer, below the drifting ones, because iOS
+// does not properly support "background-attachment: fixed".
+@mixin fixed-background($background) {
+  html::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: $background;
+  }
+}
+
+// Layer that slowly crosses the screen and sways lightly from side to side, for body::before and body::after.
+// It is only moved (transform for the crossing, translate for the sway, which add up), so that the browser animates
+// it without repainting the page.
+// - $name: unique name of the animations;
+// - $tile: height of the image; the layer is one tile taller than the screen, and moves by exactly one tile before
+//   looping: downwards, or upwards if it is negative;
+// - $sway: sideways move, that starts on the left, or on the right if it is negative.
+@mixin drifting-layer($name, $image, $tile, $duration, $sway, $sway-duration, $sway-delay: 0s) {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: math.min(0px, -$tile);
+  bottom: math.min(0px, $tile);
+  // Wider than the screen, so that the sway never uncovers its edges
+  left: -40px;
+  right: -40px;
+  pointer-events: none;
+  will-change: transform;
+  background-image: $image;
+  animation:
+    #{$name} $duration linear infinite,
+    #{$name}-sway $sway-duration ease-in-out $sway-delay infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @at-root {
+    @keyframes #{$name} {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(0, $tile, 0); }
+    }
+
+    @keyframes #{$name}-sway {
+      from { translate: (-$sway) 0; }
+      to { translate: $sway 0; }
+    }
+  }
+}

@@ -17,6 +17,11 @@ $info-text:             $brand-primary;
 $icon-color:            $brand-primary-alt;
 $icon-button-bg:        $valentin-rose;  // makes the heart-shaped buttons visible
 $markup-toolbar-radius: 50rem;
+
+// Titles, underlined by an arrow (see _override.scss)
+$title-font-family:     "Dancing Script", cursive;
+$title-border:          none;
+$title-shadow:          0 2px 3px rgba($brand-primary, .15);
 $h2-font-scale:         1.25;
 
 // The red of the other themes would not be visible on this navbar

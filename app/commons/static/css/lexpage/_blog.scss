@@ -53,7 +53,7 @@
     span {
       margin-left: -5px;
       width: 50px;
-      color: $brand-info;
+      color: $icon-color;
       text-align: center;
     }
   }
@@ -85,8 +85,7 @@
 
     .avatar {
       display: block;
-      width: 56px;
-      height: 56px;
+      --avatar-size: 56px;
       margin: auto;
     }
 
@@ -145,8 +144,7 @@
 
       .avatar {
         @extend .verysmallavatar;
-        width: 26px;
-        height: 26px;
+        --avatar-size: 26px;
       }
     }
 
@@ -187,7 +185,7 @@
         }
 
         &.with-comment a {
-          background-color: $info;
+          background-color: $icon-color;
         }
 
         &.without-comment a {
@@ -240,7 +238,6 @@
 
     .avatar {
       display: block;
-      height: 30px;
     }
   }
 
@@ -321,182 +318,6 @@
   }
 
   .quickshare-form:focus-within .quickshare-form-content {
-    border-color: $brand-primary-alt;
-    box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
-  }
-}
-
-
-.post-list-flat {
-
-  .post-embed {
-    display: none;
-  }
-}
-
-
-.post-list-flat .post-content {
-  @include z-depth(1);
-
-  &:hover {
-    @include z-depth(0);
-  }
-
-  .post-title {
-    .post-icon {
-      color: $brand-primary;
-    }
-  }
-
-
-  // Behavior for small thumbnails
-  &.post-item-small {
-    margin: $padding-small-vertical 0px 2 * $padding-small-vertical 0px;
-    padding: $padding-small-vertical $padding-small-horizontal;
-
-    .post-tags, .post-comment, .post-next, .post-date, .post-icon-bg {
-      display: none;
-    }
-
-    .post-title,
-    .post-abstract,
-    .post-abstract .markdown,
-    .post-abstract .markdown p {
-      display: inline;
-      font-size: $font-size-sm;
-    }
-
-    .post-title {
-      a {
-        color: $brand-primary;
-        font-weight: bold;
-      }
-
-      &:after {
-        content: '\2013';
-      }
-
-      .post-icon {
-        font-size: $font-size-base;
-        float: left;
-        margin-right: $padding-small-horizontal;
-      }
-    }
-
-    .avatar {
-      @extend .verysmallavatar;
-      float: right;
-      margin-right: -2 * $padding-base-horizontal;
-    }
-  }
-
-  // Behavior for large thumbnails
-  &.post-item-large {
-    margin: $padding-base-vertical 0px 2 * $padding-base-vertical 0px;
-    padding: $padding-base-vertical $padding-base-horizontal;
-    min-height: 120px;
-
-    .post-embed {
-      display: block;
-      float: left;
-      a {
-        margin-right: $padding-base-horizontal;
-        img {
-          @include media-breakpoint-down(md) {
-            max-width: 12em;
-            max-height: 6em;
-          }
-          @include media-breakpoint-up(md) {
-            max-width: 16em;
-            max-height: 8em;
-          }
-        }
-      }
-    }
-
-    .post-icon-bg {
-      span {
-        vertical-align: super;
-        margin-top: 15px;
-        font-size: 120px;
-        color: rgba(0, 0, 0, 0.1);
-      }
-
-      display: block;
-      position: absolute;
-      right: $padding-base-horizontal * 3;
-
-      z-index: 1;
-    }
-
-    .post-wrapper {
-      position: relative;
-      z-index: 2;
-    }
-
-    .post-title {
-      height: 38px;
-      padding: 0px;
-      display: table;
-
-      .post-icon {
-        font-size: 2em;
-        float: left;
-        padding: $padding-base-vertical $padding-base-horizontal;
-        padding-left: 0px;
-      }
-      a {
-        color: $brand-primary;
-        font-weight: bold;
-        display: table-cell;
-        vertical-align: middle;
-      }
-    }
-
-    .post-tags {
-      clear: both;
-      padding-top: 2 * $padding-base-vertical;
-
-      &, a {
-        color: $text-muted;
-        font-size: $font-size-sm;
-      }
-    }
-    .post-abstract {
-      .markdown p {
-        display: inline;
-      }
-      .post-next {
-        display: inline;
-        margin-left:10px;
-        white-space: nowrap;
-      }
-    }
-
-
-    .post-metadata {
-      text-align: center;
-      border-bottom: 2px dotted $brand-primary;
-      margin-bottom: $padding-base-vertical;
-
-      .post-comment {
-        float: left;
-        a {
-          color: $text-muted;
-        }
-      }
-      .post-date {
-        color: $text-muted;
-      }
-      .post-avatar {
-        float: right;
-        margin-top: 0px;
-        margin-right: -2 * $padding-base-horizontal;
-        .avatar {
-          @extend .smallavatar;
-        }
-      }
-    }
-
+    @include field-focus;
   }
 }
