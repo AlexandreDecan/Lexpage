@@ -123,9 +123,10 @@ form .markup-toolbar {
 
   .emoji-popup-content {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
+    bottom: 6px;
+    // A bit wider than the field, otherwise its label would be visible behind the rounded corners
+    right: -6px;
+    left: -6px;
     // Low enough to fit between the navbar and the toolbar, even on the pages that only have a title above it
     height: 206px;
     scroll-margin: ($navbar-height + 20px) 0 12px;
@@ -143,10 +144,11 @@ form .markup-toolbar {
     text-align: center;
   }
 
-  // The variables of the component, then those of the styles added by markup.js
+  // Only the CSS variables documented by the component, so that its updates do not break the style
   emoji-picker {
     --num-columns: 8;
-    --emoji-padding: 6px;
+    --emoji-padding: 4px;
+    --category-font-size: 0;  // no title above the emojis: it would take the place of a line
     --category-emoji-size: 1rem;
     --border-size: 0;
     --border-color: #{$line};
@@ -161,23 +163,19 @@ form .markup-toolbar {
     --input-placeholder-color: #{$text-muted};
     --outline-color: #{$brand-primary-alt};
 
-    --lexpage-icon-color: #{$icon-color};
-    --lexpage-icon-active-color: #{$brand-primary};
-    --lexpage-header-background: #{$tint};
-
     width: 100%;
     height: 100%;
 
     @include media-breakpoint-up(md) {
-      --num-columns: 12;
+      --num-columns: 14;
     }
 
     @include media-breakpoint-up(lg) {
-      --num-columns: 16;
+      --num-columns: 18;
     }
 
     @include media-breakpoint-up(xl) {
-      --num-columns: 18;
+      --num-columns: 22;
     }
   }
 }
