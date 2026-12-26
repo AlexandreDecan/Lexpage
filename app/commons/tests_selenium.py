@@ -271,11 +271,13 @@ class MarkupToolbarTests(FrontendSeleniumTests):
 
 
 class EmojiPickerTests(FrontendSeleniumTests):
-    """emoji-picker-element, opened from the markup toolbars (markup.js)."""
+    """Emoji picker of the markup toolbars (emoji-picker.js), and the database of emoji-picker-element."""
 
     def setUp(self):
         super().setUp()
         self.login()
+        # The most used emojis and the skin tone are kept by the browser
+        self.selenium.execute_script("indexedDB.deleteDatabase('emoji-picker-element-fr')")
 
     def open_picker(self, url, field):
         self.go(url)
@@ -285,10 +287,11 @@ class EmojiPickerTests(FrontendSeleniumTests):
         ).find_element(By.CSS_SELECTOR, ".markup-emoji-button")
         self.scroll_to(self.button)
         self.button.click()
-        return self.wait_for("emoji-picker").shadow_root
+        self.wait_for(".emoji-list button, .emoji-list p")
+        return self.wait_for(".emoji-picker")
 
     def click_in(self, picker, css_selector):
-        # Elements are redrawn while the picker loads its data
+        # Elements are redrawn when another category is displayed
         WebDriverWait(self.selenium, self.timeout, ignored_exceptions=[exceptions.WebDriverException]).until(
             lambda _: picker.find_element(By.CSS_SELECTOR, css_selector).click() or True
         )
@@ -300,24 +303,75 @@ class EmojiPickerTests(FrontendSeleniumTests):
 
     def test_markdown_inserts_an_emoji(self):
         picker = self.open_picker(reverse("blog_draft_create"), "id_abstract")
-        self.click_in(picker, ".tabpanel button.emoji[id='emo-😀']")
+        self.click_in(picker, ".emoji-list button[title='visage rieur']")
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), "😀")
 
     def test_markdown_has_no_smiley(self):
         picker = self.open_picker(reverse("blog_draft_create"), "id_abstract")
-        WebDriverWait(self.selenium, self.timeout).until(
-            lambda _: picker.find_elements(By.CSS_SELECTOR, ".tabpanel button.emoji")
-        )
-        self.assertEqual(picker.find_elements(By.CSS_SELECTOR, "[data-group-id='-1'], .custom-emoji"), [])
+        self.wait_for(".emoji-frequent button")
+        self.assertEqual(picker.find_elements(By.CSS_SELECTOR, "[data-group='smileys'], .emoji-smiley"), [])
 
     def test_bbcode_inserts_a_smiley(self):
         picker = self.open_picker(reverse("board_create"), "id_text")
-        self.assertEqual(picker.find_element(By.CSS_SELECTOR, "[data-group-id='-1']").get_attribute("title"), "Lexpage")
-        self.click_in(picker, "[data-group-id='-1']")
-        self.click_in(picker, "button.custom-emoji[title='lol']")
+        self.click_in(picker, ".emoji-list button[title='lol']")
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
+
+    def test_frequent_emojis(self):
+        def get_names():
+            self.wait_for(".emoji-frequent button")
+            buttons = self.selenium.find_elements(By.CSS_SELECTOR, ".emoji-frequent button")
+            return [button.get_attribute("title") for button in buttons]
+
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.assertEqual(get_names()[:3], ["bigsmile", "smile", "broken"])
+
+        # The ones of the user come first
+        self.click_in(picker, ".emoji-list button[title='applause']")
+        self.assertPickerClosed()
+        self.button.click()
+        self.assertEqual(get_names()[:3], ["applause", "bigsmile", "smile"])
+
+    def test_categories(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, "[data-group='3']")
+        self.click_in(picker, ".emoji-list button[title='tête de singe']")
+        self.assertEqual(self.textarea.get_attribute("value"), "🐵")
+
+    def test_search_does_not_send_the_form(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        search = picker.find_element(By.CSS_SELECTOR, ".emoji-search")
+        search.send_keys("zzzzz")
+        self.wait_for(".emoji-list p")
+        search.clear()
+        search.send_keys("licorne")
+        self.wait_for(".emoji-list button[title*='licorne']")
+        search.send_keys(Keys.ENTER)
+        self.assertPickerClosed()
+        self.assertEqual(self.textarea.get_attribute("value"), "🦄")
+
+    def test_skin_tone_is_kept(self):
+        def select_thumb():
+            self.click_in(self.wait_for(".emoji-picker"), "[data-group='1']")
+            self.click_in(self.wait_for(".emoji-picker"), ".emoji-list button[title='pouce vers le bas']")
+            self.assertPickerClosed()
+
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, ".emoji-tone")
+        self.click_in(picker, ".emoji-tones button[title='Moyen']")
+        select_thumb()
+        self.button.click()
+        select_thumb()
+        self.assertEqual(self.textarea.get_attribute("value"), "👎🏽👎🏽")
+
+    def test_keyboard(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        picker.find_element(By.CSS_SELECTOR, ".emoji-search").send_keys(Keys.ARROW_DOWN)
+        actions = ActionChains(self.selenium)
+        actions.send_keys(Keys.ARROW_RIGHT, Keys.ARROW_RIGHT, Keys.ARROW_LEFT, Keys.ENTER).perform()
+        self.assertPickerClosed()
+        self.assertEqual(self.textarea.get_attribute("value"), ":angel2: ")
 
     def test_picker_is_between_the_navbar_and_the_toolbar(self):
         # The page with the least room above the toolbar
@@ -350,12 +404,12 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
 
         self.button.click()
-        self.wait_for("emoji-picker")
+        self.wait_for(".emoji-picker")
         ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform()
         self.assertPickerClosed()
 
         self.button.click()
-        self.wait_for("emoji-picker")
+        self.wait_for(".emoji-picker")
         outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
         self.scroll_to(outside)
         outside.click()
