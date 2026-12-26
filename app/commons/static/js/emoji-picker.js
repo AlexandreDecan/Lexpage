@@ -12,7 +12,7 @@ EMOJI_URL = {
 };
 
 // Categories: group of the database, Font Awesome icon and name. The smileys of the site are not a group.
-SMILEY_CATEGORY = {group: 'smileys', icon: 'fa-star', label: 'Lexpage'};
+SMILEY_CATEGORY = {group: 'smileys', icon: 'fa-l', label: 'Lexpage'};
 EMOJI_CATEGORIES = [
     {group: 0, icon: 'fa-face-smile', label: 'Émoticônes'},
     {group: 1, icon: 'fa-hand', label: 'Corps et métiers'},

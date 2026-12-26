@@ -131,6 +131,11 @@
         height: 35px;
       }
     }
+
+    // As thick as the other icons, and as the logo
+    .fa-l {
+      -webkit-text-stroke: 2.5px;
+    }
   }
 
   .emoji-list {
