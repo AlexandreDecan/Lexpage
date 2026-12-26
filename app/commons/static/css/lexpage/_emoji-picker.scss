@@ -7,7 +7,6 @@
   .emoji-popup-content {
     position: absolute;
     bottom: 6px;
-    // A bit wider than the field, otherwise its label would be visible behind the rounded corners
     right: -6px;
     left: -6px;
     // Low enough to fit between the navbar and the toolbar, even on the pages that only have a title above it
@@ -18,6 +17,12 @@
     border: 1px solid $line;
     border-radius: $border-radius-lg;
     box-shadow: $menu-shadow;
+
+    // Aligned with the buttons of the toolbar, which has a padding
+    @include media-breakpoint-up(md) {
+      left: 4px;
+      max-width: var(--toolbar-width);  // see emoji-picker.js
+    }
   }
 
   .emoji-popup-message {
@@ -26,6 +31,11 @@
     color: $text-muted;
     text-align: center;
   }
+}
+
+// The label of the field would be visible behind the rounded corners of the picker
+.form-label:has(+ .emoji-popup) {
+  visibility: hidden;
 }
 
 .emoji-picker {
@@ -50,7 +60,7 @@
     }
   }
 
-  // The search and the categories are on the same line on large screens
+  // The search is on the right of the categories on large screens, and above them on small ones
   .emoji-header {
     display: flex;
     flex-wrap: wrap;
@@ -66,6 +76,10 @@
     gap: 4px;
     width: 100%;
     padding-bottom: 5px;
+
+    @include media-breakpoint-down(md) {
+      order: -1;
+    }
 
     @include media-breakpoint-up(md) {
       width: 40%;

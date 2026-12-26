@@ -385,6 +385,13 @@ class EmojiPickerTests(FrontendSeleniumTests):
         toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
         self.assertGreaterEqual(popup["y"], navbar["y"] + navbar["height"])
         self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
+
+        # Not wider than the buttons of the toolbar
+        groups = self.selenium.find_elements(
+            By.CSS_SELECTOR, ".markup-toolbar > .btn-group:not(.markup-toolbar-toggle)"
+        )
+        self.assertGreaterEqual(popup["x"], groups[0].rect["x"] - 1)
+        self.assertLessEqual(popup["x"] + popup["width"], groups[-1].rect["x"] + groups[-1].rect["width"] + 1)
         self.assertAlmostEqual(self.textarea.rect["y"], position, delta=1)
 
     def test_other_buttons_can_be_clicked_while_the_picker_is_open(self):
