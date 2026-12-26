@@ -41,24 +41,45 @@ function autohide_navbar(navbar) {
     }, {passive: true});
 }
 
-function refresh_embeds(target) {
-    target.find('span.embedly').each(function (i, element) {
-        var embed = $(element);
-        var url = embed.attr('data-url');
-        var link = $('<a>', {href: url, text: url});
+// Player of an embed, from the answer of noembed.com, or null if there is none. The iframe is created here instead of
+// inserting the HTML that noembed.com returns, so that this HTML can neither run a script nor change the page.
+function create_embed_player(result) {
+    var html = new DOMParser().parseFromString(result.html || '', 'text/html');
+    var source = $(html).find('iframe').attr('src') || '';
+    if (source.startsWith('//')) { source = 'https:' + source; }
+    if (!source.startsWith('https://')) { return null; }
 
-        $.getJSON('https://noembed.com/embed', {url: url}).done(function (result) {
-            if (result.thumbnail_url) {
-                embed.empty().append(
-                    $('<a>', {href: url}).append(
-                        $('<img>', {src: result.thumbnail_url, alt: url})
-                    )
-                );
-            } else {
-                embed.replaceWith(link);
+    var player = $('<iframe>', {
+        src: source,
+        title: result.title || '',
+        class: 'embed-player',
+        loading: 'lazy',
+        allow: 'encrypted-media; fullscreen; picture-in-picture',
+        // YouTube refuses to play without a referrer, which the default policy of Django does not send
+        referrerpolicy: 'strict-origin-when-cross-origin'
+    });
+    var width = Number(result.width), height = Number(result.height);
+    if (width > 0 && height > 0) {
+        player.css('aspect-ratio', width + ' / ' + height);
+    } else if (height > 0) {
+        player.css('height', height);  // audio players, as wide as the message
+    }
+    return player;
+}
+
+// Replace the links of the [embed] tag by a player, or by a thumbnail. The link is kept if its site is not supported by
+// noembed.com, if the request fails, or in a spoiler, that a player would reveal.
+function refresh_embeds(target) {
+    target.find('a.oembed').not('.spoiler a').each(function () {
+        var link = $(this);
+
+        $.getJSON('https://noembed.com/embed', {url: link.attr('href')}).done(function (result) {
+            var player = create_embed_player(result);
+            if (player) {
+                link.replaceWith(player);
+            } else if (/^https:/.test(result.thumbnail_url)) {
+                link.empty().append($('<img>', {src: result.thumbnail_url, alt: result.title || link.attr('href')}));
             }
-        }).fail(function () {
-            embed.replaceWith(link);
         });
     });
 }
