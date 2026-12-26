@@ -1,24 +1,19 @@
+// Number of messages of the threads: the more messages, the darker the badge
 @mixin intensity-x {
+  $dark-text: shade-color($brand-primary-alt, 30%);
 
-  $s: 0; $n: 100;
-  @for $i from 0 through $n {
-      .intensity-#{$s + $i}-bg {
-        background-color: color.mix($info, $info-bg-subtle, math.div(100% * $i, $n));
+  @for $i from 0 through 100 {
+    $background: color.mix($info, $info-bg-subtle, $i * 1%);
 
-        // White is not readable on the lightest shades
-        @if $i <= 55 {
-          color: $brand-primary-alt;
-        }
+    .intensity-#{$i}-bg {
+      background-color: $background;
+
+      // White is not readable on the lightest shades
+      @if contrast-ratio($background, $dark-text) > contrast-ratio($background, white) {
+        color: $dark-text;
       }
+    }
   }
-
-
-  // $s: $s + $n; $n: 65;
-  // @for $i from 1 through $n {
-  //     .intensity-#{$s + $i}-bg {
-  //       background-color: color.mix($success, $info, math.div(100% * $i, $n));
-  //     }
-  // }
 }
 
 @include intensity-x;

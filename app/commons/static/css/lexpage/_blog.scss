@@ -53,7 +53,7 @@
     span {
       margin-left: -5px;
       width: 50px;
-      color: $brand-info;
+      color: $icon-color;
       text-align: center;
     }
   }
@@ -85,8 +85,7 @@
 
     .avatar {
       display: block;
-      width: 56px;
-      height: 56px;
+      --avatar-size: 56px;
       margin: auto;
     }
 
@@ -145,8 +144,7 @@
 
       .avatar {
         @extend .verysmallavatar;
-        width: 26px;
-        height: 26px;
+        --avatar-size: 26px;
       }
     }
 
@@ -187,7 +185,7 @@
         }
 
         &.with-comment a {
-          background-color: $info;
+          background-color: $icon-color;
         }
 
         &.without-comment a {
@@ -240,7 +238,6 @@
 
     .avatar {
       display: block;
-      height: 30px;
     }
   }
 
@@ -321,8 +318,7 @@
   }
 
   .quickshare-form:focus-within .quickshare-form-content {
-    border-color: $brand-primary-alt;
-    box-shadow: 0 0 0 .2rem rgba($brand-primary-alt, .2);
+    @include field-focus;
   }
 }
 

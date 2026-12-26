@@ -11,8 +11,19 @@ h4, h5, h6 {
   margin-top: 10px;
 }
 
+.dropdown-menu {
+  box-shadow: $menu-shadow;
+}
+
+.dropdown-item {
+  border-radius: $border-radius;  // Bootstrap has a variable, but does not use it
+}
+
 .dropdown-header {
   margin-top: 0;
+  padding: 8px 12px 4px;
+  font-size: $font-size-sm;
+  font-weight: 600;
 }
 
 // Blockquotes had a gray left border in Bootstrap 3
@@ -43,7 +54,7 @@ blockquote {
 // Wells
 .well {
   min-height: 20px;
-  padding: 16px 20px;
+  padding: 16px 18px;
   margin-bottom: 20px;
   @include surface;
   border-radius: $border-radius-lg;

@@ -47,7 +47,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
       width: $logo-size;
       height: $logo-size;
       background: url('/static/images/lexpage/logo.svg') no-repeat bottom / 100% auto;
-      border-radius: 14px;
+      border-radius: $border-radius-lg;
       box-shadow: 0 0 5px rgba(0, 0, 0, .4);  // the same on each side, otherwise the logo looks lower than it is
       transition: opacity .2s ease-in-out;
     }
@@ -61,7 +61,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
         left: 16px;
         height: $navbar-height + $logo-overflow;
         background-position: bottom -2px left 0;  // the top of the image is cut
-        border-radius: 0 0 14px 14px;
+        border-radius: 0 0 $border-radius-lg $border-radius-lg;
       }
     }
   }

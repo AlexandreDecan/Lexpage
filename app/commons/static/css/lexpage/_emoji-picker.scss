@@ -13,10 +13,7 @@
     height: 206px;
     scroll-margin: ($navbar-height + 20px) 0 12px;
     overflow: hidden;
-    background-color: white;
-    border: 1px solid $line;
-    border-radius: $border-radius-lg;
-    box-shadow: $menu-shadow;
+    @include popup($border-radius-lg);
 
     // Aligned with the buttons of the toolbar, which has a padding
     @include media-breakpoint-up(md) {
@@ -105,10 +102,7 @@
     right: 0;
     padding: 2px;
     white-space: nowrap;
-    background-color: white;
-    border: 1px solid $line;
-    border-radius: $border-radius;
-    box-shadow: $menu-shadow;
+    @include popup;
   }
 
   .emoji-tabs {

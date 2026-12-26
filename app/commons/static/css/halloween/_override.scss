@@ -1,20 +1,10 @@
 @import url("//fonts.googleapis.com/css?family=Frijole");
 
-
-h2 {
-  font-family: "Frijole", Helvetica, sans-serif;
-  border: 0;
-  text-shadow: 0 4px 5px color.adjust(color.adjust($brand-primary, $lightness: 30%), $alpha: 0.6);
-  .btn {
-    text-shadow: none;
-  }
-}
-
 .navbar {
   background-image: linear-gradient(#341904, color.adjust($brand-primary, $lightness: 10%));
 
   .navbar-brand {
-    font-family: "Frijole", Helvetica, sans-serif;
+    font-family: $title-font-family;
     font-size: $font-size-lg * 1.4;
     white-space: nowrap;
   }
@@ -25,25 +15,23 @@ h2 {
   background-image: linear-gradient(color.adjust($brand-primary-alt, $lightness: 50%), white 45px);
 }
 
-.avatar, .smallavatar, .verysmallavatar {
-  border-radius: 40% 40% 0 0;
+/*********** Tombstones: the avatars are taller than wide */
+.avatar {
+  height: calc(1.1 * var(--avatar-size) + 4px);
   border: none;
   border-bottom: 4px solid #333;
-
+  border-radius: 40% 40% 0 0;
   filter: sepia(1);
   object-fit: cover;
-
-  height:92px;
-
-  &.smallavatar {
-    height: 48px;
-  }
-  &.verysmallavatar {
-    height: 37px;
-  }
 }
 
-.btn-default {
+// As tall as the round avatars of the other themes, so that the field stays on one line
+.quickshare-list .quickshare-form-content .avatar {
+  --avatar-size: 24px;
+}
+
+/*********** Pumpkins behind the buttons that only have an icon */
+h2 .btn, .markup-toolbar .btn-group .btn, #minichat_form .btn {
   border: none;
   background-image: url("/static/images/halloween/icon.png");
   background-color: transparent;
@@ -61,14 +49,4 @@ h2 .btn {
   padding: .5em .4em;
   background-size: 1.9em;
   background-position: center;
-}
-
-// The other actions of a message have no pumpkin
-.board-message .btn-default {
-  background-image: none;
-}
-
-// Tombstones as tall as the line of the author
-.quickshare-list .quickshare-content .post-avatar .avatar {
-  height: 32px;
 }

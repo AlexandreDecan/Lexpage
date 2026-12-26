@@ -1,6 +1,5 @@
 @import url("//fonts.googleapis.com/css?family=Dancing+Script:700");
 
-$valentin-garland-height: 26px;
 $valentin-heart: url('/static/images/valentin/heart.svg');
 
 // A heartbeat: two quick beats, then a rest
@@ -32,18 +31,16 @@ html {
 /*********** Titles, underlined by Cupid's arrow */
 // The fletching and the heart-shaped head are images, the shaft a gradient between them
 h2 {
-  border-bottom: none;
   padding-bottom: 16px;
-  font-family: "Dancing Script", cursive;
-  font-weight: 700;
-  text-shadow: 0 2px 3px rgba($brand-primary, .15);
   background:
     url('/static/images/valentin/arrow-tail.svg') no-repeat left bottom 1px / 22px 12px,
     url('/static/images/valentin/arrow-head.svg') no-repeat right bottom / 18px 14px,
     linear-gradient($valentin-lace, $valentin-lace) no-repeat left 12px bottom 6px / calc(100% - 26px) 2px;
 
+  // Above the arrow
   .btn {
-    text-shadow: none;
+    padding-top: 2px;
+    padding-bottom: 2px;
   }
 }
 
@@ -64,34 +61,14 @@ h2 {
 
     &::after {
       content: " d'amour";
-      font-family: "Dancing Script", cursive;
+      font-family: $title-font-family;
       font-size: 1.15em;
     }
   }
-
-  // The garland: the hearts beat in the SVG itself (see images/valentin/garland.svg)
-  &::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: $valentin-garland-height;
-    background: url('/static/images/valentin/garland.svg') repeat-x left top / auto 100%;
-    pointer-events: none;
-    transition: opacity .2s ease-in-out;
-  }
-
-  // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
-  &.navbar-hidden::after {
-    opacity: 0;
-  }
 }
 
-// Room for the garland between the navbar and the slogan
-.subheader {
-  margin-top: 8px + $navbar-height + $valentin-garland-height;
-}
+// The hearts beat in the SVG itself
+@include navbar-garland(url('/static/images/valentin/garland.svg'), 26px);
 
 /*********** Heart-shaped avatars, that beat when hovered */
 // The mask cuts the ring and the shadow of the other themes: the shadow of the heart is the one of its parent
@@ -206,10 +183,4 @@ h2 {
   .navbar .navbar-brand::before, .avatar:hover {
     animation: none;
   }
-}
-
-// Above the arrow
-h2 .btn {
-  padding-top: 2px;
-  padding-bottom: 2px;
 }

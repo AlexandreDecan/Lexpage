@@ -1,14 +1,10 @@
 @import url("//fonts.googleapis.com/css?family=Lily+Script+One");
-h2 {
-  border-bottom: none;
-  font-family: 'Lily Script One', cursive;
-}
 
 .navbar {
   .navbar-brand {
-    font-family: 'Lily Script One', cursive;
+    font-family: $title-font-family;
 
-    &:after, &:before {
+    &::before, &::after {
       content: " ☘";
       font-weight: normal;
     }
@@ -23,5 +19,6 @@ h2 {
   }
 }
 
-
-
+.footer .container p:first-child::after {
+  content: " — bière arrière plan: CC-BY-SA 3.0 by Ocatecir";
+}

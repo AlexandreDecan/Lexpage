@@ -1,13 +1,5 @@
 @import url("//fonts.googleapis.com/css?family=Damion");
 
-$nowel-garland-height: 24px;
-
-h2 {
-  border-bottom: none;
-  font-family: Damion, cursive;
-  text-shadow: 0 2px 3px rgba($brand-primary-alt, .2);
-}
-
 /*********** Navbar and its garland */
 .navbar {
   background-image: linear-gradient(to bottom, color.adjust($brand-primary, $lightness: 5%) 0%, $brand-primary 50%, $brand-primary-alt 100%);
@@ -15,64 +7,54 @@ h2 {
   box-shadow: inset 0 -2px 0 $nowel-gold, $soft-shadow;
 
   .navbar-brand {
-    &:before {
+    &::before {
       content: "\2744\00a0";
       font-weight: normal;
     }
 
-    &:after {
+    &::after {
       content: " de Nowel";
       font-weight: normal;
-      font-family: Damion, cursive;
+      font-family: $title-font-family;
     }
   }
-
-  // The garland: the bulbs blink in the SVG itself (see images/nowel/garland.svg)
-  &::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: $nowel-garland-height;
-    background: url('/static/images/nowel/garland.svg') repeat-x left top / auto 100%;
-    pointer-events: none;
-    transition: opacity .2s ease-in-out;
-  }
-
-  // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
-  &.navbar-hidden::after {
-    opacity: 0;
-  }
 }
 
-// Room for the garland between the navbar and the slogan
-.subheader {
-  margin-top: 8px + $navbar-height + $nowel-garland-height;
-}
+// The bulbs blink in the SVG itself
+@include navbar-garland(url('/static/images/nowel/garland.svg'), 24px);
 
-/*********** Packed snow on the avatars */
-// The top padding of the avatar shows its background, drawn as snow: the rounded border turns it into a snow cap,
-// and into a flat slab of packed snow when the avatar is hovered.
-@mixin nowel-snow-cap($depth) {
-  padding: $depth 1px 1px;
+/*********** Snowmen: packed snow and arms on the avatars */
+// Everything is computed from the size of the avatar (see lexpage/_avatars.scss).
+.avatar {
+  // The top padding of the avatar shows its background, drawn as snow: the rounded border turns it into a snow cap,
+  // and into a flat slab of packed snow when the avatar is hovered.
+  --snow: calc(2px + .075 * var(--avatar-size));
+  padding: var(--snow) 0 1px;
   object-fit: cover;
   background:
-    radial-gradient(circle at 30% $depth, $nowel-snow math.div($depth, 2), transparent math.div($depth, 2) + 1px),
-    radial-gradient(circle at 55% $depth, $nowel-snow math.div($depth, 1.6), transparent math.div($depth, 1.6) + 1px),
-    radial-gradient(circle at 78% $depth, $nowel-snow math.div($depth, 2.2), transparent math.div($depth, 2.2) + 1px),
-    linear-gradient(to bottom, $nowel-snow 0, $nowel-snow $depth - 2px, $nowel-snow-shade $depth, #444 $depth + 1px);
-}
+    radial-gradient(circle at 30% var(--snow), $nowel-snow calc(var(--snow) / 2), transparent calc(var(--snow) / 2 + 1px)),
+    radial-gradient(circle at 55% var(--snow), $nowel-snow calc(var(--snow) / 1.6), transparent calc(var(--snow) / 1.6 + 1px)),
+    radial-gradient(circle at 78% var(--snow), $nowel-snow calc(var(--snow) / 2.2), transparent calc(var(--snow) / 2.2 + 1px)),
+    linear-gradient(to bottom, $nowel-snow 0, $nowel-snow calc(var(--snow) - 2px), $nowel-snow-shade var(--snow), #444 calc(var(--snow) + 1px));
 
-.avatar {
-  @include nowel-snow-cap(8px);
+  // The avatars are <img>, which cannot have pseudo-elements: the arms are a border image drawn outside of the avatar
+  // (border-image-outset), which neither moves the layout nor is clipped by the rounded border.
+  --arms-size: var(--avatar-size);
+  border: 1px solid transparent;
+  border-image-source: url('/static/images/nowel/arms.svg');
+  border-image-slice: 0 34 0 34;
+  border-image-width: 0 calc(.425 * var(--arms-size));
+  border-image-outset: 0 calc(.3 * var(--arms-size));
+  border-image-repeat: stretch;
 
-  &.smallavatar {
-    @include nowel-snow-cap(5px);
+  // Too small, and too close to the text in the minichat and the lists
+  &.verysmallavatar, &.incognito {
+    border: none;
+    border-image: none;
   }
 
   &.verysmallavatar {
-    @include nowel-snow-cap(4px);
+    padding: var(--snow) 1px 1px;
   }
 
   &.incognito {
@@ -81,45 +63,13 @@ h2 {
   }
 }
 
-.navbar .navbar-right .avatar {
-  @include nowel-snow-cap(7px);
-}
-
-/*********** Snowman arms on the avatars */
-// The avatars are <img>, which cannot have pseudo-elements: the arms are a border image drawn outside of the avatar
-// (border-image-outset), which neither moves the layout nor is clipped by the rounded border.
-// $size is the side of the avatar; the image is drawn for 80 px and scaled for the other sizes.
-@mixin nowel-snowman-arms($size) {
-  $scale: math.div($size, 80px);
-  border: 1px solid transparent;
-  padding-left: 0;
-  padding-right: 0;
-  border-image-source: url('/static/images/nowel/arms.svg');
-  border-image-slice: 0 34 0 34;
-  border-image-width: 0 (34px * $scale) 0 (34px * $scale);
-  border-image-outset: 0 (24px * $scale) 0 (24px * $scale);
-  border-image-repeat: stretch;
-}
-
-.avatar {
-  @include nowel-snowman-arms(80px);
-
-  &.smallavatar {
-    @include nowel-snowman-arms(40px);
-  }
-
-  // Too small, and too close to the text in the minichat and the lists
-  &.verysmallavatar, &.incognito {
-    border: none;
-    border-image: none;
-  }
-}
-
-.navbar .navbar-right .avatar {
-  @include nowel-snowman-arms(60px);
+// Short arms, that do not reach the message. None on small screens, where the name is next to the avatar
+.board-message .message-side .avatar {
+  --arms-size: 46px;
 
   @include media-breakpoint-down(md) {
-    @include nowel-snowman-arms(40px);
+    border: none;
+    border-image: none;
   }
 }
 
@@ -128,7 +78,7 @@ h2 {
 .pagecontent, .sidebar-block {
   border-top-color: transparent;
   background:
-    repeating-linear-gradient(-45deg, $brand-primary 0 6px, white 6px 12px) border-box left top / 100% 4px no-repeat,
+    repeating-linear-gradient(-45deg, $brand-primary 0 6px, white 6px 12px) border-box left top / 100% $block-border-width no-repeat,
     linear-gradient(white, white) padding-box;
 }
 
@@ -137,22 +87,5 @@ h2 {
     .post-metadata {
       border-bottom: 1px solid $brand-primary;
     }
-  }
-}
-
-/*********** Avatars of the posts and of the messages */
-// Smaller than the other large avatars
-.post-show .post-avatar .avatar {
-  @include nowel-snowman-arms(56px);
-}
-
-// Short arms, that do not reach the message. None on small screens, where the name is next to the avatar
-.board-message .message-side .avatar {
-  @include nowel-snowman-arms(46px);
-
-  @include media-breakpoint-down(md) {
-    @include nowel-snow-cap(4px);
-    border: none;
-    border-image: none;
   }
 }
