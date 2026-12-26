@@ -506,7 +506,7 @@ class SeasonalThemeTests(TestCase):
                 self.assertThemeUsed("style_nowel")
 
     def test_member_with_a_theme_keeps_it(self):
-        for theme in ("style", "style_halloween"):
+        for theme in ("style", "style_old", "style_halloween"):
             self.set_theme(theme)
             with self.subTest(theme=theme), self.at(12, 25):
                 self.assertThemeUsed(theme)

@@ -70,7 +70,7 @@ $paragraph-margin-bottom: 10px;
 $h1-font-size:            2.25rem;   // 36px
 $h2-font-scale:           1 !default;  // for the themes whose titles have a smaller or larger font
 $h2-font-size:            1.375rem * $h2-font-scale;  // 22px
-$h3-font-size:            1.25rem;   // 20px
+$h3-font-size:            1.25rem !default;   // 20px
 $h4-font-size:            1.125rem;  // 18px
 $h5-font-size:            .875rem;   // 14px
 $h6-font-size:            .75rem;    // 12px
@@ -125,7 +125,7 @@ $block-border-width:        4px;            // colored top of the content blocks
 // Soft shadows of the navbar, the content blocks and the buttons
 $soft-shadow:               0 6px 20px rgba(0, 0, 0, .25);
 $soft-shadow-light:         0 2px 8px rgba(0, 0, 0, .12);
-$block-shadow:              0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .22);
+$block-shadow:              0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .22) !default;
 // White ring and shadow around the avatars, whose image may be white or transparent
 $avatar-border:             2px solid white !default;
 $avatar-shadow:             0 0 0 1px rgba(0, 0, 0, .1), 0 1px 4px rgba(0, 0, 0, .35) !default;
@@ -135,12 +135,12 @@ $menu-shadow:               0 2px 6px rgba($gray-darker, .12), 0 16px 40px rgba(
 //== Buttons
 //
 
-$btn-default-color:              $info-text;
+$btn-default-color:              $info-text !default;
 // Vertical position of the icons in the buttons, which depends on the font (see _components.scss):
 // centered for the system font (measured with Noto Sans, the system font of Linux)
 $btn-icon-vertical-align:        0.0625em !default;
 $btn-default-bg:                 #fff;
-$btn-default-border:             color.mix($brand-primary, white, 30%);
+$btn-default-border:             color.mix($brand-primary, white, 30%) !default;
 
 
 //== Forms
@@ -153,16 +153,16 @@ $form-label-margin-bottom:        5px;
 //== Dropdowns
 //
 
-$dropdown-padding-x:             8px;
-$dropdown-padding-y:             8px;
+$dropdown-padding-x:             8px !default;
+$dropdown-padding-y:             8px !default;
 $dropdown-border-width:          0;
 $dropdown-border-radius:         $border-radius-lg;
-$dropdown-item-padding-y:        6px;
-$dropdown-item-padding-x:        12px;
-$dropdown-header-color:          $info-text;
-$dropdown-link-color:            $body-color;
-$dropdown-link-hover-color:      $brand-primary-alt;
-$dropdown-link-hover-bg:         $tint-strong;
+$dropdown-item-padding-y:        6px !default;
+$dropdown-item-padding-x:        12px !default;
+$dropdown-header-color:          $info-text !default;
+$dropdown-link-color:            $body-color !default;
+$dropdown-link-hover-color:      $brand-primary-alt !default;
+$dropdown-link-hover-bg:         $tint-strong !default;
 $dropdown-link-active-color:     #fff;
 $dropdown-link-active-bg:        $brand-primary-alt;
 
@@ -177,7 +177,7 @@ $navbar-padding-y:               0;
 
 $navbar-default-color:             white;
 $navbar-default-bg:                $brand-primary-alt;
-$navbar-default-link-hover-bg:     rgba(255, 255, 255, .14);
+$navbar-default-link-hover-bg:     rgba(255, 255, 255, .14) !default;
 // Number of notifications, on the bell, and the ring that separates it from the bell
 $navbar-counter-color:             white !default;
 $navbar-counter-bg:                $danger !default;
@@ -187,19 +187,19 @@ $navbar-counter-ring:              $navbar-default-bg !default;
 //== Pagination
 //
 
-$pagination-color:                     $info-text;
+$pagination-color:                     $info-text !default;
 $pagination-bg:                        transparent;
 $pagination-border-color:              $mutedColor;
 
-$pagination-hover-color:               $brand-primary-alt;
-$pagination-hover-bg:                  $tint-strong;
+$pagination-hover-color:               $brand-primary-alt !default;
+$pagination-hover-bg:                  $tint-strong !default;
 $pagination-hover-border-color:        $icon-color;
 
 $pagination-focus-color:               white;
 $pagination-focus-bg:                  $icon-color;
 
 $pagination-active-color:              white;
-$pagination-active-bg:                 $brand-primary;
+$pagination-active-bg:                 $brand-primary !default;
 $pagination-active-border-color:       transparent;
 
 $pagination-disabled-color:            $gray-light;

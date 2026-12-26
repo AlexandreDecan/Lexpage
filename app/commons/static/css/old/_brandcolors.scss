@@ -1,0 +1,41 @@
+//
+// "Lexpage (old)": look of the Lexpage theme before its modernization in December 2026.
+// Loaded after the brand colors of the Lexpage theme, which it keeps. These are the former values of the shared
+// variables (see lexpage/_variables.scss)
+// --------------------------------------------------
+
+$line:                    #dee2e6;
+
+// Titles
+$headings-font-weight:    600;
+$h2-font-scale:           1.2273;   // 27px
+$h3-font-size:            1.5rem;   // 24px
+
+// Shapes and shadows
+$border-radius-control:   8px;
+$border-radius-lg:        8px;
+$border-radius-block:     12px;
+$block-shadow:            0 6px 20px rgba(0, 0, 0, .25);
+$avatar-border:           none;
+$avatar-shadow:           0 0 5px 1px rgba(0, 0, 0, .3);
+
+// Buttons
+$btn-default-color:       #777;
+$btn-default-border:      #ccc;
+
+// Menus
+$navbar-default-link-hover-bg:  color.adjust($brand-primary-alt, $lightness: -30%);
+$dropdown-padding-x:            0;
+$dropdown-padding-y:            10px;
+$dropdown-item-padding-y:       3px;
+$dropdown-item-padding-x:       20px;
+$dropdown-header-color:         #6c757d;
+$dropdown-link-color:           $brand-primary-alt;
+$dropdown-link-hover-color:     white;
+$dropdown-link-hover-bg:        $brand-primary-alt;
+
+// Pagination
+$pagination-color:              $brand-info;
+$pagination-hover-color:        white;
+$pagination-hover-bg:           $brand-info;
+$pagination-active-bg:          $brand-info;
