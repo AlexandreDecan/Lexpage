@@ -11,14 +11,6 @@
   }
 }
 
-.post-list-flat .post-content {
-  &.post-item-large {
-    .post-metadata {
-      border-bottom: 1px solid $brand-primary;
-    }
-  }
-}
-
 .footer .container p:first-child::after {
   content: " — bière arrière plan: CC-BY-SA 3.0 by Ocatecir";
 }

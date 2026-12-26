@@ -81,11 +81,3 @@
     repeating-linear-gradient(-45deg, $brand-primary 0 6px, white 6px 12px) border-box left top / 100% $block-border-width no-repeat,
     linear-gradient(white, white) padding-box;
 }
-
-.post-list-flat .post-content {
-  &.post-item-large {
-    .post-metadata {
-      border-bottom: 1px solid $brand-primary;
-    }
-  }
-}

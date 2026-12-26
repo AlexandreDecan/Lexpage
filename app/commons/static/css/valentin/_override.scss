@@ -167,14 +167,6 @@ h2 {
     linear-gradient(white, white) padding-box;
 }
 
-.post-list-flat .post-content {
-  &.post-item-large {
-    .post-metadata {
-      border-bottom: 1px solid $valentin-rose;
-    }
-  }
-}
-
 .footer .container p:first-child::after {
   content: " \2014  fait avec \2665";
 }
