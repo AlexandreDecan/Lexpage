@@ -191,7 +191,7 @@ function board_selection_quote(target) {
         }
         message = start;
 
-        // Place the button just below the end of the selection, so that it does not
+        // Place the button just below and to the right of the end of the selection, so that it does not
         // overlap the selection menu that mobile browsers display above it.
         var rects = range.getClientRects();
         var rect = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
@@ -199,7 +199,7 @@ function board_selection_quote(target) {
         var maxLeft = document.documentElement.clientWidth - button.outerWidth() - 5;
         button.css({
             top: rect.bottom + window.scrollY + 8,
-            left: Math.max(5, Math.min(rect.right - button.outerWidth() / 2, maxLeft)) + window.scrollX
+            left: Math.max(5, Math.min(rect.right, maxLeft)) + window.scrollX
         });
     }
 
@@ -232,6 +232,10 @@ function board_selection_quote(target) {
         board_add_quote(link.attr("data-messageid"), link.attr("data-addquote"), target);
         window.getSelection().removeAllRanges();
         hide();
+        // Go to the message field. It is focused right now, and not when the quote is received, because
+        // mobile browsers only open the keyboard in response to a user action.
+        target.focus({preventScroll: true});
+        target.scrollIntoView({block: "center"});
     });
 };
 
