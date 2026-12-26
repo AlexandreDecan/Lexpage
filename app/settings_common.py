@@ -173,6 +173,7 @@ EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, ins
 THEMES = {
     "ALL": (
         ("style", "Lexpage"),
+        ("style_old", "Lexpage (old)"),
         ("style_nowel", "Nowel"),
         ("style_st_patrick", "Saint-Patrick"),
         ("style_halloween", "Halloween"),

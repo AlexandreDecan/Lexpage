@@ -1,0 +1,274 @@
+//
+// Overrides of the "Lexpage (old)" theme only (style_old.scss)
+// Only what makes the look of the former theme: the details are the ones of the shared styles.
+// --------------------------------------------------
+
+// White block with a shadow, that fades when hovered
+@mixin old-card {
+  background-color: white;
+  border: 0 solid $brand-primary;
+  @include z-depth(1);
+
+  &:hover {
+    background-color: white;
+    @include z-depth(0);
+  }
+}
+
+/*********** Navbar: tabs as tall as the navbar, white when they are open */
+.navbar {
+  .navbar-toggler {
+    border: 1px solid $navbar-default-color;
+  }
+
+  .navbar-nav .nav-link {
+    border-radius: 0;
+
+    @include media-breakpoint-up(md) {
+      margin: 0;
+      padding-block: 15px;
+    }
+  }
+
+  .navbar-nav .nav-link.show, #notifications_container.open > .nav-link {
+    color: #555;
+    background-color: white;
+  }
+
+  .dropdown-menu {
+    margin-top: 0;
+    border-radius: 0 0 $border-radius $border-radius;
+  }
+
+  .dropdown-header {
+    padding: 3px $dropdown-item-padding-x;
+  }
+
+  .dropdown-item {
+    border-radius: 0;
+
+    > [class*="fa-"] {
+      color: inherit;
+    }
+  }
+}
+
+/*********** Layout */
+.subheader {
+  margin-top: 8px + $navbar-height;
+  margin-bottom: 8px;
+}
+
+#slogan {
+  font-size: inherit;
+  color: color.adjust($brand-info, $lightness: 25%);
+}
+
+.pagecontent, .sidebar-block {
+  padding: 20px;
+}
+
+h2 {
+  margin: 20px 0 10px;
+  padding-bottom: $padding-base-vertical;
+  font-weight: $headings-font-weight;
+  line-height: $headings-line-height;
+
+  // Same size on small screens and in the sidebar
+  &, .sidebar-block & {
+    font-size: $h2-font-size;
+  }
+}
+
+/*********** Components */
+.well, .board-post {
+  background-color: color.adjust($brand-primary-alt, $lightness: 60%);
+}
+
+.btn-info {
+  @include button-variant($brand-info, $brand-info);
+}
+
+form .markup-toolbar .btn {
+  color: gray;
+  background-color: white;
+  border: 1px solid $mutedColor;
+}
+
+// The icon buttons have the same colors as the other ones (see the icon-button mixin)
+h2 .btn,
+#minichat_form .btn,
+.board-threadlist .board-threadlist-actions .btn.btn,
+.board-message .message-flag .btn,
+.board-message .message-actions .btn {
+  color: var(--#{$prefix}btn-color);
+  background-color: var(--#{$prefix}btn-bg);
+  border-color: var(--#{$prefix}btn-border-color);
+
+  &:hover, &:focus-visible {
+    color: var(--#{$prefix}btn-hover-color);
+    background-color: var(--#{$prefix}btn-hover-bg);
+  }
+}
+
+h2 .btn:last-child, .board-message :is(.message-flag, .message-actions) {
+  margin-right: 0;
+}
+
+h2 .btn, .btn-xs, .board-message .message-content .btn-xs {
+  padding: $padding-xs-vertical $padding-xs-horizontal;
+  border-radius: $border-radius-sm;
+}
+
+.pagination {
+  gap: 0;
+
+  .page-link {
+    border: 1px solid $pagination-border-color;
+    border-radius: 0;
+  }
+
+  .page-item:first-child .page-link {
+    border-radius: $border-radius 0 0 $border-radius;
+  }
+
+  .page-item:last-child .page-link {
+    border-radius: 0 $border-radius $border-radius 0;
+  }
+}
+
+// Thin dark ring
+.avatar {
+  padding: 1px;
+  background-color: #444;
+}
+
+/*********** Posts of the homepage: each card has its own height, and the avatar overflows on the right */
+.quickshare-list .quickshare-content {
+  display: block;
+  align-self: flex-start;
+  border-radius: 0;
+  @include old-card;
+
+  &.quickshare-recent {
+    border-left: .4em solid $danger;
+  }
+
+  .post-avatar {
+    position: static;
+    float: right;
+    margin-right: -2 * $padding-base-horizontal;
+  }
+
+  &.quickshare-large .post-avatar .avatar {
+    --avatar-size: 40px;
+  }
+
+  .post-metadata {
+    gap: 8px;
+    padding: 4px 0 0;
+
+    .post-comment {
+      order: 0;
+      margin-left: 0;
+    }
+
+    .post-comment.without-comment a {
+      color: white;
+      background-color: $mutedColor;
+    }
+  }
+}
+
+/*********** Board: the status of a thread is the color of its border, instead of a dot */
+.board-threadlist {
+  margin: 0 0 1px 6px;
+  padding: $padding-base-vertical 0 $padding-base-vertical $padding-base-horizontal;
+  border-left: .4em solid transparent;
+  border-radius: 0;
+
+  + .board-threadlist {
+    border-top: 1px dotted $mutedColor;
+  }
+
+  &.board-threadlist-read, &.board-threadlist-updated {
+    border-left-color: $brand-info;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  &.board-threadlist-updated {
+    border-left-color: $danger;
+  }
+
+  .board-threadlist-avatar a + a .avatar {
+    margin-left: 0;
+  }
+}
+
+/*********** Messages: the border is next to the author, and the date is above the message */
+.board-message {
+  .message-side .badge {
+    color: white;
+    background-color: $gray-light;
+  }
+
+  .message-content {
+    margin-bottom: 25px;
+    padding: $padding-base-vertical $padding-base-horizontal;
+    @include old-card;
+    border-left-width: 4px;
+  }
+
+  &.self-author .message-content {
+    border-width: 0 4px 0 0;
+  }
+
+  &.message-unread .message-content {
+    border-color: $danger;
+  }
+
+  .message-date {
+    position: absolute;
+    right: $padding-base-horizontal;
+    bottom: 100%;
+    margin-bottom: 5px;
+  }
+
+  .message-flag {
+    grid-column: 1 / -1;
+  }
+
+  @include media-breakpoint-up(md) {
+    margin-block: 25px;
+
+    .message-content {
+      margin-bottom: 0;
+    }
+  }
+}
+
+/*********** Minichat */
+#minichat_form {
+  padding-top: $padding-large-vertical;
+  border-top: 2px dotted $brand-primary;
+}
+
+.minichat-content .minichat-message {
+  .minichat-group {
+    width: auto;
+    @include old-card;
+    border-left-width: 2px;
+  }
+
+  &.self-author .minichat-group {
+    margin-left: 0;
+    border-width: 0 2px 0 0;
+  }
+
+  .minichat-text {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
+  }
+}

@@ -7,6 +7,7 @@ import * as sass from 'sass';
 const cssDirectory = path.resolve('app/commons/static/css');
 const themes = [
   'style',
+  'style_old',
   'style_nowel',
   'style_st_patrick',
   'style_halloween',
