@@ -98,6 +98,13 @@ form .markup-toolbar {
       }
     }
 
+    // Room for the scrollbar, which touch screens draw over the content. It is taken from the margin, so that
+    // the textarea does not move when the toolbar is expanded.
+    &.markup-toolbar-expanded {
+      padding-bottom: 10px;
+      margin-bottom: 4px;
+    }
+
     // The buttons fade out before the last one
     &.markup-toolbar-expanded .markup-toolbar-toggle::before {
       content: "";
