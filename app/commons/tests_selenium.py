@@ -318,6 +318,12 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
 
+    def test_bbcode_inserts_an_emoticon(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, ".emoji-list button[title='smile']")
+        self.assertPickerClosed()
+        self.assertEqual(self.textarea.get_attribute("value"), ":-) ")
+
     def test_frequent_emojis(self):
         def get_names():
             self.wait_for(".emoji-frequent button")
@@ -325,13 +331,13 @@ class EmojiPickerTests(FrontendSeleniumTests):
             return [button.get_attribute("title") for button in buttons]
 
         picker = self.open_picker(reverse("board_create"), "id_text")
-        self.assertEqual(get_names()[:3], ["bigsmile", "smile", "broken"])
+        self.assertEqual(get_names()[:3], ["smile", "wink", "bigsmile"])
 
         # The ones of the user come first
         self.click_in(picker, ".emoji-list button[title='applause']")
         self.assertPickerClosed()
         self.button.click()
-        self.assertEqual(get_names()[:3], ["applause", "bigsmile", "smile"])
+        self.assertEqual(get_names()[:3], ["applause", "smile", "wink"])
 
     def test_categories(self):
         picker = self.open_picker(reverse("board_create"), "id_text")
@@ -364,14 +370,6 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.button.click()
         select_thumb()
         self.assertEqual(self.textarea.get_attribute("value"), "👎🏽👎🏽")
-
-    def test_keyboard(self):
-        picker = self.open_picker(reverse("board_create"), "id_text")
-        picker.find_element(By.CSS_SELECTOR, ".emoji-search").send_keys(Keys.ARROW_DOWN)
-        actions = ActionChains(self.selenium)
-        actions.send_keys(Keys.ARROW_RIGHT, Keys.ARROW_RIGHT, Keys.ARROW_LEFT, Keys.ENTER).perform()
-        self.assertPickerClosed()
-        self.assertEqual(self.textarea.get_attribute("value"), ":angel2: ")
 
     def test_picker_is_between_the_navbar_and_the_toolbar(self):
         # The page with the least room above the toolbar

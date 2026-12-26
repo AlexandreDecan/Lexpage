@@ -34,12 +34,30 @@ SKIN_TONES = [
     {emoji: '🖐🏿', label: 'Sombre'}
 ];
 
-// Displayed after the most used emojis of the user, as long as there are not enough of them. In BBCode, these are the
-// most used ones in the recent threads of the site (December 2026), and their closest emojis in Markdown.
+// Smileys that can be written with an emoticon, which is inserted instead of their name (see smiley.py)
+SMILEY_EMOTICONS = {
+    "smile": ":-)",
+    "wink": ";-)",
+    "tongue": ":-p",
+    "bigsmile": ":-D",
+    "angry2": ":-((",
+    "angry": ":-(",
+    "bawling": ":'((",
+    "sad": ":'(",
+    "upset": ":-/",
+    "odd": "o.O",
+    "blush": ":o)",
+    "kiss": ":-x",
+    "kiss2": ":-X",
+    "showoff": "8-)"
+};
+
+// Displayed after the most used emojis of the user, as long as there are not enough of them. The ones in Markdown are
+// the closest emojis.
 DEFAULT_FREQUENT_EMOJIS = {
-    'bbcode': [':bigsmile:', ':smile:', ':broken:', ':bigsmile2:', ':wink:', ':tongue:', ':fucklaugh:', ':pompomgirl:',
-        ':frightened:', ':bawling2:', '❤️', '👍'],
-    'markdown': ['😁', '🙂', '😉', '😜', '😂', '🥳', '😱', '😭', '❤️', '👍']
+    'bbcode': [':smile:', ':wink:', ':bigsmile:', ':broken:', ':innocent2:', ':lol:', ':odd:', ':surprised:', ':showoff:',
+        ':bawling:'],
+    'markdown': ['🙂', '😉', '😁', '😇', '😂', '🤨', '😮', '😎', '😭']
 };
 MAX_FREQUENT_EMOJIS = 20;
 
@@ -165,8 +183,8 @@ function get_emoji_picker(database, markup, on_select) {
 
     function get_button(emoji) {
         var button = $("<button>", {"type": "button", "class": "emoji"});
+        var name = emoji.shortcodes && emoji.shortcodes[0];
         if (emoji.url) {
-            var name = emoji.shortcodes[0];
             button.addClass("emoji-smiley").attr("title", name)
                 .append($("<img>", {"src": emoji.url, "alt": name, "loading": "lazy"}));
         } else {
@@ -174,7 +192,7 @@ function get_emoji_picker(database, markup, on_select) {
         }
         return button.on("click", function () {
             // Smileys are followed by a space, which separates them from the following text
-            on_select(emoji.url ? emoji.name + " " : get_text(emoji));
+            on_select(emoji.url ? (SMILEY_EMOTICONS[name] || emoji.name) + " " : get_text(emoji));
             database.incrementFavoriteEmojiCount(emoji.unicode || emoji.name);
         });
     }
@@ -183,8 +201,6 @@ function get_emoji_picker(database, markup, on_select) {
         container.empty().append(emojis.filter(function (emoji) {
             return emoji.url || is_emoji_supported(emoji);
         }).map(get_button));
-        // Only one emoji can be reached with the tab key, then the others with the arrows
-        container.children("button").attr("tabindex", -1).first().attr("tabindex", 0);
     }
 
     function load(promise, empty_message) {
@@ -203,8 +219,7 @@ function get_emoji_picker(database, markup, on_select) {
         category = new_category;
         search.val("");
         tabs.children().each(function () {
-            var selected = $(this).data("category") == category;
-            $(this).attr({"aria-selected": selected, "tabindex": selected ? 0 : -1});
+            $(this).attr("aria-selected", $(this).data("category") == category);
         });
         list.attr("aria-label", category.label);
         load(category == SMILEY_CATEGORY ? Promise.resolve(get_smileys()) : database.getEmojiByGroup(category.group));
@@ -270,28 +285,7 @@ function get_emoji_picker(database, markup, on_select) {
         if (e.key == "Enter") {
             e.preventDefault();  // do not send the form
             if (search.val().trim().length >= 2) { list.children("button").first().trigger("click"); }
-        } else if (e.key == "ArrowDown") {
-            e.preventDefault();
-            list.children("button").first().trigger("focus");
         }
-    });
-
-    // Arrows, in the categories and in the emojis
-    tabs.add(list).add(frequent).on("keydown", "button", function (e) {
-        var buttons = $(this).siblings("button").addBack();
-        var index = buttons.index(this);
-        var columns = buttons.filter(function () { return this.offsetTop == buttons[0].offsetTop; }).length;
-        var moves = {"ArrowLeft": -1, "ArrowRight": 1, "ArrowUp": -columns, "ArrowDown": columns};
-        if (!(e.key in moves)) { return; }
-        e.preventDefault();
-        var next = buttons.get(index + moves[e.key]);
-        if (index + moves[e.key] < 0 || !next) {
-            if (e.key == "ArrowUp") { search.trigger("focus"); }
-            return;
-        }
-        buttons.attr("tabindex", -1);
-        $(next).attr("tabindex", 0).trigger("focus");
-        if ($(this).parent().is(tabs)) { $(next).trigger("click"); }
     });
 
     set_tone(0);
