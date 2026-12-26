@@ -268,6 +268,78 @@ class MarkupToolbarTests(FrontendSeleniumTests):
         self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".markup-preview")), 0)
 
 
+class EmbedTests(FrontendSeleniumTests):
+    """[embed] tag, whose links are replaced by a player. The answers of noembed.com are simulated."""
+
+    URL = "https://video.example.com/watch?v=1&t=2"
+    IFRAME = '<iframe src="https://video.example.com/embed/1" onload="window.hacked = true"></iframe>'
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.selenium.get(self.live_server_url + reverse("board_create"))
+
+    def preview(self, content, answer):
+        """Display the preview of content. answer is the answer of noembed.com, or None if the request fails."""
+        self.selenium.execute_script(
+            """
+            const answer = arguments[1];
+            window.requested = [];
+            $.getJSON = (url, data) => {
+                window.requested.push(data.url);
+                return answer ? $.Deferred().resolve(answer) : $.Deferred().reject();
+            };
+            const target = $("<div id='embed-test'>").prependTo(".pagecontent");
+            preview_markup(arguments[2], arguments[0], target);
+            """,
+            content,
+            answer,
+            reverse("markup_preview", kwargs={"markup": "bbcode"}),
+        )
+        return self.wait_for("#embed-test :is(iframe, a.oembed, .spoiler)")
+
+    def test_player_replaces_the_link(self):
+        html = self.IFRAME + "<script>window.hacked = true</script>"
+        player = self.preview(
+            f"[embed]{self.URL}[/embed]", {"html": html, "title": "Une vidéo", "width": 200, "height": 100}
+        )
+        self.assertEqual(player.tag_name, "iframe")
+        self.assertEqual(player.get_attribute("src"), "https://video.example.com/embed/1")
+        self.assertEqual(player.get_attribute("title"), "Une vidéo")
+        self.assertEqual(player.get_attribute("referrerPolicy"), "strict-origin-when-cross-origin")
+        self.assertAlmostEqual(player.size["width"] / player.size["height"], 2, places=1)
+        self.assertEqual(self.selenium.execute_script("return window.requested"), [self.URL])
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, "#embed-test a.oembed"), [])
+        # Nothing else than the address of the player is taken from the answer
+        self.assertIsNone(self.selenium.execute_script("return window.hacked"))
+
+    def test_unsafe_player_is_ignored(self):
+        link = self.preview(
+            f"[embed]{self.URL}[/embed]", {"html": '<iframe src="javascript:parent.hacked = true"></iframe>'}
+        )
+        self.assertEqual(link.tag_name, "a")
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, "#embed-test iframe"), [])
+
+    def test_thumbnail_without_player(self):
+        link = self.preview(f"[embed]{self.URL}[/embed]", {"thumbnail_url": "https://video.example.com/1.jpg"})
+        self.assertEqual(link.get_attribute("href"), self.URL)
+        image = link.find_element(By.TAG_NAME, "img")
+        self.assertEqual(image.get_attribute("src"), "https://video.example.com/1.jpg")
+
+    def test_link_is_kept_when_there_is_no_answer(self):
+        for answer in (None, {"error": "no matching providers found"}):
+            with self.subTest(answer=answer):
+                self.selenium.execute_script("$('#embed-test').remove()")
+                link = self.preview(f"[embed]{self.URL}[/embed]", answer)
+                self.assertEqual(link.tag_name, "a")
+                self.assertEqual(link.text, self.URL)
+
+    def test_link_is_kept_in_a_spoiler(self):
+        self.preview(f"[spoiler][embed]{self.URL}[/embed][/spoiler]", {"html": self.IFRAME})
+        self.assertEqual(self.selenium.execute_script("return window.requested"), [])
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, "#embed-test .spoiler a.oembed")), 1)
+
+
 class EmojiPickerTests(FrontendSeleniumTests):
     """emoji-picker-element, opened from the markup toolbars (markup.js)."""
 
