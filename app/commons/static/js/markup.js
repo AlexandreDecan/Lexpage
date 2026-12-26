@@ -449,7 +449,7 @@ function attach_toolbar(target, markup_name) {
     }
 
     // Add toolbar
-    target.before(get_markup_toolbar(markup_name, target));
+    target.before($("<div>", {"class": "markup-toolbar-container"}).append(get_markup_toolbar(markup_name, target)));
 };
 
 

@@ -13,6 +13,13 @@ form textarea.markup-input {
 }
 
 
+// On large screens, as wide as the buttons, and so is the emoji picker that is added above the toolbar
+.markup-toolbar-container {
+  @include media-breakpoint-up(md) {
+    width: fit-content;
+  }
+}
+
 form .markup-toolbar {
   margin-bottom:10px;
 

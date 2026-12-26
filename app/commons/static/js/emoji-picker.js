@@ -312,10 +312,6 @@ function toggle_emoji_picker(markup, target, button) {
     popup = $("<div>", {"class": "emoji-popup"}).append(content);
     toolbar.before(popup);
 
-    // On large screens, the picker is as wide as the buttons of the toolbar
-    var groups = toolbar.children(":visible");
-    content.css("--toolbar-width", groups.last().offset().left + groups.last().outerWidth() - groups.offset().left + "px");
-
     // The tooltip of the button would be displayed over the picker
     var tooltip = bootstrap.Tooltip.getInstance(button[0]);
     tooltip.hide();

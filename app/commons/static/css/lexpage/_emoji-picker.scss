@@ -20,8 +20,8 @@
 
     // Aligned with the buttons of the toolbar, which has a padding
     @include media-breakpoint-up(md) {
+      right: 4px;
       left: 4px;
-      max-width: var(--toolbar-width);  // see emoji-picker.js
     }
   }
 
