@@ -5,6 +5,8 @@
 $brand-primary:         color.adjust(#056d05, $lightness: 10%);
 $brand-primary-alt:     color.adjust(#15c015, $lightness: -10%);
 $brand-info:            color.adjust($brand-primary, $lightness: 5%);
+// Darker than $brand-info, which is not readable enough on white (see lexpage/_variables.scss)
+$icon-color:            color.adjust($brand-info, $lightness: -10%);
 
 // Titles
 $title-font-family:     "Lily Script One", cursive;
