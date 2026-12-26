@@ -467,6 +467,54 @@ function get_emoji_tag(text) {
 };
 
 
+// Font Awesome icons of the categories, by group of emojis (-1: smileys of the site)
+EMOJI_CATEGORY_ICONS = {
+    '-1': 'f005',   // star
+    '0': 'f118',    // face-smile
+    '1': 'f256',    // hand
+    '3': 'f1b0',    // paw
+    '4': 'f2e7',    // utensils
+    '5': 'f1b9',    // car
+    '6': 'f1e3',    // futbol
+    '7': 'f0eb',    // lightbulb
+    '8': 'f004',    // heart
+    '9': 'f024'     // flag
+};
+
+/* The component can only be customized with CSS variables (see _markup.scss). The other styles have to be added in its
+shadow DOM, and rely on its internal structure: check them when emoji-picker-element is updated. */
+EMOJI_PICKER_STYLE = [
+    // The icons of the site, instead of emojis, for the categories
+    ".nav-emoji { font-size: 0; border-radius: 8px; }",
+    ".nav-emoji::before { font: 900 var(--category-emoji-size)/1 'Font Awesome 7 Free'; color: var(--lexpage-icon-color); }",
+    ".nav-button[aria-selected=true] .nav-emoji::before { color: var(--lexpage-icon-active-color); }"
+].concat(Object.keys(EMOJI_CATEGORY_ICONS).map(function (group) {
+    return ".nav-button[data-group-id='" + group + "'] .nav-emoji::before { content: '\\" + EMOJI_CATEGORY_ICONS[group] + "'; }";
+}), [
+    ".pad-top, .search-row, .nav, .indicator-wrapper, .skintone-button-wrapper { background: var(--lexpage-header-background); }",
+    "input.search { background: white; }",
+    ".emoji, button.emoji { border-radius: 8px; }",
+    // The icon of the category is enough: its name would take the place of a line of emojis
+    ".category { display: none; }",
+    ".tabpanel { padding-top: 4px; }",
+    // The smileys of the site at their own size, as some of them contain a text
+    ".emoji-menu[role=menu]:has(> .custom-emoji) { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); justify-items: center; }",
+    ".emoji-menu[role=menu] > .custom-emoji { width: 66px; height: 44px; }",
+    ".emoji-menu[role=menu] > .custom-emoji::after { width: 100%; height: 100%; background-size: auto; }",
+    // On large screens, the search and the categories are on the same line
+    "@media (min-width: 768px) {",
+    ".picker { display: grid; grid-template: auto auto auto 1fr auto / 40% 60%; }",
+    ".picker > * { grid-column: 1 / -1; }",
+    ".picker > .search-row { grid-area: 2 / 1; }",
+    ".picker > .nav { grid-area: 2 / 2; padding: 0 var(--emoji-padding) var(--emoji-padding); }",
+    ".picker > .indicator-wrapper { padding: 0 var(--emoji-padding) 0 calc(40% + var(--emoji-padding)); }",
+    ".picker > .message, .picker > .tabpanel { grid-row: 4; }",
+    "}",
+    // On small screens, the most used emojis would only leave two lines to the others
+    "@media (max-width: 767.98px) { .favorites { display: none; } }"
+]).join("\n");
+
+
 function get_emoji_picker(module, markup) {
     /* Return a new <emoji-picker>. The smileys of the site are only proposed in BBCode. */
     var options = {locale: "fr", dataSource: EMOJI_URL.data, i18n: module.i18n};
@@ -481,13 +529,7 @@ function get_emoji_picker(module, markup) {
     var picker = new module.default(options);
     picker.classList.add("light");  // Do not follow the dark mode of the system: the site has none
 
-    // Display the smileys of the "Lexpage" category at their own size, as some of them contain a text
-    var menu = ".emoji-menu[role=menu]:has(> .custom-emoji)";
-    $("<style>").text(
-        menu + " { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); justify-items: center; }" +
-        menu + " > .custom-emoji { width: 66px; height: 52px; border-radius: 8px; }" +
-        menu + " > .custom-emoji::after { width: 100%; height: 100%; background-size: auto; }"
-    ).appendTo(picker.shadowRoot);
+    $("<style>").text(EMOJI_PICKER_STYLE).appendTo(picker.shadowRoot);
     return picker;
 };
 
@@ -528,7 +570,6 @@ function toggle_emoji_picker(markup, target, button) {
         }
     }
     popup.on("emoji:close", close);
-    // Not "pointerdown": the elements below the picker may move when it is closed, which would cancel the click on them
     document.addEventListener("click", close_outside);
     document.addEventListener("keydown", close_on_escape);
 
@@ -540,9 +581,6 @@ function toggle_emoji_picker(markup, target, button) {
             markup_proceed(get_emoji_tag(e.detail.unicode || e.detail.name + " "), target);
         });
         content.empty().append(picker);
-        // Near the top of the page, there is no room above the toolbar: the picker moves it down
-        var top = popup.offset().top - content.outerHeight();
-        popup.toggleClass("emoji-popup-inline", top < parseFloat(content.css("scroll-margin-top")));
         content[0].scrollIntoView({block: "nearest"});
     }).catch(function (error) {
         console.log(error);

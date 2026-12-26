@@ -319,28 +319,23 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
 
-    def assertPickerAboveToolbar(self):
-        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content").rect
-        toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
-        self.assertGreaterEqual(popup["y"], 0)
-        self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
-
-    def test_picker_is_above_the_toolbar(self):
+    def test_picker_is_between_the_navbar_and_the_toolbar(self):
+        # The page with the least room above the toolbar
         thread = Thread.objects.create(title="Test", slug="test")
-        for _ in range(5):
-            BoardMessage(author=self.user, thread=thread, text="Hello").save()
-        url = reverse("board_thread_show", kwargs={"thread": thread.pk, "slug": thread.slug})
+        BoardMessage(author=self.user, thread=thread, text="Hello").save()
+        url = reverse("board_thread_reply", kwargs={"thread": thread.pk})
         self.go(url)
         position = self.selenium.find_element(By.ID, "id_text").rect["y"]
+
         self.open_picker(url, "id_text")
-        self.assertPickerAboveToolbar()
+        popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content").rect
+        navbar = self.selenium.find_element(By.CSS_SELECTOR, ".navbar").rect
+        toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
+        self.assertGreaterEqual(popup["y"], navbar["y"] + navbar["height"])
+        self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
         self.assertAlmostEqual(self.textarea.rect["y"], position, delta=1)
 
-    def test_picker_without_room_above_the_toolbar(self):
-        self.open_picker(reverse("board_create"), "id_text")
-        self.assertPickerAboveToolbar()
-
-    def test_buttons_below_the_picker_can_be_clicked(self):
+    def test_other_buttons_can_be_clicked_while_the_picker_is_open(self):
         self.open_picker(reverse("board_create"), "id_text")
         submit = self.selenium.find_element(By.CSS_SELECTOR, "form.form button[type=submit]")
         self.scroll_to(submit)

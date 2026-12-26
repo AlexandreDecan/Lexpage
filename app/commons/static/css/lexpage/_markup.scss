@@ -125,9 +125,10 @@ form .markup-toolbar {
     position: absolute;
     bottom: 0;
     left: 0;
-    width: max-content;
-    scroll-margin: ($navbar-height + 24px) 0 12px;
-    max-width: 100%;
+    width: 100%;
+    // Low enough to fit between the navbar and the toolbar, even on the pages that only have a title above it
+    height: 206px;
+    scroll-margin: ($navbar-height + 20px) 0 12px;
     overflow: hidden;
     background-color: white;
     border: 1px solid $line;
@@ -135,39 +136,48 @@ form .markup-toolbar {
     box-shadow: $menu-shadow;
   }
 
-  // Without enough room above the toolbar (see markup.js)
-  &.emoji-popup-inline .emoji-popup-content {
-    position: static;
-    box-shadow: none;
-  }
-
   .emoji-popup-message {
     margin: 0;
-    padding: 20px 40px;
+    padding: 20px;
     color: $text-muted;
     text-align: center;
   }
 
+  // The variables of the component, then those of the styles added by markup.js
   emoji-picker {
+    --num-columns: 8;
+    --emoji-padding: 6px;
+    --category-emoji-size: 1rem;
     --border-size: 0;
     --border-color: #{$line};
-    --indicator-color: #{$brand-primary-alt};
+    --indicator-color: #{$brand-primary};
     --button-hover-background: #{$tint-strong};
     --button-active-background: #{$line};
     --input-border-color: #{$line};
     --input-border-radius: #{$border-radius-control};
-    --input-padding: 4px 10px;
-    --outline-color: #{$brand-info};
-    --category-font-size: #{$font-size-sm};
+    --input-font-color: #{$body-color};
+    --input-font-size: #{$font-size-base};
+    --input-padding: 3px 10px;
+    --input-placeholder-color: #{$text-muted};
+    --outline-color: #{$brand-primary-alt};
 
-    max-width: 100%;
-    height: 340px;
+    --lexpage-icon-color: #{$icon-color};
+    --lexpage-icon-active-color: #{$brand-primary};
+    --lexpage-header-background: #{$tint};
 
-    // The ten categories fit in the width of a phone
-    @include media-breakpoint-down(sm) {
-      --num-columns: 7;
-      --category-emoji-size: 1.125rem;
-      --category-emoji-padding: 4px;
+    width: 100%;
+    height: 100%;
+
+    @include media-breakpoint-up(md) {
+      --num-columns: 12;
+    }
+
+    @include media-breakpoint-up(lg) {
+      --num-columns: 16;
+    }
+
+    @include media-breakpoint-up(xl) {
+      --num-columns: 18;
     }
   }
 }
