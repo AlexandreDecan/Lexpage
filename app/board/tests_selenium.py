@@ -14,6 +14,11 @@ sel.removeAllRanges();
 sel.addRange(range);
 """
 
+IN_VIEWPORT_SCRIPT = """
+var rect = arguments[0].getBoundingClientRect();
+return rect.top >= 0 && rect.bottom <= window.innerHeight;
+"""
+
 
 class SelectionQuoteTests(LexpageSeleniumTestCase):
     def setUp(self):
@@ -50,6 +55,24 @@ class SelectionQuoteTests(LexpageSeleniumTestCase):
         self.assertFalse(self.button().is_displayed())
         message = self.selenium.find_element(By.ID, f"msg-{self.message.pk}")
         self.assertIn("message-quoted", message.get_attribute("class"))
+
+    def test_quote_selection_goes_to_message_field(self):
+        # Make sure that the message field is initially out of the screen
+        self.selenium.execute_script("document.querySelector('.message-text').style.minHeight = '3000px';")
+        textarea = self.selenium.find_element(By.CSS_SELECTOR, ".markup-input-bbcode")
+        self.assertFalse(self.selenium.execute_script(IN_VIEWPORT_SCRIPT, textarea))
+
+        text = self.selenium.find_element(By.CSS_SELECTOR, f"#board-message-{self.message.pk} .bbcode")
+        self.select(text, "ipsum dolor")
+        WebDriverWait(self.selenium, self.timeout).until(EC.visibility_of(self.button())).click()
+
+        WebDriverWait(self.selenium, self.timeout).until(
+            lambda driver: driver.execute_script(IN_VIEWPORT_SCRIPT, textarea)
+        )
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: textarea.get_property("value"))
+        self.assertEqual(self.selenium.switch_to.active_element, textarea)
+        # The user can write right after the quote
+        self.assertEqual(textarea.get_property("selectionStart"), len(textarea.get_property("value")))
 
     def test_no_button_outside_messages(self):
         title = self.selenium.find_element(By.TAG_NAME, "h3")
