@@ -1,10 +1,9 @@
 //
 // Overrides of the "Lexpage (old)" theme only (style_old.scss)
+// Only what makes the look of the former theme: the details are the ones of the shared styles.
 // --------------------------------------------------
 
-$old-dotted-line: 1px dotted $mutedColor;
-
-// White block with a shadow, that disappears when hovered
+// White block with a shadow, that fades when hovered
 @mixin old-card {
   background-color: white;
   border: 0 solid $brand-primary;
@@ -16,48 +15,18 @@ $old-dotted-line: 1px dotted $mutedColor;
   }
 }
 
-// Gives back their border and their background to the icon buttons (see the icon-button mixin)
-@mixin old-button {
-  color: var(--#{$prefix}btn-color);
-  background-color: var(--#{$prefix}btn-bg);
-  border-color: var(--#{$prefix}btn-border-color);
-
-  &:hover, &:focus-visible {
-    color: var(--#{$prefix}btn-hover-color);
-    background-color: var(--#{$prefix}btn-hover-bg);
-    border-color: var(--#{$prefix}btn-hover-border-color);
-  }
-}
-
-/*********** Navbar */
+/*********** Navbar: tabs as tall as the navbar, white when they are open */
 .navbar {
-  .navbar-brand {
-    @include media-breakpoint-up(md) {
-      align-self: center;
-      margin-right: 16px;
-    }
-  }
-
   .navbar-toggler {
-    padding: $padding-small-vertical $padding-small-horizontal;
     border: 1px solid $navbar-default-color;
-
-    &:focus, &[aria-expanded="true"] {
-      background-color: transparent;
-    }
   }
 
-  // Tabs as tall as the navbar
   .navbar-nav .nav-link {
     border-radius: 0;
 
     @include media-breakpoint-up(md) {
       margin: 0;
-      padding: 15px;
-    }
-
-    @include media-breakpoint-only(md) {
-      padding: 15px 9px;
+      padding-block: 15px;
     }
   }
 
@@ -67,67 +36,24 @@ $old-dotted-line: 1px dotted $mutedColor;
   }
 
   .dropdown-menu {
+    margin-top: 0;
     border-radius: 0 0 $border-radius $border-radius;
-    box-shadow: $soft-shadow;
+  }
 
-    @include media-breakpoint-up(md) {
-      margin-top: 0;
+  .dropdown-header {
+    padding: 3px $dropdown-item-padding-x;
+  }
+
+  .dropdown-item {
+    border-radius: 0;
+
+    > [class*="fa-"] {
+      color: inherit;
     }
-  }
-
-  // Red badge, that contains the bell
-  .badge:has(.fa-bell) {
-    top: -1px;
-    min-width: 0;
-    margin-left: 0;
-    padding: $badge-padding-y $badge-padding-x;
-    font-size: $badge-font-size;
-    line-height: 1;
-    border-radius: $badge-border-radius;
-    box-shadow: none;
-
-    .fa-bell {
-      position: static;
-      font-size: inherit;
-    }
-  }
-}
-
-.dropdown-header {
-  padding: 3px 20px;
-}
-
-.dropdown-item {
-  border-radius: 0;
-
-  .navbar & > [class*="fa-"] {
-    margin-right: 0;
-    color: inherit;
-  }
-}
-
-.notification {
-  padding: $padding-base-vertical $padding-base-horizontal;
-  border-radius: 0;
-
-  &:hover {
-    background-color: transparent;
-  }
-
-  + .notification {
-    border-top: 1px solid $mutedColor;
-  }
-
-  .notification_icon {
-    color: $text-muted;
   }
 }
 
 /*********** Layout */
-.container, .row {
-  --#{$prefix}gutter-x: #{$grid-gutter-width};
-}
-
 .subheader {
   margin-top: 8px + $navbar-height;
   margin-bottom: 8px;
@@ -136,15 +62,10 @@ $old-dotted-line: 1px dotted $mutedColor;
 #slogan {
   font-size: inherit;
   color: color.adjust($brand-info, $lightness: 25%);
-
-  [class*="fa-quote"] {
-    opacity: 1;
-  }
 }
 
 .pagecontent, .sidebar-block {
   padding: 20px;
-  margin-bottom: 30px;
 }
 
 h2 {
@@ -152,108 +73,57 @@ h2 {
   padding-bottom: $padding-base-vertical;
   font-weight: $headings-font-weight;
   line-height: $headings-line-height;
-  letter-spacing: -.01em;
 
   // Same size on small screens and in the sidebar
   &, .sidebar-block & {
     font-size: $h2-font-size;
-  }
-
-  .btn {
-    @include button-size($padding-xs-vertical, $padding-xs-horizontal, $font-size-sm, $border-radius-sm);
-    @include old-button;
-    padding: $padding-xs-vertical $padding-xs-horizontal;
-
-    &:last-child {
-      margin-right: 0;
-    }
-  }
-}
-
-h3 {
-  margin: 20px 0 10px;
-  font-size: $h3-font-size;
-  line-height: $headings-line-height;
-}
-
-// On small screens, the buttons stay next to the title, instead of being grouped in a menu (see lexpage/_layout.scss)
-@include media-breakpoint-down(md) {
-  h2:has(> .float-end > .btn + .btn) {
-    padding-right: 0;
-
-    > .float-end {
-      &, &:hover, &:focus-within {
-        position: static;
-        display: flex;
-        width: auto;
-        height: auto;
-        padding: 0;
-        overflow: visible;
-        background: none;
-        box-shadow: none;
-      }
-
-      &::before {
-        display: none;
-      }
-    }
-
-    .btn {
-      display: inline-block;
-      padding: $padding-xs-vertical $padding-xs-horizontal;
-      border: 1px solid $btn-default-border;
-      border-radius: $border-radius-sm;
-
-      &::after {
-        content: none;
-      }
-    }
   }
 }
 
 /*********** Components */
 .well, .board-post {
   background-color: color.adjust($brand-primary-alt, $lightness: 60%);
-  border-color: rgba($brand-primary-alt, .15);
-}
-
-.well {
-  padding: 19px;
-}
-
-.board-post .board-post-icon {
-  background-color: transparent;
-}
-
-// The radius depends on the size of the button
-.btn {
-  border-radius: var(--#{$prefix}btn-border-radius);
-}
-
-// Rise on hover without moving the layout
-.btn, .pagination .page-item:not(.disabled) .page-link {
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: $soft-shadow-light;
-  }
-}
-
-.btn-default {
-  --#{$prefix}btn-hover-color: #{$gray-dark};
-  --#{$prefix}btn-hover-bg: #f2f2f2;
-  --#{$prefix}btn-active-color: #{$gray-dark};
-  --#{$prefix}btn-active-bg: #e6e6e6;
 }
 
 .btn-info {
   @include button-variant($brand-info, $brand-info);
 }
 
+form .markup-toolbar .btn {
+  color: gray;
+  background-color: white;
+  border: 1px solid $mutedColor;
+}
+
+// The icon buttons have the same colors as the other ones (see the icon-button mixin)
+h2 .btn,
+#minichat_form .btn,
+.board-threadlist .board-threadlist-actions .btn.btn,
+.board-message .message-flag .btn,
+.board-message .message-actions .btn {
+  color: var(--#{$prefix}btn-color);
+  background-color: var(--#{$prefix}btn-bg);
+  border-color: var(--#{$prefix}btn-border-color);
+
+  &:hover, &:focus-visible {
+    color: var(--#{$prefix}btn-hover-color);
+    background-color: var(--#{$prefix}btn-hover-bg);
+  }
+}
+
+h2 .btn:last-child, .board-message :is(.message-flag, .message-actions) {
+  margin-right: 0;
+}
+
+h2 .btn, .btn-xs, .board-message .message-content .btn-xs {
+  padding: $padding-xs-vertical $padding-xs-horizontal;
+  border-radius: $border-radius-sm;
+}
+
 .pagination {
   gap: 0;
 
   .page-link {
-    min-width: 0;
     border: 1px solid $pagination-border-color;
     border-radius: 0;
   }
@@ -273,248 +143,93 @@ h3 {
   background-color: #444;
 }
 
-/*********** Posts */
-.post-list {
-  margin-right: 5px;
-  padding: $padding-base-vertical 0;
+/*********** Posts of the homepage: each card has its own height, and the avatar overflows on the right */
+.quickshare-list .quickshare-content {
+  display: block;
+  align-self: flex-start;
+  border-radius: 0;
+  @include old-card;
 
-  + .post-list {
-    border-top: $old-dotted-line;
-  }
-}
-
-.post-show {
-  h3 {
-    margin-top: 20px;
-    font-size: $h3-font-size;
-    letter-spacing: normal;
+  &.quickshare-recent {
+    border-left: .4em solid $danger;
   }
 
   .post-avatar {
-    margin: -30px 0 0;
-
-    .avatar {
-      --avatar-size: 80px;
-    }
-
-    span {
-      margin-top: 0;
-      font-size: inherit;
-    }
+    position: static;
+    float: right;
+    margin-right: -2 * $padding-base-horizontal;
   }
 
-  .post-abstract {
-    padding: $padding-base-vertical $padding-base-horizontal;
-    font-size: $lead-font-size;
-    font-weight: $lead-font-weight;
-    color: inherit;
+  &.quickshare-large .post-avatar .avatar {
+    --avatar-size: 40px;
   }
 
-  .post-text {
-    max-width: none;
-    line-height: inherit;
-  }
-}
+  .post-metadata {
+    gap: 8px;
+    padding: 4px 0 0;
 
-.quickshare-list {
-  > .row {
-    --#{$prefix}gutter-x: #{$grid-gutter-width};
-
-    // Each card has its own height
-    > [class*="col-"] {
-      display: block;
-    }
-  }
-
-  .quickshare-content {
-    display: block;
-    width: auto;
-    border-radius: 0;
-    @include old-card;
-    border-left: .4em solid transparent;
-
-    &.quickshare-recent {
-      border-color: $danger;
+    .post-comment {
+      order: 0;
+      margin-left: 0;
     }
 
-    // The avatar overflows on the right
-    .post-avatar {
-      position: static;
-      float: right;
-      margin-right: -2 * $padding-base-horizontal;
-    }
-
-    .post-metadata {
-      display: block;
-      clear: both;
-      min-height: 0;
-      margin-top: $padding-small-vertical;
-      padding: 0;
-
-      .post-date, .post-edit, .post-comment {
-        display: inline;
-        margin-left: 0;
-      }
-
-      .post-date::before {
-        content: "\2013";
-        padding: 0 .2em;
-      }
-
-      .post-comment {
-
-        a {
-          padding: $badge-padding-y $badge-padding-x;
-        }
-
-        &.with-comment a {
-          background-color: $brand-info;
-        }
-
-        &.without-comment a {
-          color: white;
-          background-color: $mutedColor;
-        }
-      }
-    }
-
-    &.quickshare-large {
-      margin: $padding-base-vertical 0 (2 * $padding-base-vertical);
-      padding: $padding-base-vertical $padding-base-horizontal;
-
-      .post-avatar .avatar {
-        --avatar-size: 40px;
-      }
-    }
-
-    &.quickshare-small {
-      margin: $padding-small-vertical 0 (2 * $padding-small-vertical);
-      padding: $padding-small-vertical $padding-small-horizontal;
-
-      .post-avatar .avatar {
-        --avatar-size: 30px;
-      }
-
-      @include media-breakpoint-down(md) {
-        .post-metadata {
-          display: none;
-        }
-      }
+    .post-comment.without-comment a {
+      color: white;
+      background-color: $mutedColor;
     }
   }
 }
 
-.quickshare-list .quickshare-form .quickshare-form-content {
-  border-radius: $border-radius;
-}
-
-/*********** Board */
+/*********** Board: the status of a thread is the color of its border, instead of a dot */
 .board-threadlist {
-  margin: 0 0 1px math.div($padding-base-horizontal, 2);
+  margin: 0 0 1px 6px;
   padding: $padding-base-vertical 0 $padding-base-vertical $padding-base-horizontal;
   border-left: .4em solid transparent;
   border-radius: 0;
 
-  &:hover {
-    background-color: transparent;
-  }
-
   + .board-threadlist {
-    border-top: $old-dotted-line;
+    border-top: 1px dotted $mutedColor;
   }
 
-  // The status is the color of the border, instead of a dot
-  &.board-threadlist-read::before, &.board-threadlist-updated::before {
-    content: none;
-  }
-
-  &.board-threadlist-read {
+  &.board-threadlist-read, &.board-threadlist-updated {
     border-left-color: $brand-info;
+
+    &::before {
+      content: none;
+    }
   }
 
   &.board-threadlist-updated {
     border-left-color: $danger;
-
-    .board-threadlist-title a {
-      font-weight: inherit;
-    }
   }
 
-  .board-threadlist-title .badge {
-    min-width: 0;
-    margin-right: 0;
-  }
-
-  .board-threadlist-avatar {
-    margin-right: 5px;
-
-    a + a .avatar {
-      margin-left: 0;
-    }
-  }
-
-  .board-threadlist-actions .btn {
-    &, &.btn-danger {
-      @include old-button;
-    }
+  .board-threadlist-avatar a + a .avatar {
+    margin-left: 0;
   }
 }
 
+/*********** Messages: the border is next to the author, and the date is above the message */
 .board-message {
-  .message-side {
-    line-height: inherit;
-
-    .message-author {
-      font-weight: inherit;
-    }
-
-    .message-level {
-      color: inherit;
-    }
-
-    .badge {
-      color: white;
-      background-color: $gray-light;
-    }
-
-    @include media-breakpoint-up(md) {
-      .avatar {
-        margin-bottom: 0;
-      }
-
-      .message-number {
-        margin-top: 8px;
-      }
-    }
+  .message-side .badge {
+    color: white;
+    background-color: $gray-light;
   }
 
-  // The border is next to the author
   .message-content {
-    margin-top: 15px;
     margin-bottom: 25px;
     padding: $padding-base-vertical $padding-base-horizontal;
     @include old-card;
+    border-left-width: 4px;
+  }
 
-    .message-text {
-      min-height: 90px;
-      padding: 0;
-    }
-
-    @include media-breakpoint-down(md) {
-      border-left-width: 4px;
-      border-radius: 0;
-
-      .message-text {
-        min-height: 30px;
-      }
-    }
+  &.self-author .message-content {
+    border-width: 0 4px 0 0;
   }
 
   &.message-unread .message-content {
-    border-color: color.adjust($danger, $lightness: 5%);
+    border-color: $danger;
   }
 
-  // Above the message, at its right
   .message-date {
     position: absolute;
     right: $padding-base-horizontal;
@@ -522,186 +237,38 @@ h3 {
     margin-bottom: 5px;
   }
 
-  .message-flag, .message-actions {
+  .message-flag {
     grid-column: 1 / -1;
-    margin-right: 0;
-
-    .btn {
-      @include old-button;
-      padding: $padding-xs-vertical $padding-xs-horizontal;
-    }
-
-    .btn-sm {
-      padding: $btn-padding-y-sm $btn-padding-x-sm;
-    }
   }
 
   @include media-breakpoint-up(md) {
-    margin: 25px 0;
+    margin-block: 25px;
 
     .message-content {
-      align-self: flex-start;
-      margin-top: 0;
       margin-bottom: 0;
     }
-
-    &.self-author .message-content {
-      margin-left: 10px;
-      border-right-width: 4px;
-      border-radius: $border-radius 0 0 $border-radius;
-    }
-
-    &.other-author .message-content {
-      margin-right: 10px;
-      border-left-width: 4px;
-      border-radius: 0 $border-radius-sm $border-radius-sm 0;
-    }
   }
 }
 
-/*********** Messaging */
-.messaging-toolbar {
-  .btn-warning {
-    @include button-variant($warning, $warning);
-
-    [class*="fa-star"] {
-      color: inherit;
-    }
-  }
-
-  .btn-danger {
-    @include button-variant($danger, $danger);
-  }
-}
-
-/*********** Sidebar */
-.sidebar-online {
-  padding: $padding-small-vertical $padding-small-horizontal;
-  border-bottom: $old-dotted-line;
-
-  .avatar.smallavatar {
-    --avatar-size: 40px;
-  }
-}
-
-.birthday a.birtday_user {
-  font-weight: inherit;
-}
-
-.birthday + .world-days {
-  border-top: $old-dotted-line;
-}
-
+/*********** Minichat */
 #minichat_form {
   padding-top: $padding-large-vertical;
   border-top: 2px dotted $brand-primary;
-
-  .btn {
-    @include old-button;
-  }
 }
 
-.minichat-remainingChars {
-  margin-top: $padding-large-vertical;
-}
-
-.minichat-content {
-  .minichat-date {
-    margin: 3px 0 0;
+.minichat-content .minichat-message {
+  .minichat-group {
+    width: auto;
+    @include old-card;
+    border-left-width: 2px;
   }
 
-  .minichat-message {
-    margin-bottom: $padding-large-vertical + 4px;
-
-    .avatar {
-      --avatar-size: 30px;
-      margin-top: -4px;
-    }
-
-    .minichat-group {
-      width: auto;
-      overflow: visible;
-      @include old-card;
-    }
-
-    .minichat-text {
-      padding: $padding-xs-vertical $padding-xs-horizontal;
-
-      + .minichat-text {
-        padding-top: $padding-xs-vertical;
-        box-shadow: inset 0 1px 0 rgba(0, 0, 0, .1);
-      }
-    }
-
-    &.self-author .minichat-group {
-      margin-left: 0;
-      border-right-width: 2px;
-      border-radius: $border-radius-sm 0 0 $border-radius-sm;
-    }
-
-    // The border is the one of each message, which is red when it is new
-    &.other-author {
-      .minichat-group {
-        border-radius: 0 $border-radius-sm $border-radius-sm 0;
-      }
-
-      .minichat-text {
-        border-left: 2px solid $brand-primary;
-
-        &.new {
-          border-left-color: color.adjust($danger, $lightness: 5%);
-        }
-
-        &.new:first-child {
-          box-shadow: none;
-        }
-
-        &.new:not(:first-child) {
-          box-shadow: inset 0 1px 0 rgba(0, 0, 0, .1);
-        }
-      }
-    }
+  &.self-author .minichat-group {
+    margin-left: 0;
+    border-width: 0 2px 0 0;
   }
-}
 
-/*********** Markup */
-.markup-preview {
-  background-color: #ecf0f1;
-  border-color: $mutedColor;
-  border-radius: 0;
-}
-
-form .markup-toolbar .btn {
-  color: gray;
-  background-color: white;
-  border: 1px solid $mutedColor;
-
-  &:hover {
-    color: $brand-primary;
-    background-color: $mutedColor;
-  }
-}
-
-.markdown, .bbcode {
-  blockquote {
-    margin: 10px;
-    padding: $padding-base-vertical $padding-base-horizontal;
-    font-size: 11pt;
-    line-height: 12pt;
-    border-left: 5px solid $brand-info;
-    border-radius: 0;
-  }
-}
-
-.bbcode blockquote {
-  margin-top: 25px;
-  border: 1px solid $mutedColor;
-  border-left: 5px solid $brand-info;
-  box-shadow: 2px 2px 3px rgba(0, 0, 0, .1);
-
-  cite {
-    margin: 0 0 5px 15px;
-    font-size: inherit;
-    color: inherit;
+  .minichat-text {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
   }
 }
