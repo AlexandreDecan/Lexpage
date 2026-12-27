@@ -46,6 +46,7 @@ class ChangeProfileForm(forms.ModelForm):
         required=False,
         label="Date de naissance",
         widget=DateInput(),
+        help_text=Profile._meta.get_field("birthdate").help_text,
     )
 
     avatar_file = forms.FileField(
