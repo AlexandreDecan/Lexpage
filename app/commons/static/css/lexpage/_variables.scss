@@ -27,7 +27,7 @@ $min-contrast-ratio:    2.5;
 
 
 // Roles of the colors:
-// - $brand-primary: titles, main buttons, current page of the pagination;
+// - $brand-primary: titles, main buttons;
 // - $brand-primary-alt: navbar and top of the blocks, links, focus of the fields;
 // - $tint, with a $line border: contents (messages, minichat, posts, wells), see the surface mixin;
 // - white, with a $line border: fields and secondary buttons;
@@ -188,7 +188,7 @@ $navbar-counter-ring:              $navbar-default-bg !default;
 //== Pagination
 //
 
-$pagination-color:                     $info-text;
+$pagination-color:                     var(--bs-secondary-color);  // $text-muted, not defined yet
 $pagination-bg:                        transparent;
 $pagination-border-color:              $mutedColor;
 
@@ -199,8 +199,8 @@ $pagination-hover-border-color:        $icon-color;
 $pagination-focus-color:               white;
 $pagination-focus-bg:                  $icon-color;
 
-$pagination-active-color:              white;
-$pagination-active-bg:                 $brand-primary;
+$pagination-active-color:              $brand-primary-alt;
+$pagination-active-bg:                 $tint-strong;
 $pagination-active-border-color:       transparent;
 
 $pagination-disabled-color:            $gray-light;

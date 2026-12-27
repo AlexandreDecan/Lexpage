@@ -432,6 +432,26 @@ class SlicedPaginationTests(TestCase):
         )
         self.assertEqual(template.render(Context({"page": page})), "[3, 4] [6, 7]")
 
+    def test_items(self):
+        def displayed(paginator, hidden_class):
+            return " ".join(str(i["page"] or "…") for i in paginator.items() if hidden_class not in i["css"].split())
+
+        cases = [
+            (1, 1, "1", "1"),
+            (2, 4, "1 2 3 4", "1 2 3 4"),
+            (1, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 … 24"),
+            (12, 24, "1 … 8 9 10 11 12 13 14 15 16 … 24", "1 … 10 11 12 13 14 … 24"),
+            (24, 24, "1 … 16 17 18 19 20 21 22 23 24", "1 … 20 21 22 23 24"),
+            # An ellipsis never replaces a single page
+            (5, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 6 7 … 24"),
+            (6, 11, "1 2 3 4 5 6 7 8 9 10 11", "1 … 4 5 6 7 8 … 11"),
+        ]
+        for current, total, large, small in cases:
+            with self.subTest(current=current, total=total):
+                paginator = _SlicedPaginator(current, total, 9)
+                self.assertEqual(displayed(paginator, "d-md-none"), large)
+                self.assertEqual(displayed(paginator, "d-none"), small)
+
     def test_tag_syntax_error(self):
         for tag in ("{% sliced_pagination page 5 %}", "{% sliced_pagination page 5 to sliced %}"):
             with self.subTest(tag=tag), self.assertRaisesMessage(TemplateSyntaxError, "sliced_pagination takes"):

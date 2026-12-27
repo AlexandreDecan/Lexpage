@@ -2,6 +2,9 @@ from django.template import Library, Node, TemplateSyntaxError
 
 register = Library()
 
+# Number of pages around the current one (included) on small screens
+SMALL_SCREEN_ITEMS = 5
+
 
 class _SlicedPaginator:
     def __init__(self, curpage, npages, maxpages_items):
@@ -49,6 +52,39 @@ class _SlicedPaginator:
         """Check if the next pages where sliced."""
         next_pages = self.next_pages()
         return len(next_pages) > 0 and next_pages[-1] < self.npages
+
+    def _visible_pages(self):
+        """Get the pages around the current one, with the first and the last ones."""
+        pages = {1, *self._build_full_list(), self.npages}
+        # An ellipsis would not be shorter than the only page it hides
+        return sorted(pages | {page + 1 for page in pages if page + 2 in pages})
+
+    def items(self):
+        """
+        Get the pages, and the ellipses between them (whose page is None), with the CSS classes that hide them on the
+        screens they are not made for: less pages are displayed on the small ones.
+        """
+        large = self._visible_pages()
+        small = _SlicedPaginator(
+            self.curpage, self.npages, min(SMALL_SCREEN_ITEMS, self.maxpages_items)
+        )._visible_pages()
+
+        def hidden_after(pages, page):
+            return page in pages and page != self.npages and page + 1 not in pages
+
+        def item(page, on_large, on_small):
+            return {
+                "page": page,
+                "css": "" if on_large and on_small else "d-none d-md-block" if on_large else "d-md-none",
+            }
+
+        items = []
+        for page in sorted({*large, *small}):
+            items.append(item(page, page in large, page in small))
+            ellipsis = hidden_after(large, page), hidden_after(small, page)
+            if any(ellipsis):
+                items.append(item(None, *ellipsis))
+        return items
 
 
 class _PaginatorSliceNode(Node):

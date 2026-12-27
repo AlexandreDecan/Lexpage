@@ -166,6 +166,20 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
     border: none;
     font-variant-numeric: tabular-nums;
   }
+
+  .active > .page-link {
+    font-weight: 600;
+  }
+
+  // All the pages on a single line on phones
+  @include media-breakpoint-down(md) {
+    gap: 2px;
+
+    .page-link {
+      min-width: min(28px, 6.6vw);
+      padding: 7px 2px;
+    }
+  }
 }
 
 h2 .btn {
