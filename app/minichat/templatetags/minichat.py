@@ -18,8 +18,15 @@ def highlight_anchor(string, arg, autoescape=True):
     string = conditional_escape(string) if autoescape else string
     if arg:
         # Same boundaries as RE_ATUSER, a final "." being allowed (e.g., "Hello @bob.")
-        anchor = rf"(?<!/)(@{re.escape(arg)})(?![\w+-]|\.[\w+-])"
-        result = re.sub(anchor, r'<span class="highlight">\1</span>', string)
+        # Case is ignored, as for the notifications.
+        # HTML tags are matched first and left as is, so that their attributes (e.g., href) are not altered
+        anchor = rf"<[^>]*>|(?<!/)(@{re.escape(arg)})(?![\w+-]|\.[\w+-])"
+        result = re.sub(
+            anchor,
+            lambda match: f'<span class="highlight">{match[1]}</span>' if match[1] else match[0],
+            string,
+            flags=re.IGNORECASE,
+        )
     else:
         result = string
     return mark_safe(result)

@@ -6,6 +6,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
+from django.utils.safestring import mark_safe
 from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 from minichat.templatetags.minichat import highlight_anchor, urlize2, urlize3
 from notifications.models import Notification
@@ -93,6 +94,17 @@ class FiltersTests(TestCase):
         highlighted = '<span class="highlight">@a.b</span>'
         self.assertEqual(highlight_anchor("Salut @a.b.", "a.b"), f"Salut {highlighted}.")
         self.assertEqual(highlight_anchor("@axb @a.bc @a.b", "a.b"), f"@axb @a.bc {highlighted}")
+
+    def test_highlight_anchor_ignores_case(self):
+        self.assertEqual(highlight_anchor("@Bob @bobby", "bob"), '<span class="highlight">@Bob</span> @bobby')
+        self.assertEqual(highlight_anchor("@bob @alice", "Bob"), '<span class="highlight">@bob</span> @alice')
+
+    def test_highlight_anchor_ignores_html_attributes(self):
+        link = '<a href="http://x.org/?u=@bob" title="@bob">'
+        self.assertEqual(
+            highlight_anchor(mark_safe(f"{link}@bob</a>"), "bob"),
+            f'{link}<span class="highlight">@bob</span></a>',
+        )
 
     def test_urlize_with_parentheses_and_punctuation(self):
         url = "https://en.wikipedia.org/wiki/X_(y)"

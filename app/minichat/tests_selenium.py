@@ -399,6 +399,7 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
     test_cases = [
         ("coucou @user1", 1),
         ("@user1", 1),
+        ("@User1", 1),
         ("@user12", 0),
         ("x @user1 x", 1),
         ("@user1 coucou", 1),

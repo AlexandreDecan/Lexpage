@@ -71,6 +71,16 @@ class ThreadViewsTests(TestCase):
         self.assertContains(response, 'class="board-post"', count=1)
         self.assertContains(response, reverse("blog_post_show", kwargs={"pk": post.pk, "slug": post.slug}))
 
+    def test_threadshow_highlights_mentions(self):
+        thread = self.threads[0]
+        author = User.objects.get(username="admin")
+        message = Message.objects.create(author=author, thread=thread, text="Salut @user1 et @admin")
+        url = reverse("board_message_show", kwargs={"message": message.pk})
+        highlighted = 'Salut <span class="highlight">@user1</span> et @admin'
+        self.assertContains(self.client.get(url, follow=True), highlighted, count=1)
+        self.client.logout()
+        self.assertContains(self.client.get(url, follow=True), "Salut @user1 et @admin", count=1)
+
     def test_threadpost(self):
         old_message = self.threads[0].last_message
         Message(author=ActiveUser.objects.get(username="user1"), thread=self.threads[0], text="Hello World!").save()

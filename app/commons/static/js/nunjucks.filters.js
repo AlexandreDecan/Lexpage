@@ -21,10 +21,14 @@ env.addFilter('highlightAnchor', function (value, user) {
         return value;
     }
 
-    // Same as Django's highlight_anchor (\p{L}\p{N}_ matches Python's unicode \w)
+    // Same as Django's highlight_anchor (\p{L}\p{N}_ matches Python's unicode \w).
+    // Case is ignored, as for the notifications.
+    // HTML tags are matched first and left as is, so that their attributes (e.g., href) are not altered.
     var escaped = user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    var anchor = new RegExp('(?<!/)(@' + escaped + ')(?![\\p{L}\\p{N}_+-]|\\.[\\p{L}\\p{N}_+-])', 'gu');
-    return value.replace(anchor, '<span class="highlight">$1</span>');
+    var anchor = new RegExp('<[^>]*>|(?<!/)(@' + escaped + ')(?![\\p{L}\\p{N}_+-]|\\.[\\p{L}\\p{N}_+-])', 'giu');
+    return value.replace(anchor, function (match, mention) {
+        return mention ? '<span class="highlight">' + mention + '</span>' : match;
+    });
 });
 
 env.addFilter('naturalDay', function (value) {

@@ -257,6 +257,11 @@
     @include new-bar;
   }
 
+  // Mentions of the current user, except in quotes and code (that do not notify the user) and in links
+  .message-text .highlight:not(blockquote *, code *, a *) {
+    font-weight: bold;
+  }
+
   &.message-quoted .message-content {
     border-color: $brand-primary;
   }
