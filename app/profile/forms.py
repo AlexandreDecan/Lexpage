@@ -9,6 +9,7 @@ from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
 from helpers.dates import today
 
+from .email_change import is_email_available
 from .models import Profile
 
 user_fields = ["first_name", "last_name", "email"]
@@ -42,7 +43,12 @@ class ChangeProfileForm(forms.ModelForm):
         max_length=30, required=False, label="Nom", help_text="Cette information ne sera pas affichée publiquement."
     )
     email = forms.EmailField(
-        label="Adresse e-mail", required=True, help_text="Cette information ne sera pas affichée publiquement."
+        label="Adresse e-mail",
+        required=True,
+        help_text=(
+            "Cette information ne sera pas affichée publiquement. En cas de changement, un lien de confirmation est "
+            "envoyé à la nouvelle adresse."
+        ),
     )
     website_url = Profile._meta.get_field("website_url").formfield(assume_scheme="https")
     avatar = Profile._meta.get_field("avatar").formfield(assume_scheme="https")
@@ -66,6 +72,17 @@ class ChangeProfileForm(forms.ModelForm):
     class Meta:
         model = Profile
         fields = user_fields + profile_fields + ["avatar_file"]
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        # An unchanged address is always accepted: old accounts may share the same one.
+        if self.user and email != self.user.email and not is_email_available(self.user, email):
+            raise forms.ValidationError("Cette adresse e-mail est déjà utilisée.")
+        return email
 
     def clean_avatar(self):
         # En production (SITE_SCHEME == "https"), seules les adresses https:// sont acceptées (contenu mixte). En
@@ -105,6 +122,31 @@ class ChangeProfileForm(forms.ModelForm):
             ):
                 raise forms.ValidationError("La date choisie n'est pas cohérente.")
         return self.cleaned_data["birthdate"]
+
+
+class EmailConfirmForm(forms.Form):
+    password = forms.CharField(
+        label="Mot de passe",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, *args, user, email, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.email = email
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("Le mot de passe est incorrect.")
+        return password
+
+    def clean(self):
+        # The address may have been taken since the link was sent.
+        if not is_email_available(self.user, self.email):
+            raise forms.ValidationError("Cette adresse e-mail est déjà utilisée.")
+        return self.cleaned_data
 
 
 class LoginForm(AuthenticationForm):

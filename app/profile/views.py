@@ -6,12 +6,23 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as DefaultLoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import ListView
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
 from notifications.models import Notification
 
-from .forms import ActivationForm, ChangeProfileForm, LoginForm, RegistrationForm, profile_fields, user_fields
+from .email_change import EXPIRATION_DAYS, read_token, send_confirmation_email
+from .forms import (
+    ActivationForm,
+    ChangeProfileForm,
+    EmailConfirmForm,
+    LoginForm,
+    RegistrationForm,
+    profile_fields,
+    user_fields,
+)
 from .models import ActivationKey, ActiveUser, Profile
 
 
@@ -26,12 +37,16 @@ class ProfileChangeView(LoginRequiredMixin, FormView):
             field: getattr(profile, field) for field in profile_fields
         }
 
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"user": self.request.user}
+
     def form_valid(self, form):
         user = self.request.user
         profile = Profile.objects.get(user=user)
 
         for field in user_fields:
-            setattr(user, field, form.cleaned_data[field])
+            if field != "email":  # Changed by EmailConfirmView, once confirmed
+                setattr(user, field, form.cleaned_data[field])
         for field in profile_fields:
             setattr(profile, field, form.cleaned_data[field])
 
@@ -47,7 +62,47 @@ class ProfileChangeView(LoginRequiredMixin, FormView):
         profile.save()
 
         messages.success(self.request, "Les informations de votre profil ont été mises à jour.")
+
+        new_email = form.cleaned_data["email"]
+        if new_email != user.email:
+            send_confirmation_email(user, new_email)
+            messages.info(
+                self.request,
+                f"Un lien de confirmation a été envoyé à {new_email}. Il est valable {EXPIRATION_DAYS} jours. "
+                "D'ici là, votre adresse e-mail reste inchangée.",
+            )
+
         return redirect("profile_edit")
+
+
+@method_decorator(sensitive_post_parameters("password"), name="dispatch")
+class EmailConfirmView(FormView):
+    """
+    Confirm a change of email address, with the link sent to the new address and the password of the account. No login
+    is required, because the link may be opened in another browser.
+    """
+
+    form_class = EmailConfirmForm
+    template_name = "profile/email_confirm.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        change = read_token(kwargs["token"])
+        if change is None:
+            return render(request, self.template_name, {"validlink": False})
+        self.account, self.new_email = change
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"user": self.account, "email": self.new_email}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(validlink=True, account=self.account, new_email=self.new_email, **kwargs)
+
+    def form_valid(self, form):
+        self.account.email = self.new_email
+        self.account.save(update_fields=["email"])
+        messages.success(self.request, "Votre nouvelle adresse e-mail est confirmée.")
+        return redirect("homepage")
 
 
 class ProfileShowView(TemplateView):

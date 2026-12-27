@@ -1,0 +1,25 @@
+{% extends "profile/__base_auth.html" %}
+
+{% block content %}
+<h3>Confirmation de l'adresse e-mail</h3>
+
+{% if validlink %}
+    <p>Entrez le mot de passe du compte <strong>{{ account.username }}</strong> pour lui associer
+    l'adresse <strong>{{ new_email }}</strong>.</p>
+
+    <form class="form" method="post" action="">
+    {% csrf_token %}
+    {% include "_form_errors.html" %}
+    {% for field in form %}
+        {% include "_form_field.html" with field=field %}
+    {% endfor %}
+
+    <button class="btn btn-primary" type="submit">Confirmer</button>
+    </form>
+{% else %}
+    <p>Ce lien n'est pas valide : il a expiré, a déjà été utilisé, ou votre mot de passe a changé
+    depuis la demande. Vous pouvez faire une nouvelle demande en modifiant l'adresse e-mail de
+    <a href="{% url 'profile_edit' %}">votre profil</a>.</p>
+{% endif %}
+
+{% endblock %}
