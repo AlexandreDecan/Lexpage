@@ -113,9 +113,12 @@ class ActivationView(FormView):
     form_class = ActivationForm
     template_name = "profile/activation_confirm.html"
 
+    def get_initial(self):
+        # The link of the activation email provides the username
+        return {"username": self.request.GET.get("username", "")}
+
     def form_valid(self, form):
-        key = form.cleaned_data["key"]
-        activated_user = ActivationKey.objects.activate_user(key)
+        activated_user = ActivationKey.objects.activate_user(form.cleaned_data["username"], form.cleaned_data["key"])
 
         if activated_user:
             # Don't use a signal to handle this, because it will handle every User.save(), which occurs on EVERY page!

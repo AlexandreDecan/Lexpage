@@ -5,7 +5,7 @@ devez activer votre compte. Vous disposez de {{ expiration_days }} jours
 pour activer votre compte.
 
 La procédure d'activation est très simple : il suffit de vous rendre à l'adresse
-{{ SITE_SCHEME }}://{{ SITE_DOMAIN }}{% url "registration_activate" %} et d'y entrer la clé
+{{ SITE_SCHEME }}://{{ SITE_DOMAIN }}{% url "registration_activate" %}?username={{ user.username|urlencode }} et d'y entrer la clé
 d'activation suivante :
 {{ activation_key }}
 
