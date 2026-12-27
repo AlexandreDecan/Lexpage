@@ -264,7 +264,7 @@ class Command(BaseCommand):
         Profile.objects.bulk_create(profiles, batch_size=1000)
 
         keys = [
-            ActivationKey(user=user, key=f"{self.rng.getrandbits(160):040x}") for user in users if not user.is_active
+            ActivationKey(user=user, key=f"{self.rng.randrange(10**6):06d}") for user in users if not user.is_active
         ]
         ActivationKey.objects.bulk_create(keys, batch_size=1000)
         return users

@@ -1,13 +1,14 @@
 import datetime
-import hashlib
-import random
+import secrets
 
 from commons.context_processors import global_settings
 from django.conf import settings
 from django.contrib.auth.models import User, UserManager
+from django.core.cache import cache
 from django.db import models
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.crypto import constant_time_compare
 from django.utils.timezone import now
 from helpers.dates import today
 from helpers.themes import default_theme
@@ -34,23 +35,17 @@ class ActivationKeyManager(models.Manager):
     Mainly shortcuts
     """
 
-    def activate_user(self, key):
+    def activate_user(self, username, key):
         """
-        Activate a user. If the key is not valid or has expired, return
-        False, otherwise return the user.
+        Activate a user. If the key is not valid or has expired, or after too
+        many attempts, return False, otherwise return the user.
         """
-        try:
-            activation_key = self.get(key=key)
-        except self.model.DoesNotExist:
+        activation_key = self.filter(user__username__iexact=username).first()
+        if activation_key is None or not activation_key.register_attempt():
             return False
-
-        if not activation_key.has_expired():
-            user = activation_key.user
-            user.is_active = True
-            user.save()
-            activation_key.delete()
-            return user
-        return False
+        if not constant_time_compare(activation_key.key, key):
+            return False
+        return activation_key.activate()
 
     def create_inactive_user(self, username, email, password):
         """
@@ -58,10 +53,8 @@ class ActivationKeyManager(models.Manager):
         """
         new_user = User.objects.create_user(username, email, password, is_active=False)
 
-        salt = hashlib.sha1(str(random.random()).encode("utf-8")).hexdigest()[:5]
-        key = hashlib.sha1((salt + username).encode("utf-8")).hexdigest()
-
-        activation_key = self.create(user=new_user, key=key)
+        # Short enough to be memorized. Guessing it is prevented by MAX_ATTEMPTS.
+        activation_key = self.create(user=new_user, key=f"{secrets.randbelow(10**6):06d}")
         return new_user, activation_key
 
     def delete_expired(self):
@@ -83,6 +76,8 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     key = models.CharField("activation_key", max_length=40)
 
+    MAX_ATTEMPTS = 10
+
     objects = ActivationKeyManager()
 
     class Meta:
@@ -95,6 +90,26 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
         """
         exp_date = datetime.timedelta(days=settings.ACCOUNT_ACTIVATION_DAYS)
         return self.user.date_joined + exp_date <= now()
+
+    def register_attempt(self):
+        """
+        Count an activation attempt, and return False if there were too many of them.
+        """
+        cache_key = f"activation-attempts-{self.pk}-{self.key}"
+        cache.add(cache_key, 0, timeout=settings.ACCOUNT_ACTIVATION_DAYS * 24 * 3600)
+        return cache.incr(cache_key) <= self.MAX_ATTEMPTS
+
+    def activate(self):
+        """
+        Activate the user and delete the key. Return the user, or False if the key has expired.
+        """
+        if self.has_expired():
+            return False
+        user = self.user
+        user.is_active = True
+        user.save()
+        self.delete()
+        return user
 
     def send_activation_email(self):
         """

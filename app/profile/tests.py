@@ -114,7 +114,7 @@ class RegisterViewsTests(TestCase):
         self.assertTrue(user.check_password("password-123"))
         self.assertTrue(Profile.objects.filter(user=user).exists())
         self.assertEqual(key.user, user)
-        self.assertRegex(key.key, r"^[0-9a-f]{40}$")
+        self.assertRegex(key.key, r"^[0-9]{6}$")
 
     @patch("django_recaptcha.fields.ReCaptchaField.validate", return_value=None)
     def test_register_post(self, _validate):
@@ -136,15 +136,37 @@ class RegisterViewsTests(TestCase):
         self.assertEqual(response.context["activation_key"], ActivationKey.objects.get(user=user).key)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["newbie@example.com"])
+        self.assertIn(reverse("registration_activate") + "?username=newbie ", mail.outbox[0].body)
 
     def test_register_activate(self):
-        response = self.client.post(reverse("registration_activate"), {"key": "error"})
-        self.assertRedirects(response, reverse("registration_activation_failed"), target_status_code=200)
-
         # Create a valid key
         new_user, new_key = ActivationKey.objects.create_inactive_user("new_user", "new_email", "new_password")
-        response = self.client.post(reverse("registration_activate"), {"key": new_key.key})
+        url = reverse("registration_activate")
+        self.assertContains(self.client.get(url, {"username": "new_user"}), 'value="new_user"')
+
+        for username, key in (("new_user", "error"), ("user1", new_key.key), ("nobody", new_key.key)):
+            with self.subTest(username=username, key=key):
+                response = self.client.post(url, {"username": username, "key": key})
+                self.assertRedirects(response, reverse("registration_activation_failed"), target_status_code=200)
+        new_user.refresh_from_db()
+        self.assertFalse(new_user.is_active)
+
+        response = self.client.post(url, {"username": "New_User", "key": new_key.key})
         self.assertRedirects(response, reverse("registration_activation_complete"), target_status_code=200)
+        new_user.refresh_from_db()
+        self.assertTrue(new_user.is_active)
+
+    def test_activation_attempts_are_limited(self):
+        user, key = ActivationKey.objects.create_inactive_user("new_user", "new@example.com", "new_password")
+        # Another process may clear the shared cache during the test
+        with override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}):
+            for _ in range(ActivationKey.MAX_ATTEMPTS):
+                self.assertFalse(ActivationKey.objects.activate_user("new_user", "error"))
+            self.assertFalse(ActivationKey.objects.activate_user("new_user", key.key))
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        # An administrator can still activate the account
+        self.assertEqual(key.activate(), user)
 
 
 class CleanCommandTests(TestCase):

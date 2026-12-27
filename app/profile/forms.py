@@ -16,7 +16,12 @@ profile_fields = ["gender", "birthdate", "country", "city", "website_name", "web
 
 
 class ActivationForm(forms.Form):
-    key = forms.CharField(required=True, label="Clé d'activation")
+    username = forms.CharField(required=True, label="Nom d'utilisateur")
+    key = forms.CharField(
+        required=True,
+        label="Clé d'activation",
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code"}),
+    )
 
 
 class MyPasswordChangeForm(PasswordChangeForm):

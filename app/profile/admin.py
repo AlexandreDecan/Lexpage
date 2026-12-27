@@ -84,8 +84,8 @@ class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
         Activates the selected users, if they are not already
         activated.
         """
-        for profile in queryset:
-            ActivationKey.objects.activate_user(profile.key)
+        for key in queryset:
+            key.activate()
 
     @admin.action(description="Nettoyer les clés expirées")
     def clean(self, request, queryset):
