@@ -85,7 +85,6 @@
 
     .avatar {
       display: block;
-      --avatar-size: 56px;
       margin: auto;
     }
 
@@ -110,16 +109,19 @@
 
 
 .quickshare-list {
+  // Room for the avatars, that overlap the right border of the cards
   > .row {
-    --#{$prefix}gutter-x: 14px;
+    --#{$prefix}gutter-x: 34px;
+    margin-right: 3px;  // half of the avatar of a large card, minus half of the gutter
 
     > [class*="col-"] {
       display: flex;
     }
   }
 
-  // Cards of the same row have the same height, with the author and the comments at the bottom
+  // Cards of the same row have the same height, with the date and the comments at the bottom
   .quickshare-content {
+    --card-avatar-size: 40px;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -139,23 +141,21 @@
 
     .post-avatar {
       position: absolute;
-      bottom: 13px;
-      left: 18px;
+      top: 12px;
+      right: calc(var(--card-avatar-size) / -2);
 
       .avatar {
+        display: block;
         @extend .verysmallavatar;
-        --avatar-size: 26px;
+        --avatar-size: var(--card-avatar-size);
       }
     }
 
     .post-metadata {
       display: flex;
       align-items: center;
-      box-sizing: content-box;
-      min-height: 26px;
       margin-top: auto;
-      padding-top: 12px;
-      padding-left: 34px;
+      padding-top: 10px;
       font-size: $font-size-sm;
 
       .post-date {
@@ -198,6 +198,8 @@
     &:hover .post-edit { visibility: visible; opacity: 1; }
 
     .post-abstract {
+      padding-right: calc(var(--card-avatar-size) / 2 - 6px);  // not under the avatar
+
       .markdown p {
         display: inline;
       }
@@ -214,12 +216,9 @@
     }
 
     &.quickshare-small {
+      --card-avatar-size: 30px;
       padding: 13px 15px;
       font-size: $font-size-sm;
-
-      .post-avatar {
-        left: 15px;
-      }
     }
   }
 

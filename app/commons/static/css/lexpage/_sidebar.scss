@@ -9,10 +9,6 @@
 
   .avatar {
     margin-bottom: 2px;
-
-    &.smallavatar {
-      --avatar-size: 34px;
-    }
   }
 }
 
@@ -57,7 +53,6 @@
     margin-bottom: 12px;
 
     .avatar {
-      --avatar-size: 28px;
       vertical-align: top;
     }
 
@@ -87,7 +82,7 @@
       }
       .minichat-group {
         margin-left: auto;
-        margin-right: 35px;
+        margin-right: 37px;
         border-top-right-radius: $border-radius-sm;
       }
     }
@@ -97,7 +92,7 @@
         float: left;
       }
       .minichat-group {
-        margin-left: 35px;
+        margin-left: 37px;
         border-top-left-radius: $border-radius-sm;
       }
       .minichat-text.new {

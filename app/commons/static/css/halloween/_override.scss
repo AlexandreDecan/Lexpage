@@ -25,6 +25,11 @@
   object-fit: cover;
 }
 
+// Taller avatars: moved up, away from the number of comments of the short cards
+.quickshare-list .quickshare-content .post-avatar {
+  top: 4px;
+}
+
 // As tall as the round avatars of the other themes, so that the field stays on one line
 .quickshare-list .quickshare-form-content .avatar {
   --avatar-size: 24px;
