@@ -266,31 +266,13 @@
     border-color: $brand-primary;
   }
 
-  // The corner of the bubble next to its author, on the right for the current user
-  &.self-author .message-content {
-    border-top-right-radius: $border-radius-sm;
-  }
-
-  &.other-author .message-content {
+  // The corner of the bubble next to its author
+  .message-content {
     border-top-left-radius: $border-radius-sm;
   }
 
-  @include media-breakpoint-down(md) {
-    &.self-author .message-side {
-      display: flex;
-      justify-content: flex-end;
-
-      a {
-        display: flex;
-        flex-direction: row-reverse;
-        align-items: center;
-        gap: 5px;
-      }
-    }
-  }
-
   // On large screens, bubble effect: the bubble takes all the width next to its author, and is at least as tall as
-  // the column of the author
+  // the column of the author, which is on the right for the current user
   @include media-breakpoint-up(md) {
     display: flex;
     gap: 10px;
@@ -298,6 +280,11 @@
 
     &.self-author {
       flex-direction: row-reverse;
+
+      .message-content {
+        border-top-left-radius: $border-radius-lg;
+        border-top-right-radius: $border-radius-sm;
+      }
     }
 
     .message-side {
