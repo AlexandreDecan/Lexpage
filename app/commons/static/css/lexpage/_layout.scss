@@ -46,7 +46,7 @@ a[name] {
 }
 
 .sidebar-block {
-  padding: 20px;
+  padding-inline: 20px;
 }
 
 @include media-breakpoint-down(md) {
@@ -88,10 +88,6 @@ h2 {
   .pagecontent > a[name]:first-child + &,
   .sidebar-block > &:first-child {
     margin-top: 0;
-  }
-
-  .sidebar-block & {
-    font-size: 1.125rem * $h2-font-scale;
   }
 
   // Title with buttons: centered on the same line, whatever the size of the title
