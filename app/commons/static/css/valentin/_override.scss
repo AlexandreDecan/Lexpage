@@ -76,6 +76,16 @@ h2 {
   filter: drop-shadow(0 0 1px rgba($brand-primary, .55));
 }
 
+// Firefox does not draw a filtered inline link that only contains a floating avatar: the link floats instead
+.minichat-message .minichat-user {
+  display: flow-root;
+  float: left;
+}
+
+.minichat-message.self-author .minichat-user {
+  float: right;
+}
+
 // The rounded border of the other themes would cut the lobes of the heart, in every state
 .avatar,
 .avatar:hover,
