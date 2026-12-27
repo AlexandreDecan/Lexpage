@@ -1,0 +1,14 @@
+Bonjour,
+
+Le compte {{ user.username }} de {{ SITE_NAME }} ({{ SITE_SCHEME }}://{{ SITE_DOMAIN }}) demande à
+utiliser cette adresse e-mail. Si vous êtes bien l'auteur de cette demande,
+confirmez-la en suivant ce lien et en entrant votre mot de passe :
+{{ SITE_SCHEME }}://{{ SITE_DOMAIN }}{% url 'profile_email_confirm' token=token %}
+
+Ce lien est valable {{ expiration_days }} jours. Votre adresse actuelle est conservée jusqu'à la
+confirmation.
+
+Si vous n'êtes pas l'auteur de cette demande, vous pouvez simplement ignorer
+cet e-mail.
+
+A bientôt sur {{ SITE_NAME }} !

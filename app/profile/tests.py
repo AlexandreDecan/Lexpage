@@ -1,6 +1,7 @@
 import datetime
 from io import StringIO
 from pathlib import Path
+from profile.email_change import EXPIRATION_DAYS, make_token
 from profile.forms import ChangeProfileForm
 from profile.models import ActivationKey, Profile, User
 from tempfile import TemporaryDirectory
@@ -226,6 +227,86 @@ class ProfileViewsTests(TestCase):
                 "avatar": profile.avatar,
             },
         )
+
+
+class EmailChangeTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("member", "old@example.com", "password-123")
+        self.client.force_login(self.user)
+
+    def request_change(self, email="new@example.com"):
+        return self.client.post(reverse("profile_edit"), {"email": email, "city": "Mons"}, follow=True)
+
+    def confirm(self, url, password="password-123"):
+        return self.client.post(url, {"password": password})
+
+    def url(self, email="new@example.com"):
+        return reverse("profile_email_confirm", kwargs={"token": make_token(self.user, email)})
+
+    def assertEmail(self, email):
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, email)
+
+    def assertInvalidLink(self, url):
+        self.assertFalse(self.client.get(url).context["validlink"])
+        self.assertFalse(self.confirm(url).context["validlink"])
+
+    def test_change_is_applied_once_confirmed(self):
+        response = self.request_change()
+        self.assertContains(response, "Un lien de confirmation a été envoyé à new@example.com")
+        self.assertEmail("old@example.com")
+        self.assertEqual(self.user.profile.city, "Mons")
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["new@example.com"])
+        prefix = f"{settings.SITE_SCHEME}://{settings.SITE_DOMAIN}"
+        (url,) = [line for line in mail.outbox[0].body.splitlines() if line.startswith(prefix)]
+        url = url.removeprefix(prefix)
+
+        self.client.logout()
+        self.assertContains(self.client.get(url), "new@example.com")
+        self.assertEmail("old@example.com")
+        self.assertRedirects(self.confirm(url), reverse("homepage"))
+        self.assertEmail("new@example.com")
+        self.assertInvalidLink(url)
+
+    def test_unchanged_address_sends_nothing(self):
+        # Even if it is shared with another account
+        User.objects.create_user("other", "old@example.com", "password-123")
+        self.assertRedirects(self.request_change("old@example.com"), reverse("profile_edit"))
+        self.assertEqual(mail.outbox, [])
+
+    def test_wrong_password(self):
+        response = self.confirm(self.url(), "wrong")
+        self.assertFormError(response.context["form"], "password", "Le mot de passe est incorrect.")
+        self.assertEmail("old@example.com")
+
+    def test_used_address(self):
+        url = self.url()
+        User.objects.create_user("other", "New@example.com", "password-123")
+        error = "Cette adresse e-mail est déjà utilisée."
+        self.assertFormError(self.request_change().context["form"], "email", error)
+        self.assertEqual(mail.outbox, [])
+        self.assertFormError(self.confirm(url).context["form"], None, error)
+        self.assertEmail("old@example.com")
+
+    def test_invalid_links(self):
+        self.assertInvalidLink(reverse("profile_email_confirm", kwargs={"token": "error"}))
+
+        too_old = datetime.datetime.now().timestamp() - (EXPIRATION_DAYS * 86400 + 60)
+        with patch("django.core.signing.time.time", return_value=too_old):
+            url = self.url()
+        self.assertInvalidLink(url)
+
+        url = self.url()
+        self.user.set_password("password-456")
+        self.user.save()
+        self.assertInvalidLink(url)
+
+        url = self.url()
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        self.assertInvalidLink(url)
+        self.assertEmail("old@example.com")
 
 
 class AvatarValidationTests(TestCase):
