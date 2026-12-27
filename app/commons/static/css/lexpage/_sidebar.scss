@@ -101,7 +101,7 @@
         border-top-left-radius: $border-radius-sm;
       }
       .minichat-text.new {
-        box-shadow: inset 3px 0 0 color.adjust($danger, $lightness: 5%);
+        box-shadow: inset 3px 0 0 $new-message-color;
       }
     }
 

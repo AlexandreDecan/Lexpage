@@ -12,6 +12,13 @@
   border: 1px solid $line;
 }
 
+// Red bar on the left of what is new (messages, posts). This is a background, to be clipped by the rounded corners.
+@mixin new-bar {
+  background-image: linear-gradient($new-message-color, $new-message-color);
+  background-repeat: no-repeat;
+  background-size: 3px 100%;
+}
+
 // Icon-only button: no border, and a background when hovered
 @mixin icon-button($color: $icon-color, $hover-bg: $tint-strong) {
   color: $color;

@@ -252,8 +252,9 @@
     }
   }
 
+  // Same bar as the new messages of the minichat
   &.message-unread .message-content {
-    border-color: rgba($danger, .6);
+    @include new-bar;
   }
 
   &.message-quoted .message-content {

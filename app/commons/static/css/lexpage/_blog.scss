@@ -134,7 +134,7 @@
     }
 
     &.quickshare-recent {
-      border-color: rgba($danger, .55);
+      @include new-bar;
     }
 
     .post-avatar {

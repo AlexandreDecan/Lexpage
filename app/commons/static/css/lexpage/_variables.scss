@@ -37,6 +37,7 @@ $min-contrast-ratio:    2.5;
 $tint:                  color.mix($brand-primary-alt, white, 4%) !default;  // resting surfaces
 $tint-strong:           color.mix($brand-primary-alt, white, 9%) !default;  // small buttons, hovered surfaces
 $line:                  color.mix($brand-primary, white, 17%) !default;     // hairlines
+$new-message-color:     color.adjust($danger, $lightness: 5%) !default;       // bar of the new messages and posts
 $info-text:             color.adjust($brand-info, $lightness: -10%) !default;
 $icon-color:            $brand-info !default;                               // icon buttons, icons of the menus
 $icon-button-bg:        transparent !default;
