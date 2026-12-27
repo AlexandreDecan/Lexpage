@@ -184,9 +184,12 @@
 /*********** World days */
 .world-days {
   margin-bottom: 0;
+  padding-left: 1.2em;
 
-  &:not(.list-unstyled) {
-    padding-left: 1.2em;
+  // No bullet when there is only one day
+  &:has(> li:only-child) {
+    padding-left: 0;
+    list-style: none;
   }
 
   li::marker {
