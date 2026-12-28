@@ -9,13 +9,11 @@ SITE_NAME = "Lexpage-devel"
 SITE_DEMONYM = "Lexpagiens"
 
 
-# Static: not minified, unless DJANGO_MINIFY is set (e.g. to run the Selenium tests on minified files).
-MINIFY_JS = MINIFY_CSS = os.environ.get("DJANGO_MINIFY", "").strip().lower() in ("1", "true", "yes", "on")
 # Development servers serve source files, so they cannot serve manifest-hashed URLs.
 STORAGES = {
     **STORAGES,
     "staticfiles": {
-        "BACKEND": "minify.MinifyStatic",
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
 

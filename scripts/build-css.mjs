@@ -24,7 +24,7 @@ for (const theme of themes) {
     quietDeps: true,
     // Bootstrap 5.3 cannot be loaded with @use: its themes still rely on @import.
     silenceDeprecations: ['import'],
-    style: 'expanded',
+    style: 'compressed',
   });
   const prefixed = await postcss([autoprefixer]).process(compiled.css, {
     from: source,

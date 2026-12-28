@@ -91,14 +91,9 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
     },
 }
-
-MINIFY_JS = True
-MINIFY_CSS = True
-# List of path prefixes. The minifier may break the template literals of the emoji database, when it is updated.
-MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/emoji-picker/", "libs/jquery/src", "rest_framework/"]
 
 # Templates
 TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#the-templates-settings

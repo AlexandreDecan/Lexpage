@@ -87,8 +87,7 @@ Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Le fichier *settings_dev.py* contient les paramètres de développement, et doivent être utilisés en local.
    Il charge automatiquement tout ce qui se trouve dans *settings_common.py*. Il utilise PostgreSQL et Redis, comme
    la production : ceux de *compose.yaml* par défaut, ou ceux indiqués par les variables `POSTGRES_*` et
-   `REDIS_LOCATION`. Il sert aussi aux tests (CI et `scripts/dev.sh test`), avec `DJANGO_MINIFY=1` pour minifier
-   les fichiers statiques comme en production.
+   `REDIS_LOCATION`. Il sert aussi aux tests (CI et `scripts/dev.sh test`).
  - Le fichier *settings_production.py* configure la production à partir de variables d'environnement
    (voir `deploy/docs/DEPLOIEMENT.md`). Il ne contient aucun secret.
  - Le fichier *settings_build.py* sert à la construction de l'image Docker (`collectstatic`) et à la vérification des
@@ -125,11 +124,12 @@ Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
 Aucun template n'est compilé à l'exécution.
 
 Les CSS compilés et les autres fichiers produits sont intentionnellement ignorés, afin que
-les dépendances et les artefacts compilés ne soient pas committés. `ManifestStaticFilesStorage`
-ajoute un hash aux URLs collectées; `MinifyManifestStaticFilesStorage` minifie avant le calcul
-du hash. Les paramètres manuels de cache ont donc été supprimés.
-Le serveur de développement utilise `MinifyStatic` sans manifeste, car il sert les fichiers
-source directement.
+les dépendances et les artefacts compilés ne soient pas committés. En production,
+`ManifestStaticFilesStorage` ajoute un hash aux URLs collectées. Les paramètres manuels de cache ont donc
+été supprimés. Le serveur de développement sert directement les fichiers source, sans manifeste.
+
+Les CSS sont compressés par Sass, et les bibliothèques sont copiées dans leur version minifiée. Les scripts du site
+sont servis tels quels.
 
 ## Comment tester localement ?
 
@@ -161,21 +161,20 @@ tourner dans un autre terminal.
 ### Tests
 
 ```sh
-scripts/dev.sh test                      # tests unitaires (réglages de la CI : settings_dev, DJANGO_MINIFY=1)
+scripts/dev.sh test                      # tests unitaires (réglages de la CI : settings_dev)
 scripts/dev.sh test --parallel           # les arguments sont transmis à « manage.py test »
 scripts/dev.sh test blog.tests           # une application ou un module
 scripts/dev.sh selenium                  # tests Selenium (Firefox sans interface ; MOZ_HEADLESS=0 pour le voir)
 ```
 
-Comme la CI, `scripts/dev.sh selenium` teste les fichiers statiques minifiés et collectés (`collectstatic`). Avec
-`DJANGO_MINIFY=0 scripts/dev.sh selenium`, le serveur de test sert directement les fichiers sources : une
-modification d'un script ou d'une feuille de style (après `npm run build`) est prise en compte sans `collectstatic`.
+Le serveur de test sert directement les fichiers sources : une modification d'un script ou d'une feuille de style
+(après `npm run build`) est prise en compte sans `collectstatic`.
 
 Django crée et supprime lui-même une base `test_appdb` sur le PostgreSQL de développement. Pour mesurer la couverture :
 
 ```sh
 scripts/dev.sh up
-DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 uv run coverage run app/manage.py test --parallel
+DJANGO_SETTINGS_MODULE=settings_dev uv run coverage run app/manage.py test --parallel
 uv run coverage combine && uv run coverage report
 ```
 

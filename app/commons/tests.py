@@ -290,12 +290,10 @@ class SearchViewsTests(TestCase):
                     self.assertEqual(count(title, "2024-03-05", "9999-12-31"), 1)
 
 
-class MinifyStaticTests(TestCase):
-    def test_collectstatic_minifies_assets_without_errors(self):
+class StaticFilesTests(TestCase):
+    def test_collectstatic_without_errors(self):
         with TemporaryDirectory() as static_root:
             with override_settings(
-                MINIFY_JS=True,
-                MINIFY_CSS=True,
                 STATIC_ROOT=static_root,
                 DEBUG=False,
                 STORAGES={
@@ -303,7 +301,7 @@ class MinifyStaticTests(TestCase):
                         "BACKEND": "django.core.files.storage.FileSystemStorage",
                     },
                     "staticfiles": {
-                        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+                        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
                     },
                 },
             ):
