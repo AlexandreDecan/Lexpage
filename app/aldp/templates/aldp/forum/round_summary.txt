@@ -1,0 +1,31 @@
+{% load aldp %}{% autoescape off %}{% comment %}
+Résumé d'une manche (BBCode), que l'animateur peut modifier avant de le publier. Texte provisoire.
+{% endcomment %}
+[b]Résultats de la manche {{ round.number }}[/b]
+[url={{ site }}{{ round.get_absolute_url }}]Toutes les réponses[/url]
+
+[b]Participation[/b]
+{% if played %}Ont joué : {{ played|names|plain }}.
+{% else %}Personne n'a joué cette manche.
+{% endif %}{% if new %}Première participation : {{ new|names|plain }}.
+{% endif %}{% if absent %}{{ absent|plural:"N'a,N'ont" }} pas joué : {{ absent|names|plain }}.
+{% endif %}
+{% if played %}[b]Réponses[/b]
+{% for question in questions %}{{ question.position }}. {{ question.text }}
+{% for group in question.first %}[b]{{ group.label|plain }}[/b], {{ group.points }} points : {{ group.players|names|plain }}.
+{% empty %}Aucune réponse commune.
+{% endfor %}{% if question.others %}Autres réponses : {% for group in question.others %}{{ group.label|plain }} ({{ group.points }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+{% endif %}{% with alone=question.alone|length discarded=question.discarded|length %}{% if alone %}{{ alone }} réponse{{ alone|plural }} solitaire{{ alone|plural }}{% endif %}{% if alone and discarded %} et {% endif %}{% if discarded %}{{ discarded }} réponse{{ discarded|plural }} écartée{{ discarded|plural }}{% endif %}{% if alone or discarded %}.
+{% endif %}{% endwith %}
+{% endfor %}{% if consensus %}{{ consensus|plural:"Question la plus consensuelle,Questions les plus consensuelles" }} : {{ consensus|names }}.
+{% endif %}
+[b]Scores de la manche[/b]
+{% for rank, player, points in top %}{{ rank }}. {{ player|plain }}, {{ points }} point{{ points|plural }}
+{% endfor %}{% if worst %}Moins bons scores : {{ worst|names|plain }}.
+{% endif %}{% endif %}
+[b]Classement général[/b]
+{% for rank, player, points in overall %}{{ rank }}. {{ player|plain }}, {{ points }} point{{ points|plural }}
+{% endfor %}[url={{ site }}{{ season.get_absolute_url }}]Classement complet[/url]
+{% if climb %}Plus belle remontée : {{ climb.0|names|plain }} (+{{ climb.1 }} place{{ climb.1|plural }}).
+{% endif %}{% if fall %}Plus grosse chute : {{ fall.0|names|plain }} (−{{ fall.1 }} place{{ fall.1|plural }}).
+{% endif %}{% endautoescape %}

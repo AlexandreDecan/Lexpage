@@ -1,0 +1,28 @@
+{% load aldp %}{% autoescape off %}{% comment %}
+Mot de la fin d'une saison (BBCode), que l'animateur peut modifier avant de le publier. Texte provisoire.
+{% endcomment %}
+[b]Fin de la saison {{ season.number }} : {{ season.title }}[/b]
+
+{% if winners %}{{ winners|names|plain }} {{ winners|plural:"remporte,remportent" }} la saison avec {{ total }} point{{ total|plural }}. Bravo !
+
+[b]Classement final[/b]
+{% for rank, player, points in top %}{{ rank }}. {{ player|plain }}, {{ points }} point{{ points|plural }}
+{% endfor %}[url={{ site }}{{ season.get_absolute_url }}]Classement complet[/url]
+
+[b]Mentions[/b]
+{% if several_wins %}Plusieurs manches gagnées : {{ several_wins|names|plain }}.
+{% endif %}{% if single_wins %}Une manche gagnée : {{ single_wins|names|plain }}.
+{% endif %}{% if climb %}Plus belle remontée : {{ climb.0|names|plain }} (+{{ climb.1 }} place{{ climb.1|plural }}).
+{% endif %}{% if regulars %}{{ regulars|plural:"A,Ont" }} joué toutes les manches : {{ regulars|names|plain }}.
+{% endif %}
+{% if shared %}[b]{{ shared|plural:"Réponse la plus partagée,Réponses les plus partagées" }}[/b]
+{% for group, round, question in shared %}« {{ group.label|plain }} », par {{ group.points }} joueurs à la manche {{ round.number }} ({{ question.text }}).
+{% endfor %}{% endif %}
+[b]La saison en chiffres[/b]
+{{ rounds|length }} manche{{ rounds|plural }}, {{ player_count }} joueur{{ player_count|plural }}, {{ answer_count }} réponse{{ answer_count|plural }}.
+
+[b]Résumés[/b]
+{% for round in rounds %}[url={{ site }}{% firstof round.summary.get_absolute_url round.get_absolute_url %}]manche {{ round.number }}[/url]{% if not forloop.last %}, {% endif %}{% endfor %}.
+
+{% endif %}Merci pour votre participation, et à la prochaine saison !
+{% endautoescape %}

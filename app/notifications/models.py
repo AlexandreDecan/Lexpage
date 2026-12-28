@@ -24,6 +24,7 @@ class Notification(models.Model):
         "slogan": "fa-solid fa-quote-right",
         "minichat": "fa-solid fa-at",
         "game": "fa-solid fa-gamepad",
+        "aldp": "fa-solid fa-trophy",
         "info": "fa-solid fa-info",
         "warning": "fa-solid fa-triangle-exclamation",
         "danger": "fa-solid fa-circle-minus",
