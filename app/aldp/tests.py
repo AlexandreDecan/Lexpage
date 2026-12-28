@@ -345,6 +345,8 @@ class PlayTests(SeasonMixin, TestCase):
         self.assertContains(response, 'value="chat"')
         # He is a mere visitor everywhere else
         self.assertNotContains(self.client.get(self.url("play")), "Gus")
+        # He already plays, and has no account to join the season with
+        self.assertRedirects(self.client.post(self.guest_url(), {"join": ""}), self.guest_url())
 
     @override_settings(ANALYTICS=True)
     def test_guest_key_does_not_leak(self):
@@ -689,7 +691,7 @@ class TextsTests(SeasonMixin, TestCase):
             "[b]Réponses[/b]\n"
             "1. Question 1 ?\n[b]chien[/b], 2 points : Cid et Gus.\n1 réponse solitaire.\n\n"
             "2. Question 2 ?\n[b]chien[/b], 2 points : Cid et Gus.\n\n"
-            "Questions les plus consensuelles : Question 1 ? et Question 2 ?.\n\n"
+            "Questions les plus consensuelles : Question 1 ? et Question 2 ?\n\n"
             "[b]Scores de la manche[/b]\n"
             "1. Cid, 4 points\n1. Gus, 4 points\n3. Ann, 1 point\nMoins bons scores : Ann.\n\n"
             "[b]Classement général[/b]\n"

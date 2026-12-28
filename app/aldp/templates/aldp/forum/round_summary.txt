@@ -17,7 +17,7 @@ Résumé d'une manche (BBCode), que l'animateur peut modifier avant de le publie
 {% endfor %}{% if question.others %}Autres réponses : {% for group in question.others %}{{ group.label|plain }} ({{ group.points }}){% if not forloop.last %}, {% endif %}{% endfor %}.
 {% endif %}{% with alone=question.alone|length discarded=question.discarded|length %}{% if alone %}{{ alone }} réponse{{ alone|plural }} solitaire{{ alone|plural }}{% endif %}{% if alone and discarded %} et {% endif %}{% if discarded %}{{ discarded }} réponse{{ discarded|plural }} écartée{{ discarded|plural }}{% endif %}{% if alone or discarded %}.
 {% endif %}{% endwith %}
-{% endfor %}{% if consensus %}{{ consensus|plural:"Question la plus consensuelle,Questions les plus consensuelles" }} : {{ consensus|names }}.
+{% endfor %}{% if consensus %}{{ consensus|plural:"Question la plus consensuelle,Questions les plus consensuelles" }} : {{ consensus|names }}
 {% endif %}
 [b]Scores de la manche[/b]
 {% for rank, player, points in top %}{{ rank }}. {{ player|plain }}, {{ points }} point{{ points|plural }}

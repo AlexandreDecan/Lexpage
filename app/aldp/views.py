@@ -56,7 +56,7 @@ class PlayView(TemplateView):
         if self.player is None and not request.user.is_authenticated:
             return redirect_to_login(request.path)
         try:
-            if "join" in request.POST:
+            if "join" in request.POST and request.user.is_authenticated:
                 game.join(request.user)
                 messages.success(request, "Vous participez à la saison, bon jeu !")
             else:
