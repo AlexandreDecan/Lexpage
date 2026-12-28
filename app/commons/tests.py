@@ -519,10 +519,9 @@ class SeasonalThemeTests(TestCase):
             self.assertThemeUsed("style")
 
     def test_member_without_theme(self):
-        for unset in (None, ""):
-            self.set_theme(unset)
-            with self.subTest(theme=unset), self.at(12, 25):
-                self.assertThemeUsed("style_nowel")
+        self.set_theme("")
+        with self.at(12, 25):
+            self.assertThemeUsed("style_nowel")
 
     def test_member_with_a_theme_keeps_it(self):
         for theme in ("style", "style_halloween"):

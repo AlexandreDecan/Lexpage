@@ -174,7 +174,7 @@ class Message(models.Model):
         return MessageHistory.objects.filter(message=self).count()
 
 
-class MessageHistory(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class MessageHistory(models.Model):
     message = models.ForeignKey(Message, verbose_name="Message", related_name="history", on_delete=models.CASCADE)
     edited_by = models.ForeignKey(
         User, verbose_name="Auteur de la modification", related_name="+", on_delete=models.CASCADE
@@ -187,6 +187,9 @@ class MessageHistory(models.Model):  # noqa: DJ008 -- Preserve the existing defa
         ordering = ["date"]
         verbose_name = "Édition de message"
         verbose_name_plural = "Éditions de message"
+
+    def __str__(self):
+        return f"{self.edited_by}, {self.date:%d/%m/%Y %H:%M}"
 
 
 class FlagManager(models.Manager):
@@ -226,7 +229,7 @@ class FlagManager(models.Manager):
             flag.delete()
 
 
-class Flag(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class Flag(models.Model):
     user = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
     thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
     message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.CASCADE)
@@ -237,8 +240,11 @@ class Flag(models.Model):  # noqa: DJ008 -- Preserve the existing default model 
         verbose_name = "Suivi"
         unique_together = (("user", "thread"),)
 
+    def __str__(self):
+        return f"{self.user}: {self.thread}"
 
-class BlogBoardLink(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+
+class BlogBoardLink(models.Model):
     """
     Pseudo OneToOne through model between BlogPost and Thread.
     This class is used to make a direct link when a Thread is created
@@ -247,3 +253,6 @@ class BlogBoardLink(models.Model):  # noqa: DJ008 -- Preserve the existing defau
 
     thread = models.OneToOneField(Thread, on_delete=models.CASCADE)
     post = models.OneToOneField(BlogPost, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.post}: {self.thread}"

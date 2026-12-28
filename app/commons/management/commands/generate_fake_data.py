@@ -258,7 +258,7 @@ class Command(BaseCommand):
                     ),
                     avatar=self.rng.choice(["", f"https://example.org/avatars/{user.pk}.png"]),
                     last_visit=self.date(60),
-                    theme=self.rng.choice(themes + [None]),
+                    theme=self.rng.choice(themes + [""]),
                 )
             )
         Profile.objects.bulk_create(profiles, batch_size=1000)

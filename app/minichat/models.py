@@ -38,7 +38,7 @@ def split_text(text, limit=MESSAGE_MAX_LENGTH):
     return parts
 
 
-class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class Message(models.Model):
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
     text = models.CharField(max_length=MESSAGE_MAX_LENGTH, verbose_name="Message")
     date = models.DateTimeField(verbose_name="Heure", auto_now_add=True)
@@ -46,6 +46,9 @@ class Message(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
     class Meta:
         get_latest_by = "date"
         ordering = ["date"]
+
+    def __str__(self):
+        return self.text
 
     def get_absolute_url(self):
         return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + f"#m{self.pk}"

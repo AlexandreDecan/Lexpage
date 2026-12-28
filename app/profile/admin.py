@@ -18,7 +18,7 @@ class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
         """
         Unset the theme of the selected profiles, which then use the default one.
         """
-        count = queryset.update(theme=None)
+        count = queryset.update(theme="")
         self.message_user(request, f"Thème réinitialisé pour {count} profil(s).", messages.SUCCESS)
 
 
@@ -38,14 +38,14 @@ class UserAdmin(BaseUserAdmin):  # pragma: no cover
 
     @admin.display(description="Thème", ordering="profile__theme")
     def theme(self, user):
-        return user.profile.get_theme_display()
+        return user.profile.get_theme_display() or None
 
     @admin.action(description="Réinitialiser le thème", permissions=["change"])
     def reset_theme(self, request, queryset):
         """
         Unset the theme of the selected users, who then use the default one.
         """
-        count = Profile.objects.filter(user__in=queryset).update(theme=None)
+        count = Profile.objects.filter(user__in=queryset).update(theme="")
         self.message_user(request, f"Thème réinitialisé pour {count} utilisateur(s).", messages.SUCCESS)
 
 

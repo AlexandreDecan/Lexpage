@@ -522,7 +522,7 @@ class ThemeAdminTests(TestCase):
 
     def setUp(self):
         self.client.login(username="admin", password="admin")
-        Profile.objects.update(theme=None)
+        Profile.objects.update(theme="")
         Profile.objects.filter(user__username="user1").update(theme="style_halloween")
         Profile.objects.filter(user__username="admin").update(theme="style_nowel")
 
@@ -551,7 +551,7 @@ class ThemeAdminTests(TestCase):
                 pk = self.client.get(url).context["cl"].queryset.get(**{username: "user1"}).pk
                 response = self.client.post(url, {"action": "reset_theme", "_selected_action": [pk]}, follow=True)
                 self.assertContains(response, "Thème réinitialisé pour 1")
-                self.assertIsNone(Profile.objects.get(user__username="user1").theme)
+                self.assertEqual(Profile.objects.get(user__username="user1").theme, "")
                 # The other users keep their theme
                 self.assertEqual(Profile.objects.get(user__username="admin").theme, "style_nowel")
 
