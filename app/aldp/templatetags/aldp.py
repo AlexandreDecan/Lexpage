@@ -1,5 +1,8 @@
 from django import template
+from django.db.models import Exists, OuterRef
 from django.utils.dateformat import format
+
+from ..models import Round, Season
 
 register = template.Library()
 
@@ -43,3 +46,16 @@ def period(start, end):
     else:
         start_format = "j F" if start.month != end.month else "j"
     return f"Du {format(start, start_format)} au {format(end, 'j F Y')}"
+
+
+@register.simple_tag
+def aldp_menu():
+    """
+    Return the last season, with what the links of the menu depend on. This is a single query, as it is on every page.
+    """
+    rounds = Round.objects.filter(season=OuterRef("pk"))
+    return Season.objects.annotate(
+        has_upcoming=Exists(rounds.upcoming()),
+        has_launched=Exists(rounds.exclude(date_launched=None)),
+        has_published=Exists(rounds.published()),
+    ).last()

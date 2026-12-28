@@ -13,6 +13,7 @@ from django.contrib.auth.models import Permission, User
 from django.contrib.messages import get_messages
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
+from django.template import Context, Template
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -471,6 +472,22 @@ class PermissionsTests(SeasonMixin, TestCase):
         self.client.force_login(self.ann)
         self.assertEqual(self.client.get(self.url("players")).status_code, 200)
         self.assertEqual(self.client.get(self.url("season_create")).status_code, 404)
+
+    def test_menu(self):
+        def menu():
+            perms = self.client.get(self.url("rules")).context["perms"]
+            return Template("{% include 'aldp/_menu.html' %}").render(Context({"perms": perms}))
+
+        self.assertNotIn("Administrer", menu())
+        self.client.force_login(self.boss)
+        self.assertIn("Administrer", menu())
+        self.assertIn(f'disabled" href="{self.url("season_create")}"', menu())
+        self.assertIn(f'disabled" href="{self.url("latest_ranking")}"', menu())
+        self.play(Ann="chat|chat")
+        self.assertNotIn(f'disabled" href="{self.url("latest_ranking")}"', menu())
+        game.end_season("Fin.", self.boss)
+        self.assertNotIn(f'disabled" href="{self.url("season_create")}"', menu())
+        self.assertIn(f'disabled" href="{self.url("play")}"', menu())
 
 
 class ManagementTests(SeasonMixin, TestCase):
