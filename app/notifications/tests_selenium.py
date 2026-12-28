@@ -1,7 +1,8 @@
 from django.contrib.auth.models import User
+from selenium.webdriver.common.action_chains import ActionChains
+
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from notifications.models import Notification
-from selenium.webdriver.common.action_chains import ActionChains
 
 
 class NotificationsSeleniumTests(LexpageSeleniumTestCase):

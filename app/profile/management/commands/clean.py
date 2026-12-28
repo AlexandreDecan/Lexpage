@@ -1,6 +1,6 @@
-from profile.models import ActivationKey
-
 from django.core.management.base import BaseCommand
+
+from profile.models import ActivationKey
 
 
 class Command(BaseCommand):

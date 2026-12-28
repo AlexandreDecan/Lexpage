@@ -1,5 +1,6 @@
 from django.contrib.flatpages.views import flatpage
 from django.urls import include, path, re_path
+
 from helpers.views import CurrentMonthRedirectView
 
 from .api import TagsListView

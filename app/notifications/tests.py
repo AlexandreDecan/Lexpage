@@ -3,8 +3,9 @@ from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
-from notifications.models import Notification
 from rest_framework.test import APITestCase
+
+from notifications.models import Notification
 
 
 class NotificationTests(APITestCase):

@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Avatar */
 // The size is set with --avatar-size, never with width and height: the themes whose avatars have another shape, or a
 // decoration, compute it from this size.
@@ -66,8 +70,8 @@
   }
 }
 
-/*********** Suggestions: autocomplete (authors, tags) and mentions (Tribute.js) */
-.autocomplete-suggestions, .tribute-container {
+/*********** Suggestions: authors, tags and mentions (Tribute.js) */
+.tribute-container {
   @include popup;
   overflow: auto;
   cursor: default;
@@ -78,16 +82,12 @@
   }
 }
 
-.autocomplete-suggestion, .tribute-container li {
+.tribute-container li {
   padding: $padding-xs-vertical $padding-xs-horizontal;
   white-space: nowrap;
 }
 
-.autocomplete-suggestion {
-  overflow: hidden;
-}
-
-.autocomplete-selected, .tribute-container li.highlight {
+.tribute-container li.highlight {
   background: $tint-strong;
 }
 
@@ -109,4 +109,9 @@
   li {
     cursor: pointer;
   }
+}
+
+// Below a single-line field, instead of over its border
+.tribute-container-field {
+  margin-top: 12px;
 }

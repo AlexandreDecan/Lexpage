@@ -1,7 +1,7 @@
-from profile.models import Profile
-
 from django.utils.timezone import now
+
 from helpers.request import is_incognito
+from profile.models import Profile
 
 
 class SetLastVisitMiddleware:

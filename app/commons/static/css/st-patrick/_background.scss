@@ -1,3 +1,6 @@
+@use "sass:color";
+@use "../lexpage/variables" as *;
+
 body {
   background: url('/static/images/st-patrick/beer.svg') no-repeat bottom right, url('/static/images/st-patrick/clovers.png');
   background-color: color.adjust($brand-primary, $lightness: -20%);

@@ -1,12 +1,9 @@
 import csv
 import datetime
 from pathlib import Path
-from profile.models import Profile
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from board.models import Message, Thread
-from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -15,11 +12,16 @@ from django.core.files.storage import storages
 from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.template import Context, Template, TemplateSyntaxError
+from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from board.models import Message, Thread
+from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from helpers import dates
 from helpers.themes import default_theme
+from profile.models import Profile
 from slogan.models import Slogan
 
 from . import forms_search
@@ -290,12 +292,10 @@ class SearchViewsTests(TestCase):
                     self.assertEqual(count(title, "2024-03-05", "9999-12-31"), 1)
 
 
-class MinifyStaticTests(TestCase):
-    def test_collectstatic_minifies_assets_without_errors(self):
+class StaticFilesTests(TestCase):
+    def test_collectstatic_without_errors(self):
         with TemporaryDirectory() as static_root:
             with override_settings(
-                MINIFY_JS=True,
-                MINIFY_CSS=True,
                 STATIC_ROOT=static_root,
                 DEBUG=False,
                 STORAGES={
@@ -303,7 +303,7 @@ class MinifyStaticTests(TestCase):
                         "BACKEND": "django.core.files.storage.FileSystemStorage",
                     },
                     "staticfiles": {
-                        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+                        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
                     },
                 },
             ):
@@ -479,7 +479,7 @@ class SeasonalThemeTests(TestCase):
 
     def assertThemeUsed(self, theme):
         response = self.client.get(reverse("homepage"))
-        self.assertContains(response, f"css/{theme}.css")
+        self.assertContains(response, static(f"css/{theme}.css"))
 
     def set_theme(self, theme):
         user = User.objects.get(username="user1")
@@ -520,10 +520,9 @@ class SeasonalThemeTests(TestCase):
             self.assertThemeUsed("style")
 
     def test_member_without_theme(self):
-        for unset in (None, ""):
-            self.set_theme(unset)
-            with self.subTest(theme=unset), self.at(12, 25):
-                self.assertThemeUsed("style_nowel")
+        self.set_theme("")
+        with self.at(12, 25):
+            self.assertThemeUsed("style_nowel")
 
     def test_member_with_a_theme_keeps_it(self):
         for theme in ("style", "style_halloween"):
@@ -634,7 +633,7 @@ class SearchFormTests(TestCase):
         self.assertEqual(form.cleaned_data["date_end"], datetime.date(2021, 3, 4))
 
     def test_author_widget(self):
-        self.assertEqual(SearchForm().fields["author"].widget.attrs["class"], "author_complete")
+        self.assertEqual(SearchForm().fields["author"].widget.attrs["data-suggest-url"], reverse("profile_api_list"))
 
 
 # Isolated from the Redis cache, shared with the other test processes and with the development site

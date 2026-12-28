@@ -1,15 +1,16 @@
 from datetime import datetime, timedelta
-from profile.models import ActiveUser
 from unittest import mock
 
-from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
-from blog.models import BlogPost
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
+from blog.models import BlogPost
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class PostsTests(TestCase):
@@ -311,11 +312,11 @@ class FormsTests(TestCase):
 
     def test_widgets(self):
         form = UserCreatePostForm()
-        self.assertEqual(form.fields["tags"].widget.attrs["class"], "tags_complete")
+        self.assertEqual(form.fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
         self.assertEqual(form.fields["abstract"].widget.attrs["rows"], 2)
         self.assertEqual(form.fields["abstract"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(form.fields["text"].widget.attrs["class"], "markup-input markup-input-markdown")
-        self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["class"], "tags_complete")
+        self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
 
 
 class ManagersTests(TestCase):

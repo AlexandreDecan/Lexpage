@@ -1,9 +1,6 @@
 import datetime
 from io import StringIO
 from pathlib import Path
-from profile.email_change import EXPIRATION_DAYS, make_token
-from profile.forms import ChangeProfileForm
-from profile.models import ActivationKey, Profile, User
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -14,6 +11,10 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from profile.email_change import EXPIRATION_DAYS, make_token
+from profile.forms import ChangeProfileForm
+from profile.models import ActivationKey, Profile, User
 
 
 def user1_login():
@@ -522,7 +523,7 @@ class ThemeAdminTests(TestCase):
 
     def setUp(self):
         self.client.login(username="admin", password="admin")
-        Profile.objects.update(theme=None)
+        Profile.objects.update(theme="")
         Profile.objects.filter(user__username="user1").update(theme="style_halloween")
         Profile.objects.filter(user__username="admin").update(theme="style_nowel")
 
@@ -551,7 +552,7 @@ class ThemeAdminTests(TestCase):
                 pk = self.client.get(url).context["cl"].queryset.get(**{username: "user1"}).pk
                 response = self.client.post(url, {"action": "reset_theme", "_selected_action": [pk]}, follow=True)
                 self.assertContains(response, "Thème réinitialisé pour 1")
-                self.assertIsNone(Profile.objects.get(user__username="user1").theme)
+                self.assertEqual(Profile.objects.get(user__username="user1").theme, "")
                 # The other users keep their theme
                 self.assertEqual(Profile.objects.get(user__username="admin").theme, "style_nowel")
 
@@ -568,7 +569,7 @@ class AvatarUploadTests(TestCase):
                 response = self.client.post(
                     reverse("profile_edit"), {"email": "user1@example.org", "avatar_file": upload}
                 )
-                self.assertRedirects(response, reverse("profile_edit"))
+                self.assertRedirects(response, reverse("profile_edit"), fetch_redirect_response=False)
                 self.assertEqual(Path(static_root, "images", "avatars", "user1.upload").read_bytes(), b"image content")
         self.assertEqual(
             Profile.objects.get(user__username="user1").avatar,

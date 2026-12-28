@@ -1,4 +1,3 @@
-from blog.models import BlogPost
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import F
@@ -10,6 +9,8 @@ from django.utils.html import format_html
 from django.views.generic import ListView
 from django.views.generic.base import RedirectView
 from django.views.generic.edit import FormView
+
+from blog.models import BlogPost
 from notifications.models import Notification
 
 from .forms import MessageForm, MessageModerateForm, ThreadForm

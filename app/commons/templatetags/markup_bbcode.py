@@ -3,6 +3,7 @@ import re
 
 from django import template
 from django.utils.safestring import mark_safe
+
 from helpers.regex import RE_ESCAPED_BARE_URL, RE_ESCAPED_URL
 
 from ..markdown_extensions import shorten_link

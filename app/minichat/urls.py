@@ -1,4 +1,5 @@
 from django.urls import path
+
 from helpers.views import CurrentMonthRedirectView
 
 from .api import MinichatLatestMessagesView, MinichatMessagePostView

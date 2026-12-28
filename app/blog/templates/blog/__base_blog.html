@@ -15,19 +15,4 @@
         </div>
     </h2>
     {% block content %}{% endblock content %}
-
-    <script>
-    $(document).ready(function () {
-        $(".tags_complete").autocomplete({
-            serviceUrl: "{% url 'blog_api_tags' %}",
-            minChars: 2,
-            autoSelectFirst: true,
-            delimiter: " ",
-            tabDisabled: true,
-            formatResult: function(suggestion, query) {
-                return suggestion.value+" ("+suggestion.data+")";
-            }
-        });
-    });
-    </script>
 {% endblock page %}

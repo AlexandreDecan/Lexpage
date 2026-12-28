@@ -1,10 +1,10 @@
-from profile.models import ActiveUser
-
 from django.contrib.messages import get_messages
 from django.test import Client, TestCase
 from django.urls import reverse
+
 from messaging.models import Message, MessageBox, Thread
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class PostsTests(TestCase):

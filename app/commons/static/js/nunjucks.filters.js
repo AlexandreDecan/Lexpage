@@ -2,7 +2,7 @@ window.dayjs.extend(window.dayjs_plugin_calendar);
 window.dayjs.extend(window.dayjs_plugin_relativeTime);
 window.dayjs.locale('fr');
 
-window.env = window.nunjucks.configure({autoescape: false});
+window.env = window.nunjucks.configure({autoescape: true});
 
 env.addFilter('relativeDate', function (value) {
     return dayjs(value).fromNow();

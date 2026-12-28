@@ -6,7 +6,7 @@ from .models import Message
 
 def text_widget_attrs():
     """
-    Attributes of the BBCode textarea of a message, with autocompletion of @username (see mentions.js).
+    Attributes of the BBCode textarea of a message, with autocompletion of @username (see suggestions.js).
     """
     return {
         "class": "markup-input markup-input-bbcode mention-input",

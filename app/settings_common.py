@@ -22,6 +22,8 @@ ROOT_URLCONF = "urls"
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
 FIXTURE_DIRS = (BASE_DIR / "fixtures",)
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+# A URL entered without a scheme starts with https://. This is the default since Django 6, which removes this setting.
+FORMS_URLFIELD_ASSUME_HTTPS = True
 
 INSTALLED_APPS = (
     "django.contrib.auth",
@@ -91,14 +93,9 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
     },
 }
-
-MINIFY_JS = True
-MINIFY_CSS = True
-# List of path prefixes. The minifier may break the template literals of the emoji database, when it is updated.
-MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/emoji-picker/", "libs/jquery/src", "rest_framework/"]
 
 # Templates
 TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#the-templates-settings

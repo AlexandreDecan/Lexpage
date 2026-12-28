@@ -11,6 +11,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import ListView
 from django.views.generic.base import TemplateView
 from django.views.generic.edit import FormView
+
 from notifications.models import Notification
 
 from .email_change import EXPIRATION_DAYS, read_token, send_confirmation_email

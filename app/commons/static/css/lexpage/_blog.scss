@@ -1,3 +1,9 @@
+@use "avatars";  // extended
+@use "components";  // extended
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Posts */
 
 .post-show,
@@ -319,4 +325,10 @@
   .quickshare-form:focus-within .quickshare-form-content {
     @include field-focus;
   }
+}
+
+// Cloud of tags: --weight, from 0 to 100, is the popularity of the tag.
+#tag_list a {
+  font-size: calc(10pt + .08pt * var(--weight));
+  color: color-mix(in srgb, #5e84ab calc(var(--weight) * 1%), #9ca3a8);
 }

@@ -5,7 +5,7 @@ description: >-
 
 inputs:
   python-version:
-    description: Version de Python utilisée par uv (celle de l'image du conteneur dans les jobs en conteneur).
+    description: Version de Python installée par uv.
     default: '3.14'
   frontend-assets:
     description: Télécharger l'artefact `frontend-assets` (nécessite le job `frontend` dans `needs`).

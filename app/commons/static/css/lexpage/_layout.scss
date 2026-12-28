@@ -1,3 +1,8 @@
+@use "components";  // extended
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Transitions */
 a, .btn, button, .navbar .badge {
   transition: border-radius 0.3s ease-out 0.3s;

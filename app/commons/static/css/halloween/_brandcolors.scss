@@ -1,17 +1,22 @@
 //
 // Brand colors of the Halloween theme (see lexpage/_variables.scss)
 // --------------------------------------------------
+@use "sass:color";
 
-$brand-primary:         #88450E;
-$brand-primary-alt:     color.adjust(#FE9600, $lightness: -20%);
-$brand-info:            color.adjust(#88450E, $alpha: -0.6);
-// Readable variants of $brand-info, which is translucent (see lexpage/_variables.scss)
-$info-text:             $brand-primary;
-$icon-color:            color.adjust($brand-primary, $lightness: 8%);
-$navbar-counter-ring:   #6b360b;
+$-primary:              #88450E;
 
-// Titles
-$title-font-family:     "Frijole", Helvetica, sans-serif;
-$title-border:          none;
-$title-shadow:          0 4px 5px color.adjust($brand-primary, $lightness: 30%);
-$h2-font-scale:         .95;
+@use "../lexpage/variables" with (
+  $brand-primary:       $-primary,
+  $brand-primary-alt:   color.adjust(#FE9600, $lightness: -20%),
+  $brand-info:          color.adjust(#88450E, $alpha: -0.6),
+  // Readable variants of $brand-info, which is translucent (see lexpage/_variables.scss)
+  $info-text:           $-primary,
+  $icon-color:          color.adjust($-primary, $lightness: 8%),
+  $navbar-counter-ring: #6b360b,
+
+  // Titles
+  $title-font-family:   ("Frijole", Helvetica, sans-serif),
+  $title-border:        none,
+  $title-shadow:        0 4px 5px color.adjust($-primary, $lightness: 30%),
+  $h2-font-scale:       .95,
+);

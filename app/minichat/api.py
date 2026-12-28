@@ -1,12 +1,9 @@
 import datetime
-from profile.api import UserSerializer
 from uuid import uuid4
 
-from commons.templatetags.smiley import smiley
 from django.core.cache import cache
 from django.db import transaction
 from django.utils.timezone import now
-from minichat.templatetags.minichat import urlize3
 from rest_framework import status
 from rest_framework.exceptions import APIException
 from rest_framework.fields import CharField
@@ -14,6 +11,10 @@ from rest_framework.generics import CreateAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import ModelSerializer, ValidationError
+
+from commons.templatetags.smiley import smiley
+from minichat.templatetags.minichat import urlize3
+from profile.api import UserSerializer
 
 from .models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 

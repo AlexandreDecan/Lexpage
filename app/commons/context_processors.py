@@ -1,4 +1,5 @@
 from django.conf import settings
+
 from helpers.request import is_incognito
 from helpers.themes import default_theme
 

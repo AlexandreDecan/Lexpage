@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Emoji picker (emoji-picker.js) */
 // Displayed above the toolbar, over what precedes it, so that the textarea neither moves nor is covered
 .emoji-popup {

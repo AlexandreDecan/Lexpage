@@ -13,6 +13,7 @@ from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
 from django.views.generic.dates import MonthArchiveView
 from django.views.generic.edit import FormView
+
 from notifications.models import Notification
 
 from .forms import (

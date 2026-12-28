@@ -93,12 +93,7 @@
             {% else %}
               <li><a class="dropdown-item" href="{% url 'auth_login' %}"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
               <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
-              <li>
-                <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
-                  {% csrf_token %}
-                  <button type="submit" class="dropdown-item" disabled><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
-                </form>
-              </li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</a></li>
             {% endif %}
 
           </ul><!-- menu -->

@@ -9,15 +9,16 @@ SITE_NAME = "Lexpage-devel"
 SITE_DEMONYM = "Lexpagiens"
 
 
-# Static: not minified, unless DJANGO_MINIFY is set (e.g. to run the Selenium tests on minified files).
-MINIFY_JS = MINIFY_CSS = os.environ.get("DJANGO_MINIFY", "").strip().lower() in ("1", "true", "yes", "on")
-# Development servers serve source files, so they cannot serve manifest-hashed URLs.
-STORAGES = {
-    **STORAGES,
-    "staticfiles": {
-        "BACKEND": "minify.MinifyStatic",
-    },
-}
+# Tests serve the source files, without collectstatic. With DJANGO_STATIC_MANIFEST=1, as in the CI, they use the
+# collected files and the manifest, as in production: a reference to a missing static file is then an error.
+STATIC_MANIFEST = os.environ.get("DJANGO_STATIC_MANIFEST", "") == "1"
+if not STATIC_MANIFEST:
+    STORAGES = {
+        **STORAGES,
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
 
 
 # Database & cache: those of settings_common (PostgreSQL 19 and Redis from compose.yaml, scripts/dev.sh up, or

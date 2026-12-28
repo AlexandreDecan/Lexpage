@@ -1,9 +1,10 @@
 from datetime import timedelta
-from profile.models import ActiveUser
 
 from django import template
 from django.conf import settings
 from django.utils.timezone import now
+
+from profile.models import ActiveUser
 
 register = template.Library()
 

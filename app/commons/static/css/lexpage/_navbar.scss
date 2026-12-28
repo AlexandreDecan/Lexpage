@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 .navbar {
   // Colors of the Bootstrap 3 "navbar-default", as Lexpage customized it
   --#{$prefix}navbar-color: #{$navbar-default-color};

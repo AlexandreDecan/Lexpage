@@ -4,10 +4,11 @@ import time
 from django.contrib.auth.models import User
 from django.contrib.humanize.templatetags.humanize import naturalday
 from django.urls import reverse
+from selenium.webdriver.common.keys import Keys
+
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 from minichat.templatetags.minichat import highlight_anchor
-from selenium.webdriver.common.keys import Keys
 
 
 class NaturalDayFilterTests(LexpageSeleniumTestCase):
@@ -40,6 +41,39 @@ class NaturalDayFilterTests(LexpageSeleniumTestCase):
                         f'return env.getFilter("naturalDay")("{d.isoformat()}");'
                     )
                     self.assertEqual(filter_date, naturalday(d, "l j b."))
+
+
+class TemplateEscapingTests(LexpageSeleniumTestCase):
+    def test_values_are_escaped(self):
+        """
+        Only the text of a message, already escaped by the server, can contain HTML.
+        """
+        self.go()
+        value = '"<b>&'
+        user = {"username": value, "get_absolute_url": value, "profile": {"avatar": value}}
+        message = {"text": "<em>texte</em>", "date": "2026-12-28T12:00:00"}
+        context = {
+            "dates": [{"date": message["date"], "groups": [{"user": user, "messages": [message]}]}],
+            "current_username": "",
+        }
+        link, avatar, title, bold, text = self.selenium.execute_script(
+            """
+            const html = nunjucks.render("minichat/latests.html", arguments[0]);
+            const page = new DOMParser().parseFromString(html, "text/html");
+            const image = page.querySelector("img");
+            return [
+                page.querySelector("a").getAttribute("href"),
+                image.getAttribute("src"),
+                image.getAttribute("title"),
+                page.querySelectorAll("b").length,
+                page.querySelector(".minichat-text-content").innerHTML,
+            ];
+            """,
+            context,
+        )
+        self.assertEqual([link, avatar, title], [value] * 3)
+        self.assertEqual(bold, 0)
+        self.assertEqual(text, "<em>texte</em>")
 
 
 class MinichatSeleniumTests(LexpageSeleniumTestCase):

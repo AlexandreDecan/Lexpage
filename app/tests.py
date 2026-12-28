@@ -1,9 +1,10 @@
-from blog.models import BlogPost
-from board.models import Message, Thread
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+
+from blog.models import BlogPost
+from board.models import Message, Thread
 
 
 class ViewsTests(TestCase):

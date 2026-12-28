@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.urls import reverse
+
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 from messaging.models import MessageBox, Thread
 

@@ -1,7 +1,6 @@
 import datetime
 import secrets
 
-from commons.context_processors import global_settings
 from django.conf import settings
 from django.contrib.auth.models import User, UserManager
 from django.core.cache import cache
@@ -10,6 +9,8 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.timezone import now
+
+from commons.context_processors import global_settings
 from helpers.dates import today
 from helpers.themes import default_theme
 
@@ -72,7 +73,7 @@ class ActivationKeyManager(models.Manager):
                 activation_key.delete()
 
 
-class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class ActivationKey(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     key = models.CharField("activation_key", max_length=40)
 
@@ -83,6 +84,9 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
     class Meta:
         verbose_name = "Clé d'activation"
         verbose_name_plural = "Clés d'activation"
+
+    def __str__(self):
+        return self.user.get_username()
 
     def has_expired(self):
         """
@@ -131,7 +135,7 @@ class ActivationKey(models.Model):  # noqa: DJ008 -- Preserve the existing defau
         return context
 
 
-class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class Profile(models.Model):
     THEME_CHOICES = settings.THEMES["ALL"]
 
     GENDER_CHOICES = (
@@ -433,11 +437,11 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         + "depuis votre disque en utilisant le champ ci-dessous.",
     )
     last_visit = models.DateTimeField(blank=True, null=True, verbose_name="Dernière visite")
-    theme = models.CharField(  # noqa: DJ001 -- Preserve null as a distinct value in the existing model field.
+    theme = models.CharField(
         max_length=16,
         choices=THEME_CHOICES,
         blank=True,
-        null=True,
+        default="",
         verbose_name="Thème",
         help_text="Laissez vide pour adopter automatiquement le thème du moment.",
     )
@@ -446,6 +450,9 @@ class Profile(models.Model):  # noqa: DJ008 -- Preserve the existing default mod
         permissions = (("can_see_details", "Peut voir les détails des profils"),)
         get_latest_by = "user__date_joined"
         ordering = ["user__date_joined"]
+
+    def __str__(self):
+        return self.user.get_username()
 
     def get_absolute_url(self):
         return reverse("profile_show", kwargs={"username": self.user.username})

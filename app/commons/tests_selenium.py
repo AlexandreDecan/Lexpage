@@ -3,16 +3,17 @@ Selenium tests of the behaviours that rely on the frontend libraries (Bootstrap,
 and that the other Selenium tests do not cover.
 """
 
-from blog.models import BlogPost
-from board.models import Message as BoardMessage
-from board.models import Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
-from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
-from minichat.models import Message
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.keys import Keys
+
+from blog.models import BlogPost
+from board.models import Message as BoardMessage
+from board.models import Thread
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
+from minichat.models import Message
 
 
 class FrontendSeleniumTests(LexpageSeleniumTestCase):
@@ -115,8 +116,68 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
         self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")), 0)
 
 
+class SuggestionTests(FrontendSeleniumTests):
+    """Tribute.js on the fields that contain usernames or tags."""
+
+    def setUp(self):
+        super().setUp()
+        for username in ("alice", "albert", "bob"):
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
+        self.login()
+
+    def open(self, url_name, field_id):
+        self.go(reverse(url_name))
+        self.field = self.selenium.find_element(By.ID, field_id)
+
+    def assertSuggestions(self, expected):
+        # Read at once, because the menu is redrawn after each character
+        script = "return [...document.querySelectorAll('.tribute-container li')].map(li => li.textContent);"
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.selenium.execute_script(script) == expected)
+
+    def assertFieldValue(self, value):
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.field.get_attribute("value") == value)
+
+    def test_recipients(self):
+        self.open("messaging_create", "id_recipients")
+        self.field.send_keys("al")
+        self.wait_for(".tribute-container li:nth-child(2)")  # albert and alice, in any order
+        self.field.send_keys("ic")
+        self.assertSuggestions(["alice"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("alice ")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.selenium.find_element(By.CSS_SELECTOR, ".tribute-container li").click()
+        self.assertFieldValue("alice bob ")
+
+    def test_author(self):
+        self.open("search", "id_author")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("bob")
+
+    def test_tags(self):
+        for i, tags in enumerate(["python django", "python", "pypi"]):
+            BlogPost.objects.create(
+                title=f"Billet {i}",
+                author=self.user,
+                tags=tags,
+                abstract="Résumé",
+                status=BlogPost.STATUS_PUBLISHED,
+                date_published=timezone.now(),
+            )
+        self.open("blog_tags", "id_tags")
+        self.field.send_keys("jeu ")
+        self.sleep(0.05)  # Let Tribute.js handle the end of the word
+        self.field.send_keys("py")
+        self.assertSuggestions(["python (2)", "pypi (1)"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("jeu python ")
+
+
 class TagCloudTests(FrontendSeleniumTests):
-    """jQuery tagcloud on the list of tags."""
+    """Cloud of tags on the list of tags."""
 
     def setUp(self):
         super().setUp()
@@ -135,17 +196,12 @@ class TagCloudTests(FrontendSeleniumTests):
         return self.selenium.execute_script(
             "var sizes = {};"
             "document.querySelectorAll('#tag_list a[data-tag]').forEach(function (a) {"
-            "  sizes[a.dataset.tag] = parseFloat(a.style.fontSize);"
+            "  sizes[a.dataset.tag] = parseFloat(getComputedStyle(a).fontSize);"
             "});"
             "return sizes;"
         )
 
     def test_tags_are_sized_by_popularity(self):
-        # The tagcloud plugin sets the sizes once the page scripts have run: wait until every tag has one
-        # (parseFloat of an empty fontSize gives NaN, returned as None by Selenium).
-        WebDriverWait(self.selenium, self.timeout).until(
-            lambda _: (sizes := self.read_tag_sizes()) and all(size is not None for size in sizes.values())
-        )
         sizes = self.read_tag_sizes()
         self.assertEqual(set(sizes), {"python", "django", "linux"})
         self.assertGreater(sizes["python"], sizes["django"])

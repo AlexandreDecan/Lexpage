@@ -38,6 +38,7 @@ jobs:
       - name: npm audit (frontend)
         id: npm_audit
         continue-on-error: true
+        # Tout le frontend est déclaré en devDependencies : ne pas ajouter --omit=dev.
         run: |
           npm ci --ignore-scripts --no-fund
           npm audit --audit-level=high

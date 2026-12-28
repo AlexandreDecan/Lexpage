@@ -1,7 +1,3 @@
-@use "sass:math";
-@use "sass:color";
-
-@import "lexpage/brandcolors";
-@import "main";
-@import "lexpage/background";
-@import "lexpage/override";
+@use "main";
+@use "lexpage/background";
+@use "lexpage/override";

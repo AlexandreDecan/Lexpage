@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 //
 // Bootstrap 3 components that Bootstrap 5 dropped and that Lexpage still uses
 // --------------------------------------------------

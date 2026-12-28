@@ -1,3 +1,10 @@
+@use "board";  // extended
+@use "components";  // extended
+@use "markup";  // extended
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Messaging */
 
 .messaging-message {

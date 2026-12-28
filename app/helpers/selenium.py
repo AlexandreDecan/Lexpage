@@ -15,9 +15,8 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 
-# Without minification, the live server serves the source files (no collectstatic needed, changes are seen at once).
-# With minification (DJANGO_MINIFY=1, as in the CI), it serves the collected files of STATIC_ROOT, as in production.
-LiveServerBase = LiveServerTestCase if settings.MINIFY_JS or settings.MINIFY_CSS else StaticLiveServerTestCase
+# With the manifest (see settings_dev), the live server serves the collected files; otherwise, the source files.
+LiveServerBase = LiveServerTestCase if settings.STATIC_MANIFEST else StaticLiveServerTestCase
 
 
 @skipIf(not getattr(settings, "SELENIUM_WEBDRIVER", None), "Selenium webdriver is not defined")
