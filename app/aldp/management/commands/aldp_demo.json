@@ -1,0 +1,46 @@
+[
+  {
+    "introduction": "Pour s'échauffer, des questions simples. En apparence.",
+    "questions": [
+      {"text": "Un animal de la ferme", "answers": {"Vache": "Capucine Ornicar Topinambour Sophie Tom", "Cochon": "Barbule Mirabelle Zigomar", "Poule": "Chouette Pixelle"}},
+      {"text": "Une couleur", "answers": {"Bleu": "Capucine Topinambour Zigomar Tom", "Rouge": "Barbule Chouette Ornicar Pixelle", "Vert": "Mirabelle Sophie"}},
+      {"text": "Un fruit", "answers": {"Pomme": "Mirabelle Ornicar Zigomar Sophie Tom", "Banane": "Barbule Pixelle Topinambour", "Fraise": "Capucine", "Kiwi": "Chouette"}},
+      {"text": "Un moyen de transport", "answers": {"Voiture": "Ornicar Topinambour Zigomar Sophie", "Train": "Capucine Chouette Pixelle", "Vélo": "Mirabelle Tom", "Avion": "Barbule"}},
+      {"text": "Un prénom de grand-mère", "answers": {"Jeannine": "Barbule Mirabelle Pixelle Topinambour", "Paulette": "Ornicar Zigomar Sophie", "Germaine": "Capucine Chouette Tom"}},
+      {"text": "Un sport", "answers": {"Football": "Barbule Chouette Ornicar Pixelle Topinambour Sophie", "Tennis": "Capucine Tom", "Natation": "Zigomar", "Curling": "Mirabelle"}}
+    ]
+  },
+  {
+    "introduction": "Tout le monde à table !",
+    "questions": [
+      {"text": "Une garniture de sandwich", "answers": {"Fromage": "Mirabelle Ornicar Pixelle Topinambour", "Jambon": "Zigomar Sophie Tom", "Thon": "Capucine Chouette"}},
+      {"text": "Une boisson", "answers": {"Bière": "Capucine Chouette Ornicar Pixelle Zigomar", "Eau": "Sophie Tom", "Café": "Mirabelle Topinambour"}},
+      {"text": "Un ustensile de cuisine", "answers": {"Fouet": "Mirabelle Ornicar Topinambour", "Casserole": "Capucine Pixelle Zigomar", "Spatule": "Chouette Sophie", "Louche": "Tom"}},
+      {"text": "Une épice", "answers": {"Poivre": "Capucine Mirabelle Ornicar Pixelle", "Curry": "Chouette Topinambour Tom", "Cannelle": "Zigomar Sophie"}},
+      {"text": "Un dessert", "answers": {"Tiramisu": "Mirabelle Ornicar Sophie Tom", "Mousse au chocolat": "Capucine Pixelle Topinambour Zigomar", "Riz au lait": "Chouette"}},
+      {"text": "Ce qu'on oublie au fond du frigo", "answers": {"Yaourt": "Mirabelle Ornicar Sophie Tom", "Salade": "Capucine Topinambour Zigomar", "Moutarde": "Chouette Pixelle"}}
+    ]
+  },
+  {
+    "introduction": "Six questions pour un samedi soir sous la couette.",
+    "questions": [
+      {"text": "Un ingrédient de pizza", "answers": {"Mozzarella": "Mirabelle Ornicar Pixelle Zigomar Sophie", "Tomate": "Capucine Chouette Nadia", "Champignons": "Barbule Topinambour", "Ananas": "Tom"}},
+      {"text": "Un super-héros", "answers": {"Batman": "Mirabelle Ornicar Topinambour Zigomar", "Superman": "Barbule Nadia Tom", "Spider-Man": "Chouette Pixelle Sophie", "???": "Capucine"}},
+      {"text": "Une chose qu'on oublie en vacances", "answers": {"Brosse à dents": "Barbule Capucine Chouette Ornicar Pixelle Topinambour Zigomar Nadia Sophie Tom", "Chargeur": "Mirabelle"}},
+      {"text": "Un jeu de société", "answers": {"Monopoly": "Barbule Capucine Mirabelle Zigomar Tom", "Scrabble": "Pixelle Topinambour Nadia", "Catan": "Ornicar Sophie", "Uno": "Chouette"}},
+      {"text": "Une couleur de voiture", "answers": {"Gris": "Ornicar Pixelle Zigomar Nadia Sophie", "Noir": "Capucine Chouette Topinambour", "Blanc": "Mirabelle Tom", "Rouge": "Barbule"}},
+      {"text": "Un fromage", "answers": {"Camembert": "Chouette Pixelle Topinambour Zigomar", "Gruyère": "Barbule Mirabelle Tom", "Brie": "Capucine Nadia", "Comté": "Ornicar Sophie"}}
+    ]
+  },
+  {
+    "introduction": "Retour de vacances : on reprend en douceur.",
+    "questions": [
+      {"text": "Un légume que les enfants détestent", "answers": {"Epinard": "Chouette", "épinards": "Mirabelle Topinambour", "Épinards": "Pixelle", "Les épinards": "Karim", "brocolis": "Barbule", "Brocoli": "Ornicar Nadia", "Le brocoli": "Zigomar", "Choux de Bruxelles": "Sophie", "chou de bruxelles": "Tom"}},
+      {"text": "Une excuse pour arriver en retard", "answers": {"bouchons": "Chouette", "Les bouchons": "Ornicar", "Les embouteillages": "Pixelle", "le trafic": "Zigomar", "Réveil pas sonné": "Mirabelle", "Panne de réveil": "Topinambour", "J'ai pas entendu le réveil": "Sophie", "train en retard": "Karim", "Train en retard": "Nadia", "Le chien a mangé mes clés": "Tom", "???": "Barbule"}},
+      {"text": "Un objet qu'on perd tout le temps", "answers": {"Clés de voiture": "Barbule", "les clés": "Chouette", "mes clés": "Mirabelle", "Mes clés": "Pixelle", "mes clefs": "Topinambour", "clefs": "Sophie", "Clés": "Tom", "parapluie": "Zigomar", "Parapluie": "Nadia", "Télécommande": "Karim", "Lunettes": "Ornicar"}},
+      {"text": "Une ville de Belgique, sauf Bruxelles", "answers": {"liège": "Pixelle", "Liege": "Topinambour", "Liège": "Nadia Tom", "Namur": "Mirabelle Karim Sophie", "namur": "Ornicar", "mons": "Barbule", "Mons": "Chouette", "Gand": "Zigomar"}},
+      {"text": "Un animal qu'on croise en forêt", "answers": {"écureuil": "Barbule", "ecureuil": "Ornicar", "Écureuil": "Topinambour Karim", "Un écureuil": "Zigomar", "sangliers": "Mirabelle", "Sanglier": "Pixelle Tom", "renard": "Nadia", "Renard": "Sophie", "Biche": "Chouette"}},
+      {"text": "Un instrument de musique", "answers": {"Guitare": "Mirabelle Topinambour", "La guitare": "Pixelle", "guitare": "Karim Sophie", "piano": "Barbule", "Piano": "Ornicar Nadia", "Le piano": "Zigomar", "Triangle": "Chouette", "flûte à bec": "Tom"}}
+    ]
+  }
+]

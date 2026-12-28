@@ -819,3 +819,11 @@ class NotificationsTests(SeasonMixin, TestCase):
         for notification in Notification.objects.filter(app="aldp"):
             self.assertTrue(0 < len(notification.description) <= 255)
             self.assertEqual(notification.icon(), "fa-solid fa-trophy")
+
+
+class DemoTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_demo(self):
+        call_command("aldp_demo", stdout=StringIO())
+        self.assertEqual(Season.objects.count(), 3)
+        self.assertEqual(Season.objects.current().players.count(), 13)
