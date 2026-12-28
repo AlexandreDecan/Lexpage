@@ -23,7 +23,7 @@
               {% endif %}
           </div>
           <div class="notification_descr">
-            {{ notification.description }}
+            {{ notification.description | safe }}
             <span class="notification_date">
               &mdash; {{ notification.date | relativeDate }}
             </span>
