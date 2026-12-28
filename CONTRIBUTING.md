@@ -8,8 +8,8 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
   moment.
 - Tout le développement se fait donc sur une branche dédiée, fusionnée dans `master` par une Pull Request dont la CI est
   verte.
-- Avant de pousser : `uv run ruff check`, `uv run ruff format --check`, `scripts/dev.sh test`
-  (après `npm run build`) et, si possible, `pre-commit run --all-files`.
+- Avant de pousser : `uv run ruff check`, `uv run ruff format --check` et `scripts/dev.sh test`
+  (après `npm run build`).
 - Renseignez le modèle de PR : tests, migrations, impact sur `settings_production` et sur les variables d'environnement.
 
 ## Intégration continue
@@ -18,7 +18,7 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 
 | Job | Rôle |
 | --- | --- |
-| `lint` | ruff, pre-commit, migrations à jour, `check`, actionlint |
+| `lint` | ruff, migrations à jour, `check`, actionlint |
 | `frontend` | `npm ci`, `npm run build`, artefact des assets |
 | `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`, PostgreSQL 19 comme en production) |
 | `test (3.14, 6.x)`, `test (3.15, 5.2)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |

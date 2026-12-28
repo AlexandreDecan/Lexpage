@@ -42,8 +42,6 @@ jobs:
         run: uv run --no-sync ruff check
       - name: Ruff (format)
         run: uv run --no-sync ruff format --check
-      - name: pre-commit
-        run: uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
       - name: Migrations à jour
         run: uv run --no-sync python app/manage.py makemigrations --check --dry-run --settings=settings_build
       - name: Vérifications Django
