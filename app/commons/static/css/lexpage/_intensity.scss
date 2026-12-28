@@ -1,3 +1,7 @@
+@use "sass:color";
+@use "../bootstrap" as *;
+@use "variables" as *;
+
 // Number of messages of the threads: the more messages, the darker the badge
 @mixin intensity-x {
   $dark-text: shade-color($brand-primary-alt, 30%);

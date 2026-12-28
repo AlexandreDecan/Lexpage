@@ -1,3 +1,9 @@
+@use "avatars";  // extended
+@use "components";  // extended
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Posts */
 
 .post-show,

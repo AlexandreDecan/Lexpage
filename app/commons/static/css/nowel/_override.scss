@@ -1,3 +1,9 @@
+@use "sass:color";
+@use "brandcolors" as *;
+@use "../bootstrap" as *;
+@use "../lexpage/mixins" as *;
+@use "../lexpage/variables" as *;
+
 @import url("//fonts.googleapis.com/css?family=Damion");
 
 /*********** Navbar and its garland */
@@ -48,12 +54,12 @@
   border-image-repeat: stretch;
 
   // Too small, and too close to the text in the minichat and the lists
-  &.verysmallavatar, &.incognito {
+  &.verysmallavatar, .quickshare-list .quickshare-content .post-avatar &, &.incognito {
     border: none;
     border-image: none;
   }
 
-  &.verysmallavatar {
+  &.verysmallavatar, .quickshare-list .quickshare-content .post-avatar & {
     padding: var(--snow) 1px 1px;
   }
 
@@ -64,7 +70,7 @@
 }
 
 // Short arms, that do not reach the message. None on small screens, where the name is next to the avatar
-.board-message .message-side .avatar {
+.board-message .message-side .avatar, .messaging-message .message-side .avatar {
   --arms-size: 46px;
 
   @include media-breakpoint-down(md) {

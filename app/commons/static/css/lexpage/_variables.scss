@@ -1,13 +1,20 @@
 //
 // Variables
-// Loaded after the brand colors of the theme and before the Bootstrap variables. Variables with !default can be
-// set by a theme, in its _brandcolors.scss.
-// the Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
+// Used by every style, and by the Bootstrap variables (see _bootstrap.scss). Variables with !default can be set by a
+// theme, in its _brandcolors.scss.
+// The Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
 // --------------------------------------------------
+
+@use "sass:color";
 
 
 //== Colors
 //
+
+// Brand colors of the Lexpage theme, that the other themes replace
+$brand-primary:         color.adjust(#2c4250, $lightness: 10%) !default;
+$brand-primary-alt:     color.adjust(#1565c0, $lightness: -10%) !default;
+$brand-info:            #5a7ea8 !default;
 
 $gray-base:              #000 !default;
 $gray-darker:            color.adjust($gray-base, $lightness: 13.5%) !default; // #222

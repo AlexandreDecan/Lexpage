@@ -121,6 +121,8 @@ développement, les fichiers sources sont servis directement.
 
 **Styles.** Chaque thème a son point d'entrée (*style.scss* pour Lexpage, *style_nowel.scss*, etc.) : il charge les
 couleurs du thème, puis *_main.scss* (Bootstrap 5 et les styles communs), puis le fond et les surcharges du thème.
+Chaque fichier déclare avec `@use` ce dont il dépend ; le *_brandcolors.scss* d'un thème configure *_variables.scss*,
+et peut y remplacer toute variable marquée `!default`. `@import` n'est plus utilisé que dans *_bootstrap.scss*.
 Les éléments partiels communs sont dans le dossier *lexpage*, décomposés en fichiers dont la sémantique est assez facile
 à identifier. Le fichier *_variables.scss* règle les variables de Bootstrap 5 pour conserver l'apparence historique
 du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_components.scss* reprend les quelques

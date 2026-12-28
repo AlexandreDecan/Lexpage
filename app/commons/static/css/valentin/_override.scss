@@ -1,3 +1,8 @@
+@use "sass:color";
+@use "brandcolors" as *;
+@use "../lexpage/mixins" as *;
+@use "../lexpage/variables" as *;
+
 @import url("//fonts.googleapis.com/css?family=Dancing+Script:700");
 
 $valentin-heart: url('/static/images/valentin/heart.svg');
@@ -91,6 +96,7 @@ h2 {
 .avatar:hover,
 .avatar.smallavatar:hover,
 .avatar.verysmallavatar:hover,
+.quickshare-list .quickshare-content .post-avatar .avatar:hover,
 .navbar .navbar-right .avatar:hover {
   border-radius: 0;
 }
@@ -133,7 +139,7 @@ h2 {
   }
 
   // The white default button would vanish once its border is cut
-  &.btn-default {
+  &.btn-default, h2 &, .btn-toolbar .btn-group & {
     color: $brand-primary;
     background-color: $valentin-rose;
 
@@ -155,7 +161,7 @@ h2 {
   border-radius: 50rem;
 }
 
-.btn-default {
+.btn-default, h2 .btn, .btn-toolbar .btn-group .btn {
   color: $brand-primary-alt;
   border-color: $valentin-rose;
 

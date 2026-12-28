@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Avatar */
 // The size is set with --avatar-size, never with width and height: the themes whose avatars have another shape, or a
 // decoration, compute it from this size.

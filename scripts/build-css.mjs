@@ -11,10 +11,10 @@ for await (const file of glob('style*.scss', { cwd: cssDirectory })) {
   const source = path.join(cssDirectory, file);
   const destination = source.replace(/\.scss$/, '.css');
   const compiled = sass.compile(source, {
-    // Bootstrap is imported as "bootstrap/scss/...".
+    // Bootstrap is loaded as "bootstrap/scss/...".
     loadPaths: [path.resolve('node_modules')],
     quietDeps: true,
-    // Bootstrap 5.3 cannot be loaded with @use: its themes still rely on @import.
+    // Bootstrap 5.3 still relies on @import (only used in _bootstrap.scss).
     silenceDeprecations: ['import'],
     style: 'compressed',
   });
