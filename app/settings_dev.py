@@ -9,13 +9,16 @@ SITE_NAME = "Lexpage-devel"
 SITE_DEMONYM = "Lexpagiens"
 
 
-# Development servers serve source files, so they cannot serve manifest-hashed URLs.
-STORAGES = {
-    **STORAGES,
-    "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
-    },
-}
+# Tests serve the source files, without collectstatic. With DJANGO_STATIC_MANIFEST=1, as in the CI, they use the
+# collected files and the manifest, as in production: a reference to a missing static file is then an error.
+STATIC_MANIFEST = os.environ.get("DJANGO_STATIC_MANIFEST", "") == "1"
+if not STATIC_MANIFEST:
+    STORAGES = {
+        **STORAGES,
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
 
 
 # Database & cache: those of settings_common (PostgreSQL 19 and Redis from compose.yaml, scripts/dev.sh up, or

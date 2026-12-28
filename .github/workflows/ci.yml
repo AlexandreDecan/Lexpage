@@ -19,6 +19,8 @@ defaults:
 
 env:
   DJANGO_SETTINGS_MODULE: settings_dev
+  # Tests avec les fichiers statiques collectés et leur manifeste, comme en production.
+  DJANGO_STATIC_MANIFEST: '1'
   POSTGRES_DB: appdb
   POSTGRES_USER: postgres
   POSTGRES_PASSWORD: ci-password

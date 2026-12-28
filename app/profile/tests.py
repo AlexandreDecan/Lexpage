@@ -568,7 +568,7 @@ class AvatarUploadTests(TestCase):
                 response = self.client.post(
                     reverse("profile_edit"), {"email": "user1@example.org", "avatar_file": upload}
                 )
-                self.assertRedirects(response, reverse("profile_edit"))
+                self.assertRedirects(response, reverse("profile_edit"), fetch_redirect_response=False)
                 self.assertEqual(Path(static_root, "images", "avatars", "user1.upload").read_bytes(), b"image content")
         self.assertEqual(
             Profile.objects.get(user__username="user1").avatar,

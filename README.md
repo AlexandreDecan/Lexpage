@@ -170,6 +170,16 @@ scripts/dev.sh selenium                  # tests Selenium (Firefox sans interfac
 Le serveur de test sert directement les fichiers sources : une modification d'un script ou d'une feuille de style
 (après `npm run build`) est prise en compte sans `collectstatic`.
 
+La CI, elle, utilise les fichiers collectés et leur manifeste, comme la production : une référence à un fichier statique
+absent y provoque une erreur (`The file ... could not be found` ou `Missing staticfiles manifest entry`). Pour la
+reproduire :
+
+```sh
+export DJANGO_STATIC_MANIFEST=1
+scripts/dev.sh manage collectstatic --noinput
+scripts/dev.sh test
+```
+
 Django crée et supprime lui-même une base `test_appdb` sur le PostgreSQL de développement. Pour mesurer la couverture :
 
 ```sh

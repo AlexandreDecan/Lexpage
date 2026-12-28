@@ -5,6 +5,7 @@ from unittest import skipIf
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
+from django.test import LiveServerTestCase
 from django.urls import reverse
 from django.utils.module_loading import import_string
 from selenium.common import exceptions
@@ -14,9 +15,12 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 
+# With the manifest (see settings_dev), the live server serves the collected files; otherwise, the source files.
+LiveServerBase = LiveServerTestCase if settings.STATIC_MANIFEST else StaticLiveServerTestCase
+
 
 @skipIf(not getattr(settings, "SELENIUM_WEBDRIVER", None), "Selenium webdriver is not defined")
-class LexpageSeleniumTestCase(StaticLiveServerTestCase):
+class LexpageSeleniumTestCase(LiveServerBase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

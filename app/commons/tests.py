@@ -15,6 +15,7 @@ from django.core.files.storage import storages
 from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.template import Context, Template, TemplateSyntaxError
+from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -477,7 +478,7 @@ class SeasonalThemeTests(TestCase):
 
     def assertThemeUsed(self, theme):
         response = self.client.get(reverse("homepage"))
-        self.assertContains(response, f"css/{theme}.css")
+        self.assertContains(response, static(f"css/{theme}.css"))
 
     def set_theme(self, theme):
         user = User.objects.get(username="user1")
