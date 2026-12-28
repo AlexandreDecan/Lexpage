@@ -61,9 +61,8 @@ scripts/dev.sh selenium  # tests dans le navigateur (Firefox, sans fenêtre)
 
 - `scripts/dev.sh run` suffit : il redémarre PostgreSQL et Redis si besoin. Les données sont conservées d'une fois sur
   l'autre.
-- Après une modification des styles Sass, des templates Nunjucks ou des bibliothèques npm : `npm run build` (ou
-  `npm run watch` dans un second terminal). Les modifications Python et des templates Django sont prises en compte
-  automatiquement par le serveur.
+- Les modifications Python et des templates Django sont prises en compte automatiquement par le serveur. Pour les styles
+  et les templates JavaScript, voir [Frontend](#frontend).
 - `scripts/dev.sh down` arrête PostgreSQL et Redis ; `scripts/dev.sh reset` repart d'une base vide (puis `init`) ;
   `scripts/dev.sh --help` liste toutes les commandes.
 
@@ -101,35 +100,35 @@ La racine du dépôt contient notamment :
  - *scripts/* contient `dev.sh` (commandes de développement) et les scripts de construction du frontend.
 
 
-## Build frontend et intégration continue
+## Frontend
 
-Node.js 26 et npm construisent les feuilles de style avec Dart Sass et Autoprefixer,
-précompilent les templates Nunjucks et copient les bibliothèques depuis `node_modules`.
-Les fichiers produits (CSS, `nunjucks.templates.js` et `libs/`) ne sont pas suivis par Git :
-ils doivent être générés avant `collectstatic`.
+Node.js 26 et npm construisent les styles, les templates JavaScript et les bibliothèques :
 
 ```sh
-npm ci
-npm run build
+npm run build    # tout construire, après une modification des sources ci-dessous (déjà fait par scripts/dev.sh setup)
+npm run watch    # reconstruire à chaque modification, dans un second terminal
 ```
 
-Le job `frontend` de GitHub Actions publie ces fichiers en artefact. Les jobs `test` et
-`selenium` le récupèrent avant `collectstatic` (voir `CONTRIBUTING.md` pour le détail de la CI
-et `deploy/docs/DEPLOIEMENT.md` pour l'exploitation du serveur).
+| Sources | Outil | Fichiers produits (dans `app/commons/static/`) |
+| --- | --- | --- |
+| `app/commons/static/css/**/*.scss` | Dart Sass et Autoprefixer (`npm run build:css`) | `css/style*.css` |
+| `app/*/js_templates/` | [Nunjucks](https://mozilla.github.io/nunjucks/) (`npm run build:templates`) | `js/nunjucks.templates.js` |
+| `package.json` | copie depuis `node_modules` (`npm run build:libs`) | `libs/` |
 
-Les templates Nunjucks sont précompilés via `nunjucks.precompile` dans
-`scripts/build-templates.mjs`; seul le runtime slim 3.2.4 est chargé. Les filtres personnalisés
-`naturalDay`, `relativeDate`, `time`, `isAfter` et `highlightAnchor` sont enregistrés dans
-`app/commons/static/js/nunjucks.filters.js`. Le runtime précède les templates précompilés.
-Aucun template n'est compilé à l'exécution.
+Les fichiers produits ne sont pas dans Git. Les CSS sont compressés, les bibliothèques sont déjà minifiées et les
+scripts du site sont servis tels quels. En production, `ManifestStaticFilesStorage` ajoute un hash à leurs noms ; en
+développement, les fichiers sources sont servis directement.
 
-Les CSS compilés et les autres fichiers produits sont intentionnellement ignorés, afin que
-les dépendances et les artefacts compilés ne soient pas committés. En production,
-`ManifestStaticFilesStorage` ajoute un hash aux URLs collectées. Les paramètres manuels de cache ont donc
-été supprimés. Le serveur de développement sert directement les fichiers source, sans manifeste.
+**Styles.** Chaque thème a son point d'entrée (*style.scss* pour Lexpage, *style_nowel.scss*, etc.) : il charge les
+couleurs du thème, puis *_main.scss* (Bootstrap 5 et les styles communs), puis le fond et les surcharges du thème.
+Les éléments partiels communs sont dans le dossier *lexpage*, décomposés en fichiers dont la sémantique est assez facile
+à identifier. Le fichier *_variables.scss* règle les variables de Bootstrap 5 pour conserver l'apparence historique
+du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_components.scss* reprend les quelques
+composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.btn-xs`, `.dl-horizontal`).
 
-Les CSS sont compressés par Sass, et les bibliothèques sont copiées dans leur version minifiée. Les scripts du site
-sont servis tels quels.
+**Templates JavaScript.** Ils sont précompilés, et leur rendu est effectué dans le navigateur. Leurs valeurs sont
+échappées, sauf avec le filtre `safe`. Les filtres propres au site (`naturalDay`, `relativeDate`, `time`, `isAfter` et
+`highlightAnchor`) sont dans `app/commons/static/js/nunjucks.filters.js`.
 
 ## Comment tester localement ?
 
@@ -154,9 +153,8 @@ scripts/dev.sh run
 ```
 
 Le site est accessible sur [http://127.0.0.1:8000](http://127.0.0.1:8000). Le serveur de développement sert les
-fichiers statiques depuis leurs répertoires d'origine : pas besoin de `collectstatic`. Après une modification des
-templates Nunjucks, des styles Sass ou des bibliothèques npm, relancez `npm run build`, ou laissez `npm run watch`
-tourner dans un autre terminal.
+fichiers statiques depuis leurs répertoires d'origine : pas besoin de `collectstatic`. Pour les styles et
+les templates JavaScript, voir [Frontend](#frontend).
 
 ### Tests
 
@@ -201,16 +199,6 @@ PostgreSQL écoute sur `127.0.0.1:5432` (base `appdb`, utilisateur et mot de pas
 `127.0.0.1:6379`. Les variables `POSTGRES_*` et `REDIS_LOCATION` permettent d'utiliser d'autres serveurs (c'est ce que
 fait la CI) ; `scripts/dev.sh up` est alors inutile.
 
-### Compiler les ressources frontend
-
-Ce projet utilise [nunjucks](https://mozilla.github.io/nunjucks/) pour générer
-des templates javascript dont le rendu est effectué par les clients. Ces
-templates sont dans les répertoires 'js_templates' de chaque application.
-
-Les ressources sont construites avec `npm run build` après chaque modification des templates,
-des styles Sass ou des bibliothèques. Le fichier précompilé est
-`app/commons/static/js/nunjucks.templates.js`.
-
 ### Les problèmes fréquents et leurs solutions connues
 
 #### Django retourne une erreur à propos de la base de données
@@ -246,20 +234,3 @@ L'inscription utilise reCAPTCHA v2. Les paramètres de développement et de CI e
 de test officielles de Google ; les validations y sont automatiquement acceptées. `settings_dev`
 utilise les clés de test de Google, aucun contournement manuel n'est donc nécessaire en développement.
 
-#### Je n'arrive pas à modifier le style CSS
-
-Ce n'est absolument pas un pré-requis pour pouvoir tester localement le site, mais si vous êtes intéressé
-par la modification de la charte graphique du site, le dossier */static/css/* contient ce qu'il vous faut.
-Chaque thème a son point d'entrée Sass (*style.scss* pour Lexpage, *style_nowel.scss*, etc.) : il charge les couleurs
-du thème, puis *_main.scss* (Bootstrap 5 et les styles communs), puis le fond et les surcharges du thème.
-Les éléments partiels communs sont dans le dossier *lexpage*, décomposés en fichiers dont la sémantique est assez facile
-à identifier. Le fichier *_variables.scss* règle les variables de Bootstrap 5 pour conserver l'apparence historique
-du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_components.scss* reprend les quelques
-composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.btn-xs`, `.dl-horizontal`).
-Les sources de Bootstrap 5 sont lues dans `node_modules/bootstrap/scss`.
-
-Pour compiler les styles en Dart Sass puis appliquer Autoprefixer, lancez `npm run build:css`.
-`npm run build` compile aussi les templates et copie les bibliothèques npm.
-
-En environnement de développement, le fichier *app/commons/static/css/style.css* sera directement utilisé lorsque le
-site est affiché (`DEBUG = True` dans les `settings`).
