@@ -24,9 +24,9 @@ env:
   POSTGRES_DB: appdb
   POSTGRES_USER: postgres
   POSTGRES_PASSWORD: ci-password
-  POSTGRES_HOST: postgres
+  POSTGRES_HOST: localhost
   POSTGRES_PORT: '5432'
-  REDIS_LOCATION: redis:6379
+  REDIS_LOCATION: localhost:6379
 
 jobs:
   lint:
@@ -73,7 +73,6 @@ jobs:
     name: test (${{ matrix.python }}, ${{ matrix.django }})
     needs: frontend
     runs-on: ubuntu-latest
-    container: python:${{ matrix.python }}-trixie
     continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
@@ -107,11 +106,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres -d appdb"
           --health-interval 10s --health-timeout 5s --health-retries 10
+        ports: ['5432:5432']
       redis:
         image: redis:8
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s --health-timeout 5s --health-retries 10
+        ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-python-env
@@ -133,9 +134,7 @@ jobs:
     name: selenium
     needs: frontend
     runs-on: ubuntu-latest
-    container: python:3.14-trixie
     env:
-      HOME: /root
       SELENIUM_WEBDRIVER: selenium.webdriver.firefox.webdriver.WebDriver
       MOZ_HEADLESS: '1'
     services:
@@ -148,18 +147,17 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres -d appdb"
           --health-interval 10s --health-timeout 5s --health-retries 10
+        ports: ['5432:5432']
       redis:
         image: redis:8
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s --health-timeout 5s --health-retries 10
+        ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v7
-      - name: Installer Firefox ESR
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends firefox-esr
-          firefox --version
+      - name: Version de Firefox (préinstallé)
+        run: firefox --version
       - uses: ./.github/actions/setup-python-env
       - run: uv run --no-sync python app/manage.py test -v 2 -p 'tests_selenium*.py'
       - name: Sauvegarder le journal geckodriver
