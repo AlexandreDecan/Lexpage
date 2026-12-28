@@ -463,12 +463,18 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;  # nginx 1.25.1 ou plus récent
     server_name www.example.org;
     # ssl_certificate ... ;
 
     location /static/ {
         alias /srv/lexpage/static_pub/;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        # Sans gzip_types, seul le HTML serait compressé. Les images et les polices le sont déjà.
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_types text/css application/javascript image/svg+xml;
     }
     location /static/images/avatars/ {
         alias /srv/lexpage/static_pub/images/avatars/;
@@ -496,6 +502,12 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
+```
+
+Vérifier la compression, qui doit afficher `Content-Encoding: gzip` :
+
+```sh
+curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://www.example.org/static/css/style.css | grep -i content-encoding
 ```
 
 `static-sync` copie les statiques de façon additive : les anciens fichiers hachés restent donc disponibles pour les
