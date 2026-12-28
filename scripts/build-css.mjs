@@ -1,23 +1,15 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { glob, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import autoprefixer from 'autoprefixer';
 import postcss from 'postcss';
 import * as sass from 'sass';
 
 const cssDirectory = path.resolve('app/commons/static/css');
-const themes = [
-  'style',
-  'style_nowel',
-  'style_st_patrick',
-  'style_halloween',
-  'style_valentin',
-];
 
-await mkdir(cssDirectory, { recursive: true });
-
-for (const theme of themes) {
-  const source = path.join(cssDirectory, `${theme}.scss`);
-  const destination = path.join(cssDirectory, `${theme}.css`);
+// One theme per style*.scss file.
+for await (const file of glob('style*.scss', { cwd: cssDirectory })) {
+  const source = path.join(cssDirectory, file);
+  const destination = source.replace(/\.scss$/, '.css');
   const compiled = sass.compile(source, {
     // Bootstrap is imported as "bootstrap/scss/...".
     loadPaths: [path.resolve('node_modules')],
