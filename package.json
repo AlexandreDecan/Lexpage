@@ -6,7 +6,7 @@
     "node": ">=26 <27"
   },
   "browserslist": [
-    "defaults"
+    "baseline widely available"
   ],
   "scripts": {
     "build:css": "node scripts/build-css.mjs",
