@@ -144,31 +144,15 @@ $(document).ready(function() {
         }
     });
 
-    var confirmActionForm = null;
-    var confirmActionUrl = null;
-    $('#confirm-action #confirm-action-yes').on('click', function (e) {
-        if (confirmActionForm) {
-            e.preventDefault();
-            // submit() ignores the "formaction" attribute of the button
-            if (confirmActionUrl) {
-                confirmActionForm.attr('action', confirmActionUrl);
-            }
-            confirmActionForm[0].submit();
-            confirmActionForm = null;
-        }
+    // Ask for a confirmation before submitting a form with a .confirm-action button.
+    var confirmedButton = null;
+    $('#confirm-action-yes').on('click', function () {
+        confirmedButton.form.requestSubmit(confirmedButton);
     });
 
     $('.confirm-action').on('click', function (e) {
         e.preventDefault();
-        var actionForm = $(this).closest('form');
-        confirmActionForm = actionForm.length ? actionForm : null;
-        confirmActionUrl = $(this).attr('formaction');
-        var confirmButton = $('#confirm-action #confirm-action-yes');
-        if (confirmActionForm) {
-            confirmButton.attr('href', '#');
-        } else {
-            confirmButton.attr('href', $(this).attr('href'));
-        }
+        confirmedButton = this;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('confirm-action')).show();
     });
 
