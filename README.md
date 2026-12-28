@@ -74,8 +74,8 @@ commandes est dans [Comment tester localement ?](#comment-tester-localement-).
 ## Que contient le dépôt ?
 
 Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
- - Les répertoires *blog*, *board*, *commons*, *messaging*, *minichat*, *notifications*, *profile* et *slogan*
-   contiennent les applications.
+ - Les répertoires *aldp* (un jeu), *blog*, *board*, *commons*, *messaging*, *minichat*, *notifications*, *profile* et
+   *slogan* contiennent les applications.
  - Les répertoires *media*, *media_pub*, *static*, *static_pub* contiennent les fichiers statiques. *media* et
    *media_pub* ne sont pas utilisés. Le dossier *static_pub* sert à accueillir les fichiers statiques collectés
    automatiquement depuis les sous-répertoires *static* des différentes applications. C'est aussi dans ce dossier

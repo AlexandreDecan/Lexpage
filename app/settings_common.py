@@ -44,6 +44,7 @@ INSTALLED_APPS = (
     "messaging.apps.Config",
     "board.apps.Config",
     "notifications.apps.Config",
+    "aldp.apps.Config",
 )
 
 MIDDLEWARE = (
