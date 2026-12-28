@@ -1,0 +1,170 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load aldp %}
+{% load markup_bbcode %}
+{% load smiley %}
+{% load widget_tweaks %}
+
+{% block title %}Jouer | {{ block.super }}{% endblock %}
+
+{% block page %}
+    {% if player.is_guest %}
+        <div class="well aldp-card mb-4">
+            {% include "aldp/_avatar.html" with size="smallavatar" %}
+            <div>
+                <strong>Bonjour {{ player }} !</strong><br/>
+                Ce lien est personnel : gardez-le en favori, ne le partagez pas.
+            </div>
+            <button type="button" class="btn btn-default" data-copy="{{ request.build_absolute_uri }}">
+                <span class="fa-solid fa-link"></span> Copier mon lien</button>
+        </div>
+    {% endif %}
+
+    {% if not season %}
+        <h2>ALDP
+            <div class="float-end">
+                <a class="btn" href="{% url 'aldp_rules' %}" data-bs-toggle="tooltip" title="Règles">
+                    <span class="fa-solid fa-book-open"></span></a>
+            </div>
+        </h2>
+        <p>Aucune saison en cours.</p>
+        {% if last_season %}
+            <a class="btn btn-info btn-sm" href="{{ last_season.get_absolute_url }}">
+                <span class="fa-solid fa-ranking-star"></span> Classement de la dernière saison</a>
+        {% endif %}
+    {% else %}
+
+    <h2>{{ season.title }}
+        <div class="float-end">
+            {% if published %}
+                <a class="btn" href="{{ season.get_absolute_url }}" data-bs-toggle="tooltip" title="Classement">
+                    <span class="fa-solid fa-ranking-star"></span></a>
+                <a class="btn" href="{{ previous.get_absolute_url }}" data-bs-toggle="tooltip" title="Manches">
+                    <span class="fa-solid fa-list-ol"></span></a>
+            {% endif %}
+            <a class="btn" href="{% url 'aldp_rules' %}" data-bs-toggle="tooltip" title="Règles">
+                <span class="fa-solid fa-book-open"></span></a>
+        </div>
+    </h2>
+
+    <div class="bbcode mb-2">{{ season.description|bbcode|smiley }}</div>
+    <p class="text-muted small">
+        Saison {{ season.number }}{% if season.creator %}, animée par {{ season.creator.username }}{% endif %}.
+        {% include "aldp/_format.html" %} {{ player_count }} joueur{{ player_count|plural }}.
+    </p>
+    {% if season.thread %}
+        <a class="btn btn-info btn-sm" href="{{ season.thread.get_absolute_url }}">
+            <span class="fa-regular fa-comments"></span> Discussion de la saison</a>
+    {% endif %}
+
+    {% if season.date_ended %}
+        <p class="text-muted small mt-3">La saison est terminée.</p>
+    {% elif player and not player.is_guest %}
+        <p class="text-muted small mt-3"><span class="fa-solid fa-check"></span>
+        Vous participez : une notification vous attend à chaque manche.</p>
+    {% elif user.is_authenticated and not player %}{% if round or next_round %}
+        <form class="well aldp-card mt-3" method="post">
+            {% csrf_token %}
+            <div>
+                <strong>Rejoignez la partie !</strong><br/>
+                {% if published %}
+                    Vous recevrez aussi des points pour {% if published|length == 1 %}la manche déjà jouée{% else %}les {{ published|length }} manches déjà jouées{% endif %}.
+                {% else %}
+                    Vous recevrez une notification à chaque manche.
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary" name="join">Jouez !</button>
+        </form>
+    {% endif %}{% endif %}
+
+    {% if round %}
+        <h2>{{ round }}
+            {% if season.thread %}
+                <div class="float-end">
+                    <a class="btn" href="{% url 'board_thread_show_last' season.thread.pk season.thread.slug %}#last"
+                        data-bs-toggle="tooltip" title="En parler sur le forum">
+                        <span class="fa-regular fa-comments"></span></a>
+                </div>
+            {% endif %}
+        </h2>
+        {% if round.introduction %}
+            <div class="bbcode mb-2">{{ round.introduction|bbcode|smiley }}</div>
+        {% endif %}
+        {% with participants=round.answer_counts|length %}
+        <p class="text-muted small">
+            {% if round.is_open %}Jusqu'au <strong>{{ round.deadline|date:"l j F à H\hi" }}</strong>{% else %}Close depuis
+            le {{ round.deadline|date:"l j F à H\hi" }}, les réponses sont en cours de dépouillement{% endif %}.
+            {{ participants }} participant{{ participants|plural }}.
+        </p>
+        {% endwith %}
+
+        {% if form %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="aldp-questions">
+                    {% for field in form.question_fields %}
+                        <label for="{{ field.id_for_label }}">{{ forloop.counter }}. {{ field.label }}</label>
+                        {{ field|add_class:"form-control"|attr:"autocomplete:off" }}
+                    {% endfor %}
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    <span class="text-muted small">{{ form.initial|length }} sur {{ season.question_count }}</span>
+                </div>
+                <p class="form-text">Modifiable jusqu'à la clôture. Personne ne voit vos réponses avant.</p>
+            </form>
+        {% elif round.is_open %}
+            <ol>
+                {% for question in round.questions.all %}<li>{{ question }}</li>{% endfor %}
+            </ol>
+            <div class="well aldp-card mt-3">
+                <div>
+                    <strong>Envie de jouer ?</strong><br/>
+                    Il suffit d'un compte. Pour jouer sans, demandez un lien à {% firstof season.creator.username "l'animateur" %}.
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <a class="btn btn-primary" href="{% url 'registration_register' %}">S'inscrire</a>
+                    <a class="btn btn-default" href="{% url 'auth_login' %}?next={% url 'aldp_play' %}">Se connecter</a>
+                </div>
+            </div>
+        {% endif %}
+    {% elif next_round %}
+        <h2>{{ next_round }}</h2>
+        <p>Pas encore lancée.</p>
+    {% elif not season.date_ended %}
+        <h2>Fin de la saison</h2>
+        <p>Toutes les manches sont jouées.</p>
+    {% endif %}
+
+    {% if player.is_guest and not user.is_authenticated and not season.date_ended %}
+        <div class="well aldp-card mt-3">
+            <div>
+                <strong>Et avec un compte ?</strong><br/>
+                Notifications, réponses de chaque joueur et discussions. Gardez ce lien jusqu'à la fin de la saison.
+            </div>
+            <a class="btn btn-default" href="{% url 'registration_register' %}">Créer un compte</a>
+        </div>
+    {% endif %}
+
+    {% if previous %}
+        <h2>{{ previous }}</h2>
+        <div class="well aldp-card mb-0">
+            {% if previous.winners %}
+                {% for player in previous.winners %}{% include "aldp/_avatar.html" with size="smallavatar" %}{% endfor %}
+                <div><strong>{{ previous.winners|names }}</strong>
+                {{ previous.winners|plural:"remporte,remportent" }} la manche avec {{ previous.best }} points.</div>
+            {% else %}
+                <div>Personne n'a joué cette manche.</div>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-info btn-sm" href="{{ previous.get_absolute_url }}">
+                    <span class="fa-solid fa-list-ol"></span> Réponses</a>
+                {% if previous.summary %}
+                    <a class="btn btn-info btn-sm" href="{{ previous.summary.get_absolute_url }}">
+                        <span class="fa-regular fa-comments"></span> Résumé</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    {% endif %}
+{% endblock %}

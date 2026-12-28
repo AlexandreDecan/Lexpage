@@ -1,0 +1,67 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load aldp %}
+{% block title %}Dépouillement | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Fin de la {{ round|lower }}</h2>
+    {% include "aldp/_steps.html" with step=2 %}
+
+    <div align="center">
+        <ul class="pagination flex-wrap justify-content-center mt-0 mb-2">
+            {% for item in questions %}
+                <li class="page-item{% if item == question %} active{% endif %}"><a class="page-link" href="{% url 'aldp_round_count' item.pk %}">{% if item.is_counted %}<span class="fa-solid fa-check"></span> {% endif %}{{ item.position }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <h3>{{ question.position }}. {{ question }}</h3>
+    <p class="text-muted small">Cochez les réponses équivalentes, puis fusionnez-les. Les réponses sont anonymes.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <button type="submit" class="btn btn-primary" name="merge">
+                <span class="fa-solid fa-layer-group"></span> Fusionner</button>
+            <button type="submit" class="btn btn-default" name="discard">
+                <span class="fa-regular fa-trash-can"></span> Écarter</button>
+        </div>
+
+        {% for group in groups %}
+            <div class="well aldp-count{% if group.is_trash %} aldp-trash{% endif %}">
+                {% if group.is_trash %}
+                    <span class="fa-regular fa-trash-can"></span>
+                {% else %}
+                    <input type="checkbox" class="form-check-input" name="group" value="{{ group.pk }}" id="group-{{ group.pk }}" aria-label="{{ group }}"/>
+                {% endif %}
+                <span class="badge intensity-{% if group.is_trash %}0{% else %}{{ group.size }}{% endif %}-bg">{% if group.is_trash %}0{% else %}{{ group.size }}{% endif %}</span>
+                {% if group.is_trash or group.variants|length > 1 %}
+                    <div>
+                        {% if group.is_trash %}<em>{{ group }}</em>{% endif %}
+                        {% for text, number, pk in group.variants %}
+                            <button type="submit" class="btn btn-default btn-sm" name="detach" value="{{ pk }}" data-bs-toggle="tooltip" title="{% if group.is_trash %}Reprendre{% else %}Détacher{% endif %}">
+                                {{ text }}{% if number > 1 %} ({{ number }}){% endif %} <span class="fa-solid fa-xmark"></span></button>
+                        {% endfor %}
+                    </div>
+                    {% if not group.is_trash %}
+                        <select class="form-select form-select-sm" name="label-{{ group.pk }}" aria-label="Réponse affichée" data-bs-toggle="tooltip" title="Réponse affichée">
+                            {% for text, number, pk in group.variants %}
+                                <option{% if text == group.label %} selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    {% endif %}
+                {% else %}
+                    <label for="group-{{ group.pk }}">{{ group }}</label>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p>Personne n'a répondu à cette question.</p>
+        {% endfor %}
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+            <button type="submit" class="btn btn-primary" name="next">{% if question.position < questions|length %}Question suivante{% else %}Valider la question{% endif %}</button>
+            <a class="btn btn-default{% if counted < questions|length %} disabled{% endif %}" href="{% url 'aldp_round_publish' %}">Confirmation</a>
+            <span class="text-muted small">{{ counted }} question{{ counted|plural }} validée{{ counted|plural }} sur {{ questions|length }}</span>
+        </div>
+    </form>
+{% endblock %}

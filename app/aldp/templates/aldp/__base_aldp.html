@@ -1,0 +1,9 @@
+{% extends "__base.html" %}
+{% load static %}
+
+{% block title %}ALDP | {{ block.super }}{% endblock %}
+
+{% block javascript_bottom %}
+    {{ block.super }}
+    <script src="{% static "js/aldp.js" %}"></script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load widget_tweaks %}
+
+{% block title %}Gérer les joueurs | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Gérer les joueurs</h2>
+
+    <form class="well" method="post">
+        {% csrf_token %}
+        {% include "_form_errors.html" %}
+        <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            {{ form.name|add_class:"form-control w-auto flex-fill"|attr:"placeholder:Pseudonyme" }}
+            <button type="submit" class="btn btn-primary">Créer son lien</button>
+        </div>
+    </form>
+
+    <h3>Joueurs <small>({{ rows|length }})</small></h3>
+
+    <div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Joueur</th>
+                {% for round in rounds %}
+                    <th scope="col" class="text-center">M{{ round.number }}{% if not round.date_published %}, en cours{% endif %}</th>
+                {% endfor %}
+                <th scope="col"><span class="visually-hidden">Lien</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for player, counts in rows %}
+                <tr>
+                    <th scope="row" class="fw-normal text-nowrap">{% include "aldp/_avatar.html" with size="verysmallavatar" %} {{ player }}</th>
+                    {% for count in counts %}
+                        <td class="text-center">
+                            {% if count == season.question_count %}<span class="fa-solid fa-check text-success" title="Toutes les réponses"></span>
+                            {% elif count %}{{ count }}/{{ season.question_count }}{% else %}–{% endif %}
+                        </td>
+                    {% endfor %}
+                    <td class="text-end">
+                        {% if player.is_guest %}
+                            <form method="post" action="{% url 'aldp_guest_link' player.pk %}">
+                                {% csrf_token %}
+                                <button type="button" class="btn btn-info btn-sm" data-copy="{{ site }}{% url 'aldp_guest' player.key %}">
+                                    <span class="fa-solid fa-link"></span> Copier le lien</button>
+                                <button type="submit" class="btn btn-info btn-sm confirm-action" data-bs-toggle="tooltip" title="L'ancien lien ne fonctionnera plus">
+                                    <span class="fa-solid fa-arrows-rotate"></span> Changer</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="form-text">Les invités ne reçoivent pas de notification : pensez à les prévenir.</p>
+{% endblock %}

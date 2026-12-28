@@ -1,0 +1,18 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load aldp %}
+{% block title %}Fin de la saison | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Fin de la saison</h2>
+    <p>{{ results.rounds|length }} manche{{ results.rounds|plural }} sur {{ results.season.round_count }}
+    {{ results.rounds|plural:"a,ont" }} été jouée{{ results.rounds|plural }}.
+    <strong>Aucune autre ne pourra être lancée.</strong></p>
+
+    {% if results.rounds %}
+        <h3>Classement final</h3>
+        {% include "aldp/_ranking.html" with ranking=results.ranking rounds=results.rounds %}
+    {% endif %}
+
+    {% include "aldp/_forum_message.html" with title="Mot de la fin pour le forum" submit="Terminer la saison" help="Le message sera posté dans la discussion de la saison." %}
+{% endblock %}

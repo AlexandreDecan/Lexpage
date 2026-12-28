@@ -1,0 +1,32 @@
+{# Receive ranking (see Results.ranking), rounds (from the first one), by_round if it is sorted by the last one, and me #}
+<div class="table-responsive">
+<table class="table align-middle aldp-ranking">
+    <thead>
+        <tr>
+            <th scope="col">Joueur</th>
+            <th scope="col" class="aldp-separated"{% if not by_round %} aria-sort="descending"{% endif %}>
+                <button type="button">Saison</button></th>
+            {% for round in rounds reversed %}
+                <th scope="col" class="aldp-separated" data-first="ascending">M{{ round.number }}
+                    <button type="button" aria-label="Rang après la manche {{ round.number }}">rang</button></th>
+                <th scope="col"{% if by_round and forloop.first %} aria-sort="descending"{% endif %}>
+                    <button type="button" aria-label="Score de la manche {{ round.number }}">score</button></th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for player, total, standings in ranking %}
+            <tr{% if player == me %} class="aldp-mine"{% endif %}>
+                <th scope="row">{% include "aldp/_avatar.html" with size="verysmallavatar" %} {{ player }}</th>
+                <td class="aldp-separated" data-value="{{ total }}"><strong>{{ total }}</strong></td>
+                {% for standing in standings %}
+                    <td class="aldp-separated" data-value="{{ standing.rank }}">{{ standing.rank }}</td>
+                    <td data-value="{{ standing.points }}"><span{% if not standing.played %} class="text-muted fst-italic"{% endif %}>+{{ standing.points }}{% if not standing.played %}*{% endif %}</span>
+                        <span class="text-muted">({{ standing.total }})</span></td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="form-text">Score de la manche (total cumulé). * Manche non jouée.</p>

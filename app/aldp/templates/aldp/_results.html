@@ -1,0 +1,24 @@
+{# Receive round, and either me or raw (to display the text of every answer, before the publication) #}
+{% load aldp %}
+{% for question in round.questions.all %}
+    <div class="well aldp-question">
+        <h4>{{ question.position }}. {{ question }}</h4>
+        {% for group in question.results %}
+            <div class="aldp-group{% if me in group.players %} aldp-mine{% endif %}">
+                <span class="badge intensity-{{ group.points }}-bg">{{ group.points }}</span>
+                <span{% if group.is_first %} class="fw-bold"{% elif group.is_trash %} class="fst-italic"{% endif %}>{{ group }}</span>
+                {% if raw %}
+                    <span>{% for player, text in group.texts %}<strong>{{ player }}</strong> « {{ text }} »{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                {% elif user.is_authenticated %}
+                    <span class="aldp-players">{% for player in group.members %}{% include "aldp/_avatar.html" with size="verysmallavatar" %}{% endfor %}{% for player in group.guests %}{% include "aldp/_avatar.html" with size="verysmallavatar" %}{% endfor %}</span>
+                {% else %}
+                    {# Visitors and guests must not know who gave this answer among the members #}
+                    <span class="aldp-players">{% for player in group.guests %}{% include "aldp/_avatar.html" with size="verysmallavatar" %}{% endfor %}
+                    {% with count=group.members|length %}{% if count %}{% if group.guests %}+ {% endif %}{{ count }} lexpagien{{ count|plural }}{% endif %}{% endwith %}</span>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p>Aucune réponse.</p>
+        {% endfor %}
+    </div>
+{% endfor %}

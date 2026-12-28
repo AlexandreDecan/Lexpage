@@ -14,6 +14,7 @@ urlpatterns = [
     path("messaging/", include("messaging.urls")),
     path("board/", include("board.urls")),
     path("notifications/", include("notifications.urls")),
+    path("aldp/", include("aldp.urls")),
     # Specific URLs
     path("", homepage, name="homepage"),
     path("search/", include("commons.urls_search")),

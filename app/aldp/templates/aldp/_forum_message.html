@@ -1,0 +1,22 @@
+{# Message for the forum, that can be modified before it is posted. Receive title, submit, help, can_float, form and fingerprint #}
+{% load widget_tweaks %}
+<section class="aldp-message">
+    <h2>{{ title }}
+        {% if can_float %}<div class="float-end d-none d-md-flex">
+            <button type="button" class="btn aldp-fold" title="Replier ou déplier" aria-label="Replier ou déplier">
+                <span class="fa-solid fa-chevron-down"></span></button>
+            <button type="button" class="btn aldp-float" title="Détacher en bas de l'écran, ou remettre dans la page"
+                aria-label="Détacher en bas de l'écran, ou remettre dans la page">
+                <span class="fa-regular fa-window-restore"></span></button>
+        </div>{% endif %}
+    </h2>
+    <form method="post" id="forum-message">
+        {% csrf_token %}
+        <input type="hidden" name="fingerprint" value="{{ fingerprint }}"/>
+        {% include "_form_errors.html" %}
+        {{ form.text|add_class:"form-control"|attr:"rows:25"|attr:"aria-label:Message pour le forum" }}
+    </form>
+</section>
+<p class="form-text">Quitter la page sans valider efface vos modifications.</p>
+<button type="submit" class="btn btn-primary" form="forum-message">{{ submit }}</button>
+<p class="form-text">{{ help }}</p>

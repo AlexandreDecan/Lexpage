@@ -69,6 +69,15 @@ class LoginRequiredTests(TestCase):
 
     # (URL name, URL arguments), with existing and missing objects alike
     PROTECTED_URLS = [
+        ("aldp_season_create", {}),
+        ("aldp_players", {}),
+        ("aldp_guest_link", {"pk": 1}),
+        ("aldp_round_prepare", {}),
+        ("aldp_round_prepare", {"number": 1}),
+        ("aldp_round_end", {}),
+        ("aldp_round_count", {"question": 1}),
+        ("aldp_round_publish", {}),
+        ("aldp_season_end", {}),
         ("blog_draft_list", {}),
         ("blog_draft_create", {}),
         ("blog_draft_edit", {"pk": 1}),

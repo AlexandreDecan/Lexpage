@@ -1,0 +1,29 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% block title %}Classement, {{ season }} | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Classement
+        <div class="float-end">
+            {% if results.rounds %}
+                {% with last=results.rounds|last %}
+                    <a class="btn" href="{{ last.get_absolute_url }}" data-bs-toggle="tooltip" title="Manches">
+                        <span class="fa-solid fa-list-ol"></span></a>
+                {% endwith %}
+            {% endif %}
+            {% if season.thread %}
+                <a class="btn" href="{{ season.thread.get_absolute_url }}" data-bs-toggle="tooltip" title="Discussion de la saison">
+                    <span class="fa-regular fa-comments"></span></a>
+            {% endif %}
+        </div>
+    </h2>
+
+    {% if season.date_ended %}
+        <p class="text-muted small">{{ season }}, terminée le {{ season.date_ended|date }}.</p>
+    {% endif %}
+    {% if results.rounds %}
+        {% include "aldp/_ranking.html" with ranking=results.ranking rounds=results.rounds %}
+    {% else %}
+        <p>Le classement sera disponible après la première manche.</p>
+    {% endif %}
+{% endblock %}

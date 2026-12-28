@@ -1,0 +1,55 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load aldp %}
+{% load markup_bbcode %}
+{% load smiley %}
+
+{% block title %}{{ round }}, {{ season }} | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Manches
+        <div class="float-end">
+            <a class="btn" href="{{ season.get_absolute_url }}" data-bs-toggle="tooltip" title="Classement">
+                <span class="fa-solid fa-ranking-star"></span></a>
+            {% if season.thread %}
+                <a class="btn" href="{{ season.thread.get_absolute_url }}" data-bs-toggle="tooltip" title="Discussion de la saison">
+                    <span class="fa-regular fa-comments"></span></a>
+            {% endif %}
+        </div>
+    </h2>
+
+    {% if season.date_ended %}
+        <p class="text-muted small">{{ season }}, terminée le {{ season.date_ended|date }}.</p>
+    {% endif %}
+
+    <div align="center">
+        <ul class="pagination flex-wrap justify-content-center mt-0 mb-2">
+            {% if running %}
+                <li class="page-item"><a class="page-link" href="{% url 'aldp_play' %}">{{ running }}, en cours</a></li>
+            {% endif %}
+            {% for item in results.rounds reversed %}
+                <li class="page-item{% if item == round %} active{% endif %}"><a class="page-link" href="{{ item.get_absolute_url }}">{{ item }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <h3>{{ round }}</h3>
+    {% if round.introduction %}
+        <div class="bbcode mb-2">{{ round.introduction|bbcode|smiley }}</div>
+    {% endif %}
+    <p class="text-muted small">
+        {% period round.date_launched round.deadline %},
+        {{ round.points|length }} participant{{ round.points|length|plural }}.
+    </p>
+    {% if round.summary %}
+        <a class="btn btn-info btn-sm" href="{{ round.summary.get_absolute_url }}">
+            <span class="fa-regular fa-comments"></span> Résumé</a>
+    {% endif %}
+
+    {% include "aldp/_results.html" %}
+
+    {% if not user.is_authenticated %}
+        <p class="form-text">Les lexpagiens connectés voient qui a donné chaque réponse.
+        <a href="{% url 'registration_register' %}">S'inscrire</a></p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{# Receive player, and size (CSS class). The color of a guest depends on data-name (Bootstrap empties the title), see _aldp.scss #}
+{% if player.is_guest %}<span class="avatar {{ size }} aldp-guest" data-name="{{ player }}" title="{{ player }}" role="img" aria-label="{{ player }}">{{ player.name|first|upper }}</span>{% else %}<img class="avatar {{ size }}" src="{{ player.user.profile.avatar }}" title="{{ player }}" alt="{{ player }}"/>{% endif %}

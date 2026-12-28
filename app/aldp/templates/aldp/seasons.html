@@ -1,0 +1,35 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% load aldp %}
+
+{% block title %}Saisons précédentes | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Saisons précédentes</h2>
+
+    {% for results in results_list %}
+        {% with season=results.season winners=results.winners last=results.rounds|last %}
+            <div class="well aldp-card">
+                {% for player in winners %}{% include "aldp/_avatar.html" with size="smallavatar" %}{% endfor %}
+                <div>
+                    <strong>{{ season }}</strong>
+                    <div class="text-muted small">{% period season.date_started season.date_ended %}{% if winners %}, remportée par {{ winners|names }}{% endif %}</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if last %}
+                        <a class="btn btn-info btn-sm" href="{{ season.get_absolute_url }}">
+                            <span class="fa-solid fa-ranking-star"></span> Classement</a>
+                        <a class="btn btn-info btn-sm" href="{{ last.get_absolute_url }}">
+                            <span class="fa-solid fa-list-ol"></span> Manches</a>
+                    {% endif %}
+                    {% if season.closing_message or season.thread %}
+                        <a class="btn btn-info btn-sm" href="{% firstof season.closing_message.get_absolute_url season.thread.get_absolute_url %}">
+                            <span class="fa-regular fa-comments"></span> Discussion</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endwith %}
+    {% empty %}
+        <p>Aucune saison n'est terminée.</p>
+    {% endfor %}
+{% endblock %}

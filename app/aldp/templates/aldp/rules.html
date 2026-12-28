@@ -1,0 +1,45 @@
+{% extends "aldp/__base_aldp.html" %}
+
+{% block title %}Règles | {{ block.super }}{% endblock %}
+
+{% block page %}
+    <h2>Règles
+        <div class="float-end">
+            <a class="btn" href="{% url 'aldp_play' %}" data-bs-toggle="tooltip" title="Jouer">
+                <span class="fa-solid fa-play"></span></a>
+        </div>
+    </h2>
+
+    <p>Ne cherchez pas la bonne réponse : cherchez <strong>celle que les autres vont donner</strong>.</p>
+
+    <div class="well"><strong>Un ingrédient de pizza ?</strong> 5 joueurs répondent « mozzarella » : 5 points chacun.
+    Un seul répond « ananas » : 1 point.</div>
+
+    <h3>Points</h3>
+    <ul>
+        <li>Une réponse rapporte autant de points que de joueurs qui l'ont donnée.</li>
+        <li>Manche non jouée : 1 point de moins que le plus mauvais score. Cela vaut aussi pour les manches d'avant
+        votre arrivée.</li>
+    </ul>
+
+    <h3>Déroulement</h3>
+    <ul>
+        <li>Vos réponses sont modifiables et cachées jusqu'à la clôture.</li>
+        <li>L'animateur regroupe les réponses équivalentes, sans voir les noms. Une réponse vide de sens ou offensante
+        est écartée : 0 point.</li>
+        <li>Les résultats sont publiés ici, avec un résumé sur le forum.</li>
+    </ul>
+
+    <h3>Invités</h3>
+    <ul>
+        <li>On peut jouer sans compte, avec un lien personnel. Tout lexpagien peut en demander à l'animateur.</li>
+        <li>Les invités et les visiteurs voient les réponses, mais pas quel lexpagien les a données{% if not user.is_authenticated %} :
+        il faut <a href="{% url 'registration_register' %}">un compte</a>{% endif %}.</li>
+    </ul>
+
+    {% if season %}
+        <h3>Saison en cours</h3>
+        <p>« {{ season.title }} »{% if season.creator %}, animée par {{ season.creator.username }}{% endif %} :
+        {% include "aldp/_format.html" %}</p>
+    {% endif %}
+{% endblock %}
