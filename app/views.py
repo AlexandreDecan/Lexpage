@@ -1,8 +1,9 @@
+from django.core.paginator import Paginator
+from django.shortcuts import render
+
 from blog.models import BlogPost
 from board.models import Thread
 from board.views import BoardLatestsView
-from django.core.paginator import Paginator
-from django.shortcuts import render
 
 HOMEPAGE_POST_NUMBER = 8  # Maximum number of posts to display
 

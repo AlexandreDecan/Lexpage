@@ -1,5 +1,3 @@
-from profile.models import ActiveUser
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
@@ -7,6 +5,8 @@ from django.urls import reverse
 from django.utils.functional import cached_property
 from django.views.generic import ListView, View
 from django.views.generic.edit import FormView
+
+from profile.models import ActiveUser
 
 from .forms import NewThreadForm, ReplyForm
 from .models import Message, MessageBox, Thread

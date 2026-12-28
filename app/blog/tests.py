@@ -1,15 +1,16 @@
 from datetime import datetime, timedelta
-from profile.models import ActiveUser
 from unittest import mock
 
-from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
-from blog.models import BlogPost
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
+from blog.models import BlogPost
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class PostsTests(TestCase):

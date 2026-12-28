@@ -1,12 +1,13 @@
 import datetime
-import profile.models
 import re
+
+from django.db.models import Q
 
 import blog.models
 import board.models
 import minichat.models
+import profile.models
 import slogan.models
-from django.db.models import Q
 
 SEARCH = [
     {

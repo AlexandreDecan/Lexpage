@@ -1,8 +1,9 @@
 from datetime import timedelta
-from profile.models import ActiveUser
 
 from django import template
+
 from helpers.dates import today as current_date
+from profile.models import ActiveUser
 
 register = template.Library()
 

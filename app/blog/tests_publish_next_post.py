@@ -2,11 +2,12 @@ from datetime import date, datetime, timedelta
 from io import StringIO
 from unittest import mock
 
-from blog.management.commands.publish_next_post import PUBLIC_HOLIDAYS
-from blog.models import BlogPost
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase
+
+from blog.management.commands.publish_next_post import PUBLIC_HOLIDAYS
+from blog.models import BlogPost
 
 
 class PublishNextPostTests(TestCase):

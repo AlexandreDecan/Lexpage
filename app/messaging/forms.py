@@ -1,7 +1,7 @@
-from profile.models import ActiveUser
-
 from django import forms
 from django.urls import reverse_lazy
+
+from profile.models import ActiveUser
 
 from .models import Message
 

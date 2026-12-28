@@ -3,6 +3,7 @@ import re
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
+
 from helpers.mentions import find_mentioned_users
 
 # Maximal length of a message, as stored in the database

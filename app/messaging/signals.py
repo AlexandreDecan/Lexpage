@@ -2,6 +2,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils.html import format_html
+
 from helpers.decorators import signal_ignore_fixture
 from notifications.models import Notification
 

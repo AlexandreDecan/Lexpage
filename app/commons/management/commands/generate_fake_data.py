@@ -10,12 +10,7 @@ No real data is used: names, texts and e-mail addresses are made up (example.org
 import datetime
 import random
 from contextlib import contextmanager
-from profile.models import ActivationKey, Profile
 
-from blog.models import POST_ICONS, BlogPost
-from board.models import BlogBoardLink, Flag, MessageHistory
-from board.models import Message as BoardMessage
-from board.models import Thread as BoardThread
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
@@ -25,11 +20,17 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.text import slugify
+
+from blog.models import POST_ICONS, BlogPost
+from board.models import BlogBoardLink, Flag, MessageHistory
+from board.models import Message as BoardMessage
+from board.models import Thread as BoardThread
 from messaging.models import Message as PrivateMessage
 from messaging.models import MessageBox
 from messaging.models import Thread as PrivateThread
 from minichat.models import Message as MinichatMessage
 from notifications.models import Notification
+from profile.models import ActivationKey, Profile
 from slogan.models import Slogan
 
 WORDS = [

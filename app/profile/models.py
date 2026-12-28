@@ -1,7 +1,6 @@
 import datetime
 import secrets
 
-from commons.context_processors import global_settings
 from django.conf import settings
 from django.contrib.auth.models import User, UserManager
 from django.core.cache import cache
@@ -10,6 +9,8 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.timezone import now
+
+from commons.context_processors import global_settings
 from helpers.dates import today
 from helpers.themes import default_theme
 

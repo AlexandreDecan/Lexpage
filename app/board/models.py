@@ -1,11 +1,12 @@
 import difflib
 
-from blog.models import BlogPost
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.timezone import now
+
+from blog.models import BlogPost
 from helpers.mentions import find_mentioned_users, strip_bbcode_quotes
 
 USE_DIFF_FOR_HISTORY = True

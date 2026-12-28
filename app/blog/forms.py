@@ -1,9 +1,10 @@
 import re
 
-from commons.templatetags.markup_markdown import blogpost_markdown
 from django import forms
 from django.template.defaultfilters import striptags, truncatechars, truncatewords
 from django.urls import reverse_lazy
+
+from commons.templatetags.markup_markdown import blogpost_markdown
 from helpers.regex import RE_HASHTAG, RE_URL
 
 from .models import BlogPost

@@ -1,10 +1,11 @@
 import datetime
 
-from commons.context_processors import global_settings
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.utils.timezone import now
+
+from commons.context_processors import global_settings
 from helpers.dates import local_now
 from notifications.models import Notification
 

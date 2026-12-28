@@ -1,12 +1,9 @@
 import csv
 import datetime
 from pathlib import Path
-from profile.models import Profile
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from board.models import Message, Thread
-from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -19,8 +16,12 @@ from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from board.models import Message, Thread
+from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from helpers import dates
 from helpers.themes import default_theme
+from profile.models import Profile
 from slogan.models import Slogan
 
 from . import forms_search

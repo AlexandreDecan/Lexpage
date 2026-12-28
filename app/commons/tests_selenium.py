@@ -3,16 +3,17 @@ Selenium tests of the behaviours that rely on the frontend libraries (Bootstrap,
 and that the other Selenium tests do not cover.
 """
 
-from blog.models import BlogPost
-from board.models import Message as BoardMessage
-from board.models import Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
-from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
-from minichat.models import Message
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.keys import Keys
+
+from blog.models import BlogPost
+from board.models import Message as BoardMessage
+from board.models import Thread
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
+from minichat.models import Message
 
 
 class FrontendSeleniumTests(LexpageSeleniumTestCase):

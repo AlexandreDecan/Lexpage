@@ -1,16 +1,17 @@
 from datetime import timedelta
-from profile.models import ActiveUser
 
-from blog.models import BlogPost
-from board.forms import MessageModerateForm
-from board.models import BlogBoardLink, Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils.timezone import now
+
+from blog.models import BlogPost
+from board.forms import MessageModerateForm
+from board.models import BlogBoardLink, Flag, Message, Thread
 from helpers.mentions import strip_bbcode_quotes
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class ThreadViewsTests(TestCase):

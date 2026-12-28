@@ -4,9 +4,10 @@ from xml.etree import ElementTree as etree
 
 import markdown
 from django.template.defaultfilters import truncatechars
-from helpers.regex import RE_BARE_URL, RE_HASHTAG, RE_URL
 from markdown.inlinepatterns import InlineProcessor
 from markdown.treeprocessors import Treeprocessor
+
+from helpers.regex import RE_BARE_URL, RE_HASHTAG, RE_URL
 
 
 def shorten_link(link, length=25):

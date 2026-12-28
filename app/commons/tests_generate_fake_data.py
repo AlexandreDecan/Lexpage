@@ -1,13 +1,14 @@
 from io import StringIO
-from profile.models import Profile
 
-from blog.models import BlogPost
-from board.models import Message, Thread
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+
+from blog.models import BlogPost
+from board.models import Message, Thread
 from minichat.models import Message as MinichatMessage
+from profile.models import Profile
 
 
 class GenerateFakeDataTests(TestCase):

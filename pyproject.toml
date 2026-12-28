@@ -30,9 +30,14 @@ package = false
 target-version = "py314"
 line-length = 120
 extend-exclude = ["app/*/migrations/*"]
+src = ["app"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.isort]
+# Otherwise mistaken for the profile module of the standard library
+known-first-party = ["profile"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/settings_*.py" = ["F403", "F405"]

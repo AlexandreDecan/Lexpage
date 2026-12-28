@@ -7,10 +7,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.lorem_ipsum import words
 from django.utils.safestring import mark_safe
+from rest_framework.test import APITestCase
+
 from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
 from minichat.templatetags.minichat import highlight_anchor, urlize2, urlize3
 from notifications.models import Notification
-from rest_framework.test import APITestCase
 
 
 class ViewsTests(TestCase):

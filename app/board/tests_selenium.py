@@ -1,6 +1,7 @@
-from board.models import Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
+
+from board.models import Flag, Message, Thread
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 
 SELECT_SCRIPT = """

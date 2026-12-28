@@ -1,12 +1,13 @@
 import datetime
 
-from commons.widgets import DateInput
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
+
+from commons.widgets import DateInput
 from helpers.dates import today
 
 from .email_change import is_email_available
