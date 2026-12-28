@@ -632,7 +632,7 @@ class SearchFormTests(TestCase):
         self.assertEqual(form.cleaned_data["date_end"], datetime.date(2021, 3, 4))
 
     def test_author_widget(self):
-        self.assertEqual(SearchForm().fields["author"].widget.attrs["class"], "author_complete")
+        self.assertEqual(SearchForm().fields["author"].widget.attrs["data-suggest-url"], reverse("profile_api_list"))
 
 
 # Isolated from the Redis cache, shared with the other test processes and with the development site

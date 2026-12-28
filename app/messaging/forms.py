@@ -1,6 +1,7 @@
 from profile.models import ActiveUser
 
 from django import forms
+from django.urls import reverse_lazy
 
 from .models import Message
 
@@ -34,7 +35,9 @@ class NewThreadForm(forms.Form):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")
         super().__init__(*args, **kwargs)
-        self.fields["recipients"].widget.attrs.update({"class": "username_complete"})
+        self.fields["recipients"].widget.attrs.update(
+            {"data-suggest-url": reverse_lazy("profile_api_list"), "data-suggest-multiple": True}
+        )
 
     def clean_recipients(self):
         recipients = []

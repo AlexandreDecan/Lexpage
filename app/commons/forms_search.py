@@ -1,6 +1,7 @@
 import datetime
 
 from django import forms
+from django.urls import reverse_lazy
 from helpers.dates import today
 
 from .search import SEARCH
@@ -20,7 +21,7 @@ class SearchForm(forms.Form):
         required=False,
         label="Filtrer par auteur",
         help_text="Laissez vide si vous ne souhaitez pas ce critère.",
-        widget=forms.TextInput(attrs={"class": "author_complete"}),
+        widget=forms.TextInput(attrs={"data-suggest-url": reverse_lazy("profile_api_list")}),
     )
     date_start = forms.DateField(
         required=False,

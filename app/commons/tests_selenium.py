@@ -115,6 +115,66 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
         self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")), 0)
 
 
+class SuggestionTests(FrontendSeleniumTests):
+    """Tribute.js on the fields that contain usernames or tags."""
+
+    def setUp(self):
+        super().setUp()
+        for username in ("alice", "albert", "bob"):
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
+        self.login()
+
+    def open(self, url_name, field_id):
+        self.go(reverse(url_name))
+        self.field = self.selenium.find_element(By.ID, field_id)
+
+    def assertSuggestions(self, expected):
+        # Read at once, because the menu is redrawn after each character
+        script = "return [...document.querySelectorAll('.tribute-container li')].map(li => li.textContent);"
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.selenium.execute_script(script) == expected)
+
+    def assertFieldValue(self, value):
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.field.get_attribute("value") == value)
+
+    def test_recipients(self):
+        self.open("messaging_create", "id_recipients")
+        self.field.send_keys("al")
+        self.wait_for(".tribute-container li:nth-child(2)")  # albert and alice, in any order
+        self.field.send_keys("ic")
+        self.assertSuggestions(["alice"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("alice ")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.selenium.find_element(By.CSS_SELECTOR, ".tribute-container li").click()
+        self.assertFieldValue("alice bob ")
+
+    def test_author(self):
+        self.open("search", "id_author")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("bob")
+
+    def test_tags(self):
+        for i, tags in enumerate(["python django", "python", "pypi"]):
+            BlogPost.objects.create(
+                title=f"Billet {i}",
+                author=self.user,
+                tags=tags,
+                abstract="Résumé",
+                status=BlogPost.STATUS_PUBLISHED,
+                date_published=timezone.now(),
+            )
+        self.open("blog_tags", "id_tags")
+        self.field.send_keys("jeu ")
+        self.sleep(0.05)  # Let Tribute.js handle the end of the word
+        self.field.send_keys("py")
+        self.assertSuggestions(["python (2)", "pypi (1)"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("jeu python ")
+
+
 class TagCloudTests(FrontendSeleniumTests):
     """Cloud of tags on the list of tags."""
 
