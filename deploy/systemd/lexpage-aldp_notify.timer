@@ -1,0 +1,15 @@
+# Rappels d'ALDP : 24 h avant la clôture d'une manche, puis chaque jour tant que ses résultats ne sont pas publiés.
+# Toutes les heures : l'heure de la clôture est libre, et le code n'envoie jamais deux fois le même rappel.
+# Lance lexpage@aldp_notify.service (deploy/task.sh aldp_notify). Installation : deploy/docs/DEPLOIEMENT.md,
+# « Tâches planifiées : deploy/systemd ». Persistent=true rattrape une exécution manquée pendant un arrêt du serveur.
+
+[Unit]
+Description=Lexpage : aldp_notify (toutes les heures)
+
+[Timer]
+OnCalendar=hourly
+Unit=lexpage@aldp_notify.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

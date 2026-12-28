@@ -31,4 +31,4 @@ Ces points sont fixés. Tout texte qui les contredit est périmé.
   dans le dump PostgreSQL : à sauvegarder à part.
 - **Secrets** : `/srv/lexpage/lexpage.env` (droits 600, hors du clone).
 - **Tâches planifiées** : timers systemd versionnés dans `deploy/systemd/` (sauvegarde, `clean`, `send_by_mail`,
-  `publish_next_post`).
+  `publish_next_post`, `aldp_notify`).

@@ -25,7 +25,7 @@ serveur
 ├── nginx (HTTPS, statiques)  ──►  127.0.0.1:8000  ──►  conteneur « web » (gunicorn)  ──►  conteneur « db » (PostgreSQL 19)
 │                                                         └──►  conteneur « redis »
 ├── volume Docker externe lexpage_pgdata  (données de PostgreSQL ; jamais supprimé par docker compose)
-├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post
+├── timers systemd (deploy/systemd)  : sauvegarde quotidienne, clean, send_by_mail, publish_next_post, aldp_notify
 └── /srv/lexpage  (voir ci-dessous)
 ```
 
@@ -338,6 +338,7 @@ Les unités systemd sont versionnées dans `deploy/systemd/` :
 | `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
 | `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
 | `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures. |
+| `lexpage-aldp_notify.timer` | `aldp_notify` (rappels du jeu ALDP), toutes les heures. |
 | `lexpage-backup.service`, `lexpage-backup.timer` | `deploy/backup.sh --keep 14`, chaque jour à 03:30. |
 
 Tous les timers ont `Persistent=true` : une exécution manquée pendant un arrêt du serveur est rattrapée au démarrage.
@@ -348,7 +349,7 @@ Les journaux sont dans `journalctl`.
 ```sh
 install -m 644 /srv/lexpage/repo/deploy/systemd/lexpage* /etc/systemd/system/   # lexpage@.service et lexpage-*
 systemctl daemon-reload
-systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer
+systemctl enable --now lexpage-backup.timer lexpage-clean.timer lexpage-send_by_mail.timer lexpage-publish_next_post.timer lexpage-aldp_notify.timer
 systemctl list-timers 'lexpage-*'
 ```
 

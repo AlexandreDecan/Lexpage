@@ -1,4 +1,5 @@
 import datetime
+from io import StringIO
 from threading import Barrier, Thread
 from unittest import mock
 
@@ -10,12 +11,14 @@ from board.models import Thread as BoardThread
 from django.contrib.admin.sites import site as admin_site
 from django.contrib.auth.models import Permission, User
 from django.contrib.messages import get_messages
+from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.dateformat import format
 from helpers.dates import local_now
+from notifications.models import Notification
 
 SITE = "https://example.org"
 DAY = datetime.timedelta(days=1)
@@ -722,3 +725,80 @@ class TextsTests(SeasonMixin, TestCase):
         self.client.force_login(self.boss)
         for name in ("rules", "play", "players", "round_prepare", "seasons"):
             self.assertNotContains(self.client.get(self.url(name)), "membre")
+
+
+class NotificationsTests(SeasonMixin, TestCase):
+    def notified(self, title):
+        return sorted(
+            Notification.objects.filter(app="aldp", title=title).values_list("recipient__username", flat=True)
+        )
+
+    def run_task(self, now=None):
+        with mock.patch("django.utils.timezone.now", return_value=now or local_now()):
+            call_command("aldp_notify", stdout=StringIO())
+
+    def test_life_of_a_round(self):
+        round = self.launch()
+        self.assertEqual(self.notified("ALDP : manche 1"), ["Ann", "Bob", "Cid"])
+        self.answer(round, Ann="chat|chien", Bob="chat|")
+        self.assertEqual(self.notified("ALDP : manche 1"), ["Cid"])
+
+        # Last day: only once, and only to those who did not answer every question
+        self.run_task(round.deadline - DAY - datetime.timedelta(minutes=1))
+        self.assertEqual(self.notified("ALDP : dernières heures"), [])
+        self.run_task(round.deadline - DAY)
+        self.assertEqual(self.notified("ALDP : dernières heures"), ["Bob", "Cid"])
+        Notification.objects.all().delete()
+        self.run_task(round.deadline - DAY / 2)
+        self.assertFalse(Notification.objects.exists())
+
+        # Closed: the creator is notified, then every day even if he dismissed the previous one
+        for hours, expected in ((0, ["Boss"]), (1, []), (23, []), (24, ["Boss"])):
+            with self.subTest(hours=hours):
+                self.run_task(round.deadline + datetime.timedelta(hours=hours))
+                self.assertEqual(self.notified("ALDP : réponses à dépouiller"), expected)
+                Notification.objects.all().delete()
+
+        self.close(round)
+        self.run_task(round.deadline + 3 * DAY)
+        self.count()
+        game.publish_round("Un résumé.", self.helper)
+        self.assertEqual(self.notified("ALDP : réponses à dépouiller"), [])
+        self.assertEqual(self.notified("ALDP : résultats"), ["Ann", "Bob", "Cid"])
+        self.assertEqual(self.notified("ALDP : manche suivante"), ["Boss"])
+        round.refresh_from_db()
+        self.assertEqual(
+            Notification.objects.filter(title="ALDP : résultats").first().action, round.summary.get_absolute_url()
+        )
+
+        self.launch(2)
+        self.assertEqual(self.notified("ALDP : manche suivante"), [])
+
+    def test_last_round(self):
+        self.play(1)
+        self.play(2)
+        self.assertEqual(self.notified("ALDP : fin de la saison"), ["Boss"])
+        self.assertEqual(self.notified("ALDP : manche suivante"), [])
+        game.end_season("Fin.", self.helper)
+        self.assertEqual(self.notified("ALDP : fin de la saison"), [])
+
+    def test_extended_round(self):
+        round = self.launch(delay=DAY)
+        self.run_task()
+        self.assertEqual(self.notified("ALDP : dernières heures"), ["Ann", "Bob", "Cid"])
+        game.extend_round(round.deadline + 3 * DAY)
+        self.assertEqual(self.notified("ALDP : dernières heures"), [])
+        self.run_task(round.deadline + 2 * DAY)
+        self.assertEqual(self.notified("ALDP : dernières heures"), ["Ann", "Bob", "Cid"])
+
+    def test_nothing_to_do(self):
+        self.run_task()
+        game.end_season("Fin.", self.boss)
+        self.run_task()
+        self.assertFalse(Notification.objects.filter(app="aldp").exists())
+
+    def test_descriptions_fit(self):
+        self.play(1, Ann="chat|chat")
+        for notification in Notification.objects.filter(app="aldp"):
+            self.assertTrue(0 < len(notification.description) <= 255)
+            self.assertEqual(notification.icon(), "fa-solid fa-trophy")

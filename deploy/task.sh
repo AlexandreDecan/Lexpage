@@ -7,6 +7,7 @@
 #   exemples : deploy/task.sh clean
 #              deploy/task.sh send_by_mail
 #              deploy/task.sh publish_next_post
+#              deploy/task.sh aldp_notify
 #
 # Le conteneur rejoint les services db et redis déjà démarrés (--no-deps : ils tournent en permanence, avec
 # `restart: unless-stopped`). Code de sortie : celui de la commande.
