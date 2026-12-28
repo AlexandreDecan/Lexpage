@@ -1,4 +1,3 @@
-from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
@@ -6,28 +5,7 @@ from django.contrib.auth.models import User
 from .models import ActivationKey, Profile
 
 
-class ProfileAdminForm(forms.ModelForm):
-    website_url = Profile._meta.get_field("website_url").formfield(assume_scheme="https")
-    avatar = Profile._meta.get_field("avatar").formfield(assume_scheme="https")
-
-    class Meta:
-        model = Profile
-        fields = [
-            "user",
-            "gender",
-            "country",
-            "city",
-            "website_name",
-            "website_url",
-            "birthdate",
-            "avatar",
-            "last_visit",
-            "theme",
-        ]
-
-
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
-    form = ProfileAdminForm
     actions = ("reset_theme",)
     list_display = ("user", "gender", "country", "birthdate", "last_visit", "theme")
     search_fields = ("user__username", "country")
@@ -46,7 +24,6 @@ class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
 
 class InlineProfileAdmin(admin.StackedInline):  # pragma: no cover
     model = Profile
-    form = ProfileAdminForm
     can_delete = False
 
 

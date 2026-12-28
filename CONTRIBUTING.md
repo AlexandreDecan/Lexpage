@@ -65,4 +65,5 @@ majeure (par exemple 19 vers 20) : `compose.yaml`, `deploy/compose.prod.yaml` (`
 `.github/scripts/smoke-test-docker.sh` ; en production, la procédure de [deploy/docs/DEPLOIEMENT.md](deploy/docs/DEPLOIEMENT.md) (« Changer de
 version majeure de PostgreSQL »), les données ne suivant pas d'elles-mêmes.
 
-Django : changer la contrainte dans `pyproject.toml`, `uv lock`, et vérifier d'abord l'entrée expérimentale de la CI.
+Django : changer la contrainte dans `pyproject.toml`, `uv lock`, et vérifier d'abord l'entrée expérimentale de la CI. Au passage à
+Django 6, retirer `FORMS_URLFIELD_ASSUME_HTTPS` de `settings_common.py`.

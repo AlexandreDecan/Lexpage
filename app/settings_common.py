@@ -22,6 +22,8 @@ ROOT_URLCONF = "urls"
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
 FIXTURE_DIRS = (BASE_DIR / "fixtures",)
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+# A URL entered without a scheme starts with https://. This is the default since Django 6, which removes this setting.
+FORMS_URLFIELD_ASSUME_HTTPS = True
 
 INSTALLED_APPS = (
     "django.contrib.auth",

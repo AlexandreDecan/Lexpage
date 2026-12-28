@@ -50,8 +50,6 @@ class ChangeProfileForm(forms.ModelForm):
             "envoyé à la nouvelle adresse."
         ),
     )
-    website_url = Profile._meta.get_field("website_url").formfield(assume_scheme="https")
-    avatar = Profile._meta.get_field("avatar").formfield(assume_scheme="https")
 
     birthdate = forms.DateField(
         required=False,
