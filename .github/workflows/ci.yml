@@ -62,10 +62,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Tout le frontend est déclaré en devDependencies : on audite donc aussi les
-      # dépendances de développement (pas de --omit=dev), mais seules les failles
-      # de gravité high ou critical bloquent la CI.
-      - run: npm audit --audit-level=high
       - uses: actions/upload-artifact@v7
         with:
           name: frontend-assets

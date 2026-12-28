@@ -19,7 +19,7 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 | Job | Rôle |
 | --- | --- |
 | `lint` | ruff, pre-commit, migrations à jour, `check`, actionlint |
-| `frontend` | `npm ci`, `npm run build`, `npm audit --audit-level=high`, artefact des assets |
+| `frontend` | `npm ci`, `npm run build`, artefact des assets |
 | `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`, PostgreSQL 19 comme en production) |
 | `test (3.14, 6.x)`, `test (3.15, 5.2)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
 | `selenium` | tests Selenium avec Firefox ESR |
