@@ -117,7 +117,7 @@ jobs:
       - uses: ./.github/actions/setup-python-env
         with:
           python-version: ${{ matrix.python }}
-      - name: Tests unitaires avec couverture
+      - name: Tests unitaires
         env:
           DJANGO_SPEC: ${{ matrix.django-spec }}
         run: |
@@ -127,34 +127,7 @@ jobs:
             with_args=(--with "$DJANGO_SPEC")
           fi
           uv run --no-sync "${with_args[@]}" python -c "import django, sys; print(sys.version); print('Django', django.get_version())"
-          uv run --no-sync "${with_args[@]}" coverage run app/manage.py test --parallel -v 2
-          uv run --no-sync coverage combine
-          uv run --no-sync coverage xml
-      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          file: coverage.xml
-          format: cobertura
-          flag-name: py${{ matrix.python }}-django${{ matrix.django }}-pg${{ matrix.postgres }}
-          parallel: true
-          fail-on-error: false
-      - uses: actions/upload-artifact@v7
-        with:
-          name: coverage-py${{ matrix.python }}-django${{ matrix.django }}-pg${{ matrix.postgres }}
-          path: coverage.xml
-          if-no-files-found: error
-
-  coverage-finish:
-    name: coverage-finish
-    needs: test
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          parallel-finished: true
-          fail-on-error: false
+          uv run --no-sync "${with_args[@]}" python app/manage.py test --parallel -v 2
 
   selenium:
     name: selenium
