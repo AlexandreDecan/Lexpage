@@ -75,7 +75,7 @@ class Notification(models.Model):
     READ_LIFETIME = datetime.timedelta(days=7)
 
     title = models.CharField(verbose_name="Titre", max_length=100)
-    description = models.CharField(verbose_name="Description", max_length=255, blank=True, default="")
+    description = models.TextField(verbose_name="Description", blank=True, default="")
     action = models.CharField(verbose_name="Action", max_length=255, blank=True, default="")
     recipient = models.ForeignKey(User, verbose_name="Destinataire", on_delete=models.CASCADE)
     app = models.CharField(verbose_name="Application", max_length=50)

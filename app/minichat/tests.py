@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 from django.utils.lorem_ipsum import words
 from django.utils.safestring import mark_safe
 from rest_framework.test import APITestCase
@@ -391,6 +392,20 @@ class ApiTests(APITestCase):
         # Only the unread notifications are removed with the mention
         self.client.post(reverse("minichat_post"), {"text": "s/@fake1 @fake2/personne"})
         self.assertEqual(Notification.objects.get(app="minichat"), read)
+
+    def test_notification_of_long_message_with_escaped_characters(self):
+        # Once escaped, an apostrophe takes 6 characters in the description
+        user = User.objects.create_user("fake1")
+        self.client.login(username="user1", password="user1")
+        text = "@fake1 " + "'" * (MESSAGE_MAX_LENGTH - 10)
+        response = self.client.post(reverse("minichat_post"), {"text": text})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Message.objects.last().text, text)
+        self.assertIn(escape(text), Notification.objects.get(recipient=user).description)
+
+        # Same thing when the message is modified
+        self.client.post(reverse("minichat_post"), {"text": "s/@fake1/@fake1 &"})
+        self.assertIn("@fake1 &amp;", Notification.objects.get(recipient=user).description)
 
     def test_multiple_notifications(self):
         for username in ("user2", "user3"):

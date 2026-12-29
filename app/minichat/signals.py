@@ -17,10 +17,7 @@ def update_cached_etag(*args, **kwargs):
 
 
 def notification_description(message):
-    # The following line is commented because it leads to a tiny bug. Indeed, len(urlize3(text) could be greater
-    # than len(text), and sometimes greater than 255 chars which is a pain for the field in db and possibly leads to
-    # a truncated <a> when displayed.
-    # text = smiley(urlize3(message.text))
+    # Text as it was typed: the links and the smileys are not displayed
     return format_html("{} vous a adressé un message : <br/><em>{}</em>", message.user, message.text)
 
 
