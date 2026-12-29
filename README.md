@@ -43,12 +43,19 @@ git clone https://github.com/AlexandreDecan/lexpage.git
 cd lexpage
 scripts/dev.sh setup     # dépendances Python et npm, construction du frontend   (une fois)
 scripts/dev.sh init      # base de données, données de test, compte administrateur (une fois)
+scripts/dev.sh populate  # facultatif : utilisateurs et contenu fictifs             (une fois)
 scripts/dev.sh run       # le site, sur http://127.0.0.1:8000
 ```
 
 `init` vous demande un nom d'utilisateur, une adresse e-mail et un mot de passe : c'est le compte avec lequel vous vous
 connectez au site et à l'administration ([http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)). La base contient
 déjà des billets, des discussions, des messages et les pages statiques (édito, aide) de démonstration.
+
+`populate` ajoute un contenu plus vivant autour de ce compte : une douzaine d'utilisateurs (avec ou sans avatar), des
+billets publiés, en brouillon ou à valider, des discussions lues ou non, des conversations, le minichat, des slogans et
+les notifications qui en découlent. Le compte est retrouvé automatiquement (le superutilisateur le plus récent) ;
+`--user NOM` en désigne un autre. Il est ajouté aux groupes *BlogTeam* et *SloganTeam*, qui reçoivent les notifications
+de validation. Le mot de passe des utilisateurs fictifs est `populate`.
 
 ### 3. Lancer les tests
 
@@ -59,6 +66,8 @@ scripts/dev.sh selenium  # tests dans le navigateur (Firefox, sans fenêtre)
 
 ### Au quotidien
 
+- Après un `git pull`, `scripts/dev.sh update` met à jour les dépendances, le frontend et la base, sans perdre les
+  données.
 - `scripts/dev.sh run` suffit : il redémarre PostgreSQL et Redis si besoin. Les données sont conservées d'une fois sur
   l'autre.
 - Les modifications Python et des templates Django sont prises en compte automatiquement par le serveur. Pour les styles
@@ -193,6 +202,8 @@ uv run coverage combine && uv run coverage report
 ```sh
 scripts/dev.sh manage shell              # n'importe quelle commande manage.py (settings_dev)
 scripts/dev.sh psql                      # console SQL sur la base de développement
+scripts/dev.sh populate                  # utilisateurs et contenu fictifs autour du compte créé par init (une seule fois)
+scripts/dev.sh update                    # après un git pull : dépendances, frontend et migrations (données conservées)
 scripts/dev.sh down                      # arrête PostgreSQL et Redis (données conservées)
 scripts/dev.sh reset                     # supprime la base de développement (puis « scripts/dev.sh init »)
 ```
