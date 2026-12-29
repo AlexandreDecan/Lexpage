@@ -1,5 +1,8 @@
 from django.contrib.auth.models import User
+from django.urls import reverse
+from django.utils.timezone import now
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.keys import Keys
 
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from notifications.models import Notification
@@ -90,8 +93,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         self.force_notifications_refresh()
 
         notifications = self.selenium.find_elements(By.CSS_SELECTOR, ".notification_title")
-        self.assertEqual(len(notifications), 2)
-        self.assertEqual(notifications[-1].text, "salut1")
+        self.assertEqual([notification.text for notification in notifications], ["salut1", "salut"])
 
     def test_notifications_timeout(self):
         """
@@ -114,55 +116,247 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         )
 
 
-class NotificationsDismissTests(NotificationsSeleniumTests):
+class NotificationsActionsTests(NotificationsSeleniumTests):
     def setUp(self):
         super().setUp()
-        user = User.objects.create_user(username="user1", email="user1@example.com", password="user1")
+        self.user = User.objects.create_user(username="user1", email="user1@example.com", password="user1")
 
         # Create several notifications
         Notification.objects.all().delete()
-        Notification.objects.get_or_create(recipient=user, app="test", key="1", title="salut1", description="coucou1")
-        Notification.objects.get_or_create(recipient=user, app="test", key="2", title="salut2", description="coucou2")
-        Notification.objects.get_or_create(recipient=user, app="test", key="3", title="salut3", description="coucou3")
+        for i in ("1", "2", "3"):
+            Notification.objects.create(
+                recipient=self.user, app="test", key=i, title=f"salut{i}", action=reverse("board_latests")
+            )
 
         self.login()
         self.force_notifications_refresh()
 
-    def test_dismiss_one_notification(self):
-        """
-        Notifications list shouldn't list dismissed notifications.
-        """
-        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".notification_list .notification")), 3)
-        self.open_notifications_dropdown()
+    def count(self, selector=".notification"):
+        return len(self.selenium.find_elements(By.CSS_SELECTOR, f".notification_list {selector}"))
 
-        # Dismiss one of them
-        self.selenium.find_element(By.CSS_SELECTOR, ".notification_list .notification .close").click()
+    def titles(self):
+        return [element.text for element in self.selenium.find_elements(By.CSS_SELECTOR, ".notification_title")]
+
+    def click(self, selector):
+        self.selenium.find_element(By.CSS_SELECTOR, f".notification_list {selector}").click()
+        self.wait_for_notifications()
+
+    def is_open(self):
+        return self.selenium.find_element(By.CSS_SELECTOR, ".notification_list").is_displayed()
+
+    def bell(self):
+        return self.selenium.find_element(By.CSS_SELECTOR, "#notifications_toggle .badge")
+
+    def button(self, key, action):
+        return f"#notification_{Notification.objects.get(key=key).pk}_{action}"
+
+    def refresh_with(self, **kwargs):
+        Notification.objects.update(**kwargs)
         self.force_notifications_refresh()
 
-        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".notification_list .notification")), 2)
-
-    def test_dismiss_all_notifications(self):
+    def test_dismiss_notifications(self):
         """
-        Notifications list should disappear if we dismiss all notifications.
+        The list stays open while it contains notifications, even when the last one is deleted, and then disappears.
         """
-        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".notification_list .notification")), 3)
-        self.open_notifications_dropdown()
+        self.assertEqual(self.count(".notification_dismiss"), 0)  # not read yet
+        self.refresh_with(read_at=now())
+        heading = self.selenium.find_element(By.CSS_SELECTOR, "h2")
+        for remaining in (2, 1):
+            button = self.selenium.find_element(By.CSS_SELECTOR, ".notification:last-child .notification_dismiss")
+            ActionChains(self.selenium).move_to_element(button).click().click().perform()
+            self.wait_for_notifications()
+            self.assertEqual(self.count(), remaining)
+            # The pointer is now below the remaining notifications, but still in the list
+            ActionChains(self.selenium).move_by_offset(1, 1).perform()
+            self.assertTrue(self.is_open())
+            # It closes the list when it leaves it
+            ActionChains(self.selenium).move_to_element(heading).perform()
+            self.assertFalse(self.is_open())
+            self.open_notifications_dropdown()
 
-        # Dismiss all of them
-        element = self.selenium.find_element(By.CSS_SELECTOR, ".notification_list .close")
-        element.click()
-        WebDriverWait(self.selenium, self.timeout).until(EC.staleness_of(element))
+        self.click(".notification_dismiss")
+        self.click(".notification_dismiss")
+        self.assertEqual(self.count(), 0)
+        self.assertFalse(self.selenium.find_element(By.ID, "notifications_toggle").is_displayed())
+        self.assertFalse(Notification.objects.exists())
 
-        self.open_notifications_dropdown()
-        element = self.selenium.find_element(By.CSS_SELECTOR, ".notification_list .close")
-        element.click()
-        WebDriverWait(self.selenium, self.timeout).until(EC.staleness_of(element))
+    def test_confirm_dismiss(self):
+        self.refresh_with(read_at=now())
+        self.click(self.button("2", "dismiss"))
+        self.assertEqual((self.count(), self.count(".confirm")), (3, 1))
+        self.assertIn("Appuyer à nouveau pour supprimer", self.selenium.find_element(By.CSS_SELECTOR, ".confirm").text)
 
-        self.open_notifications_dropdown()
-        self.selenium.find_element(By.CSS_SELECTOR, ".notification_list .close").click()
-        WebDriverWait(self.selenium, self.timeout).until_not(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".notification_list .notification"))
+        # A click elsewhere cancels it, or asks to confirm another deletion
+        self.click(".notification_footer")
+        self.assertEqual(self.count(".confirm"), 0)
+        self.click(self.button("2", "dismiss"))
+        self.click(self.button("1", "dismiss"))
+        self.assertEqual(self.count(".confirm"), 1)
+        self.click(self.button("1", "dismiss"))
+        self.assertEqual(self.titles(), ["salut3", "salut2"])
+        self.assertEqual(Notification.objects.count(), 2)
+
+    def test_mark_read_and_unread(self):
+        """
+        A notification keeps its place in the list, and its state is shown by the bell.
+        """
+        titles = ["salut3", "salut2", "salut1"]
+        self.refresh_with(action="")  # They are only marked as read with a button if they have no link
+        self.assertEqual(self.titles(), titles)
+        self.assertEqual(self.bell().text, "3")
+        for index, key in enumerate("321"):
+            self.click(self.button(key, "mark"))
+            self.assertEqual(self.count(".notification:not(.unread)"), index + 1)
+        self.assertEqual(self.titles(), titles)
+
+        # Faded bell without a number, but the list can still be opened
+        self.assertEqual(self.bell().text.strip(), "")
+        self.assertIn("faded", self.bell().get_attribute("class"))
+        self.assertFalse(self.selenium.title.startswith("("))
+        self.assertTrue(self.is_open())
+
+        self.click(self.button("2", "mark"))
+        self.assertEqual((self.count(".unread"), self.count(".notification:not(.unread)")), (1, 2))
+        self.assertEqual(self.titles(), titles)
+        self.assertEqual(self.bell().text, "1")
+        self.assertTrue(self.selenium.title.startswith("(1) "))
+
+    def test_buttons(self):
+        Notification.objects.filter(key="2").update(action="")
+        self.force_notifications_refresh()
+        labels = {}
+        for read_at in (None, now()):
+            self.refresh_with(read_at=read_at)
+            for key in "12":
+                notification = Notification.objects.get(key=key)
+                buttons = self.selenium.find_elements(By.CSS_SELECTOR, f"#notification_{notification.pk} .btn")
+                labels[key, notification.is_read] = [button.get_attribute("title") for button in buttons]
+        self.assertEqual(
+            labels,
+            {
+                ("1", False): ["Ouvrir"],
+                ("2", False): ["Marquer comme lue"],
+                ("1", True): ["Ouvrir", "Marquer comme non lue", "Supprimer"],
+                ("2", True): ["Marquer comme non lue", "Supprimer"],
+            },
         )
+
+    def test_loading_error(self):
+        """
+        If the notifications cannot be loaded, the bell is faded and explains it in a tooltip, until they are loaded.
+        """
+        self.selenium.execute_script("app_notifications.refresh_content_with({data: null, error: true});")
+        bell = self.selenium.find_element(By.CSS_SELECTOR, "#notifications_container .badge.faded .fa-bell-slash")
+        ActionChains(self.selenium).move_to_element(bell).perform()
+        tooltip = WebDriverWait(self.selenium, self.timeout).until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".tooltip"))
+        )
+        self.assertIn("Erreur de chargement des notifications", tooltip.text)
+        self.force_notifications_refresh()
+        self.assertEqual(self.count(".tooltip"), 0)
+        self.assertEqual(self.bell().text, "3")
+
+    def test_scrolling(self):
+        """
+        The list scrolls when it contains more than a few notifications, but not the text below it.
+        """
+        for i in range(10):
+            Notification.objects.create(recipient=self.user, app="test", key=f"more-{i}", title=f"more{i}")
+        self.force_notifications_refresh()
+        # The text is only displayed if there are notifications that were read
+        self.assertEqual(self.count(".notification_footer"), 0)
+        Notification.objects.get(key="1").mark_read()
+        self.force_notifications_refresh()
+        items = self.selenium.find_element(By.CSS_SELECTOR, ".notification_items")
+        self.assertLessEqual(items.size["height"], 600)
+        self.assertGreater(items.get_property("scrollHeight"), items.size["height"])
+        footer = self.selenium.find_element(By.CSS_SELECTOR, ".notification_footer")
+        self.assertGreaterEqual(footer.location["y"], items.location["y"] + items.size["height"])
+        # The whole list fits in the screen
+        bottom = self.selenium.execute_script("return arguments[0].getBoundingClientRect().bottom;", footer)
+        self.assertLess(bottom, self.selenium.execute_script("return window.innerHeight;"))
+        # On a single line, inside of the list
+        self.assertLess(footer.size["height"], 30)
+        self.assertLessEqual(footer.get_property("scrollWidth"), footer.get_property("clientWidth"))
+
+    def test_open(self):
+        """
+        The arrow marks the notification as read, and redirects.
+        """
+        with self.wait_for_page_load():
+            self.selenium.find_element(By.CSS_SELECTOR, self.button("2", "show")).click()
+        self.assertTrue(self.selenium.current_url.endswith(reverse("board_latests")))
+        self.assertEqual(Notification.objects.read().get().title, "salut2")
+
+    def test_keyboard(self):
+        """
+        The list can be opened and used with the keyboard, and the focus is kept when it is drawn again.
+        """
+        self.refresh_with(action="")
+        # The pointer is moved away from the list, which closes it
+        heading = self.selenium.find_element(By.CSS_SELECTOR, "h2")
+        ActionChains(self.selenium).move_to_element(heading).perform()
+        self.assertFalse(self.is_open())
+
+        self.selenium.find_element(By.ID, "notifications_toggle").send_keys(Keys.ENTER)
+        self.assertTrue(self.is_open())
+        button = self.selenium.find_element(By.CSS_SELECTOR, self.button("3", "mark"))
+        button_id = button.get_attribute("id")
+        button.send_keys(Keys.ENTER)
+        self.wait_for_notifications()
+        self.assertTrue(self.is_open())
+        self.assertEqual(self.count(".notification:not(.unread)"), 1)
+        self.assertEqual(self.selenium.switch_to.active_element.get_attribute("id"), button_id)
+
+        # The deletion is confirmed with a second key press, and canceled when the focus moves
+        dismiss = self.selenium.find_element(By.CSS_SELECTOR, self.button("3", "dismiss"))
+        dismiss.send_keys(Keys.ENTER)
+        self.assertEqual(self.count(".confirm"), 1)
+        dismiss.send_keys(Keys.SHIFT, Keys.TAB)
+        self.assertEqual(self.count(".confirm"), 0)
+
+    def test_error(self):
+        """
+        The list is drawn again after an error, without the spinner of the button.
+        """
+        self.refresh_with(action="")
+        button = self.button("3", "mark")
+        Notification.objects.get(key="3").delete()
+        self.click(button)
+        self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".contrib-messages .alert-danger")), 1)
+        self.assertEqual((self.count(), self.count(".fa-spinner")), (2, 0))
+
+
+class NaturalMomentTests(LexpageSeleniumTestCase):
+    def test_natural_moment(self):
+        self.go()
+        # The clock of the browser is set, at a date close to a new year and to a change of time
+        script = """
+            var now = arguments[0], value = arguments[1], RealDate = Date;
+            window.Date = function (...args) {
+                return args.length ? new RealDate(...args) : new RealDate(now);
+            };
+            window.Date.prototype = RealDate.prototype;
+            try {
+                return env.getFilter('naturalMoment')(value);
+            } finally {
+                window.Date = RealDate;
+            }
+        """
+        cases = [
+            ("2026-01-05T00:10:00", "2026-01-05T00:05:00", "aujourd'hui à 00h05"),
+            ("2026-01-05T00:10:00", "2026-01-04T21:40:12.345", "hier à 21h40"),
+            # Calendar days, not periods of 24 hours
+            ("2026-01-05T00:10:00", "2026-01-03T23:59:00", "il y a 2 jours à 23h59"),
+            ("2026-01-05T00:10:00", "2025-12-30T18:23:00", "il y a 6 jours à 18h23"),
+            ("2026-01-05T00:10:00", "2025-12-29T18:23:00", "le 29 déc. 2025 à 18h23"),
+            ("2026-12-28T12:00:00", "2026-12-21T18:23:00", "le 21 déc. à 18h23"),
+            ("2026-03-31T00:10:00", "2026-03-28T18:23:00", "il y a 3 jours à 18h23"),
+            ("2026-10-27T23:50:00", "2026-10-24T18:23:00", "il y a 3 jours à 18h23"),
+        ]
+        for current, value, expected in cases:
+            with self.subTest(current=current, value=value):
+                self.assertEqual(self.selenium.execute_script(script, current, value), expected)
 
 
 class NotificationsErrorTests(NotificationsSeleniumTests):

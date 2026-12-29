@@ -1,34 +1,40 @@
 {% if error %}
     <a href="javascript: app_notifications.refresh();" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
-        <span class="badge"><span class="fa-solid fa-bell-slash"></span></span>
+        <span class="badge faded"><span class="fa-solid fa-bell-slash"></span></span>
     </a>
 {% else %}
-    <a href="#" class="nav-link dropdown-toggle{% if data|length == 0 %} d-none{% endif %}">
-        <span class="badge"><span class="fa-solid fa-bell"></span> {{ data|length }}</span>
+    <a id="notifications_toggle" href="#" role="button" aria-label="Notifications ({{ unread }} non lue{% if unread > 1 %}s{% endif %})" class="nav-link dropdown-toggle{% if data|length == 0 %} d-none{% endif %}">
+        <span class="badge{% if unread == 0 %} faded{% endif %}"><span class="fa-solid fa-bell"></span> {{ unread or "" }}</span>
     </a>
     <div class="dropdown-menu dropdown-menu-end notification_list">
+      <div class="notification_items">
     {% for notification in data %}
-       <div id="notification_{{notification.id}}" class="notification">
+       <div id="notification_{{ notification.id }}" class="notification{% if not notification.is_read %} unread{% endif %}">
           <div class="notification_icon">
             <span class="fa-lg {{ notification.icon }}"></span>
           </div>
-          <div class="notification_dismiss">
-              <a class="fa-solid fa-xmark close" href="javascript:app_notifications.dismiss('{{ notification.dismiss_url}}', 'notification_{{notification.id }}');"></a>
+          <div class="notification_content">
+            <div class="notification_title">{{ notification.title }}</div>
+            <div class="notification_descr">{{ notification.description | safe }}</div>
+            <div class="notification_date">{{ notification.date | naturalMoment }}</div>
+            <div class="notification_confirm" role="alert">Appuyer à nouveau pour supprimer</div>
           </div>
-          <div class="notification_title">
-              {% if notification.show_and_dismiss_url %}
-              <a href="{{ notification.show_and_dismiss_url }}">{{ notification.title }}</a>
-              {% else %}
-                  {{ notification.title }}
-              {% endif %}
-          </div>
-          <div class="notification_descr">
-            {{ notification.description | safe }}
-            <span class="notification_date">
-              &mdash; {{ notification.date | relativeDate }}
-            </span>
+          <div class="notification_buttons">
+            {% if notification.show_url %}
+            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_main" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
+            {% endif %}
+            {% if notification.is_read %}
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme non lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-regular fa-bell"></span></button>
+            <button type="button" id="notification_{{ notification.id }}_dismiss" class="btn notification_dismiss" title="Supprimer" data-method="DELETE" data-url="{{ notification.dismiss_url }}"><span class="fa-regular fa-trash-can"></span></button>
+            {% elif not notification.show_url %}
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn notification_main" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
+            {% endif %}
           </div>
         </div>
     {% endfor %}
+      </div>
+      {% if unread < data|length %}
+      <div class="notification_footer">Les notifications lues sont supprimées après 7 jours.</div>
+      {% endif %}
     </div>
 {% endif %}

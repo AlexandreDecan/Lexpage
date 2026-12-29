@@ -1,12 +1,7 @@
 window.dayjs.extend(window.dayjs_plugin_calendar);
-window.dayjs.extend(window.dayjs_plugin_relativeTime);
 window.dayjs.locale('fr');
 
 window.env = window.nunjucks.configure({autoescape: true});
-
-env.addFilter('relativeDate', function (value) {
-    return dayjs(value).fromNow();
-});
 
 env.addFilter('time', function (value) {
     return dayjs(value).format('HH[h]mm');
@@ -51,4 +46,21 @@ env.addFilter('naturalDay', function (value) {
     }
 
     return formatted;
+});
+
+// Day and time: "aujourd'hui à 14h05", "hier à 21h40", "il y a 3 jours à 18h23", then "le 12 déc. à 18h23"
+env.addFilter('naturalMoment', function (value) {
+    var date = dayjs(value);
+    var today = dayjs();
+    var days = today.startOf('day').diff(date.startOf('day'), 'day');
+    var day;
+
+    if (days < 2) {
+        day = env.getFilter('naturalDay')(value);
+    } else if (days < 7) {
+        day = 'il y a ' + days + ' jours';
+    } else {
+        day = 'le ' + date.format(date.year() === today.year() ? 'D MMM' : 'D MMM YYYY');
+    }
+    return day + ' à ' + env.getFilter('time')(value);
 });

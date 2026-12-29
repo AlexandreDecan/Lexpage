@@ -4,6 +4,7 @@ function Notifications(container, url) {
     this.timer_delay = 10;
     this.timeout_id = null;
     this.last_hash = null;
+    this.touched = false;
 
     this.content_url = url;
     this.template = "notifications/notifications.html";
@@ -15,34 +16,67 @@ function Notifications(container, url) {
         var _this = this;
 
         var container = $(_this.container_selector);
-        var touched = false;
 
-        // Disable click event to prevent dropdown closing
+        // The first click on a delete button asks for a second one, until something else is clicked or focused
+        function cancel_confirmation() {
+            container.find('.confirm').removeClass('confirm');
+        }
+
+        function close() {
+            container.removeClass('open');
+            container.find('.notification_list').css('min-height', '');
+            cancel_confirmation();
+        }
+
+        container.on('click', 'button[data-url]', function () {
+            var notification = $(this).closest('.notification');
+            if ($(this).is('.notification_dismiss') && !notification.is('.confirm')) {
+                cancel_confirmation();
+                notification.addClass('confirm');
+            } else {
+                _this.send($(this));
+            }
+        });
+
         container.on('click', function (e) {
+            // Disable click event to prevent dropdown closing
             e.stopPropagation();
+            if (!$(e.target).closest('.notification_dismiss').length) {
+                cancel_confirmation();
+            }
         });
 
         // Allow to show notifications on mouse over
         container.on('mouseenter', function () {
             // A tap also triggers this event, before the click
-            if (!touched) {
+            if (!_this.touched) {
                 container.addClass('open');
             }
-        }).on('mouseleave', function () {
-            container.removeClass('open');
+        }).on('mouseleave', close).on('focusout', function (e) {
+            cancel_confirmation();
+            if (e.relatedTarget && !container[0].contains(e.relatedTarget)) {
+                close();
+            }
         });
 
-        // On touch screens, the bell opens and closes the notifications, and so does a tap elsewhere
+        // On touch screens and with the keyboard, the bell opens and closes the notifications.
+        // A tap elsewhere closes them too.
         container.on('click', '.dropdown-toggle', function (e) {
             e.preventDefault();
-            if (touched) {
+            if (_this.touched) {
+                container.toggleClass('open');
+            }
+        }).on('keydown', '.dropdown-toggle', function (e) {
+            // Not left to the click: browsers do not agree on how to tell that it comes from the keyboard
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
                 container.toggleClass('open');
             }
         });
         document.addEventListener('touchstart', function (e) {
-            touched = true;
+            _this.touched = true;
             if (!container[0].contains(e.target)) {
-                container.removeClass('open');
+                close();
             }
         }, {passive: true});
 
@@ -76,17 +110,37 @@ function Notifications(container, url) {
     this.refresh_content_with = function (content) {
         var _this = this;
 
-        // Update content
-        var template_html = nunjucks.render(_this.template, content);
-        $(_this.container_selector).html(template_html);
+        var container = $(_this.container_selector);
+        var data = content.data || [];
+        var unread = data.filter(function (notification) { return !notification.is_read; }).length;
 
-        if (content && content.data && content.data.length > 0) {
-            // Update title
-            document.title = "(" + content.data.length + ") " + _this.vanilla_title;
-        } else {
-            document.title = _this.vanilla_title;
+        // The elements are replaced: keep the focus, the scrolling, and the height of a list under the pointer.
+        // If the list became shorter, the pointer could end up outside of it, and the list would close or stay open.
+        var focused = container.find(':focus').attr('id');
+        var scroll = container.find('.notification_items').scrollTop();
+        var height = container.is('.open:hover') && !_this.touched ? container.find('.notification_list').outerHeight() : '';
+
+        // The tooltip of the error is outside of the container: it has to be removed too
+        container.find("[data-bs-toggle='tooltip']").each(function () {
+            bootstrap.Tooltip.getOrCreateInstance(this).dispose();
+        });
+        container.html(nunjucks.render(_this.template, {
+            data: data, unread: unread, error: content.error
+        }));
+        activate_tooltips(container);
+        container.find('.notification_list').css('min-height', height);
+        container.find('.notification_items').scrollTop(scroll);
+        if (focused) {
+            // The bell, if the element no longer exists
+            container.find('#notifications_toggle, #' + focused).last().trigger('focus');
+        }
+
+        // Update title
+        document.title = (unread ? "(" + unread + ") " : "") + _this.vanilla_title;
+
+        if (!data.length) {
             // Close container, if needed
-            $(_this.container_selector).removeClass('open');
+            container.removeClass('open');
         }
     };
 
@@ -114,19 +168,27 @@ function Notifications(container, url) {
         });
     };
 
-    this.dismiss = function(url, element) {
+    // Send the request of a button (mark as read or unread, delete), then refresh the list
+    this.send = function(button) {
         var _this = this;
+        var icon = button.find('[class*="fa-"]');
+
+        // Already sent
+        if (icon.hasClass('fa-spinner')) {
+            return;
+        }
 
         // Prevent race condition
         _this.stop_timer();
 
-        $("#" + element + " a.close").removeClass("fa-xmark").addClass("fa-spinner fa-spin");
-        $.ajax({url: url, type: 'DELETE'}).done(function () {
-            _this.refresh();
-        }).fail(function (data, textStatus) {
-            contrib_message('danger', 'Une erreur est survenue pendant la suppression de la notification.');
+        icon.attr('class', 'fa-solid fa-spinner fa-spin');
+        $.ajax({url: button.data('url'), type: button.data('method')}).fail(function (data, textStatus) {
+            contrib_message('danger', 'Une erreur est survenue pendant la mise à jour des notifications.');
             console.log(data);
             console.log(textStatus);
+        }).always(function () {
+            // Forget the hash: the list must be drawn again, even if it did not change, to remove the spinner
+            _this.last_hash = null;
             _this.refresh();
         });
     };
