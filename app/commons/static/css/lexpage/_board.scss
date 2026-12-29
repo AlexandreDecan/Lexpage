@@ -204,7 +204,7 @@
     }
   } // end of message-side
 
-  // The date and the flag on the first line, then the text, then the actions
+  // The date and the flag on the right of the first line, then the text, then the actions
   .message-content {
     position: relative;
     display: grid;
@@ -230,6 +230,7 @@
 
   .message-date {
     align-self: center;
+    text-align: right;
     font-size: $font-size-sm;
     line-height: 1.2;
 
