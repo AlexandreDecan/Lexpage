@@ -128,10 +128,10 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
 }
 
 .messaging-conversation .messaging-conversation-avatars {
-  width: 62px;
+  width: 104px;
 
-  :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
-    margin-left: -14px;
+  .avatar + .avatar {
+    margin-left: -7px;
   }
 }
 

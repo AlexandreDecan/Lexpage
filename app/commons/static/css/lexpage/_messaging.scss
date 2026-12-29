@@ -70,14 +70,15 @@
     display: block;
   }
 
-  // The correspondents, 3 at most. Same width for every conversation, so that the titles are aligned
+  // 3 correspondents at most, and the number of the other ones. Same width for every conversation, so that the titles
+  // are aligned
   .messaging-conversation-avatars {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 90px;
+    width: 118px;
 
     &:hover {
       text-decoration: none;
@@ -85,17 +86,8 @@
   }
 
   .messaging-conversation-others {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    font-size: $font-size-sm;
-    line-height: 26px;
-    text-align: center;
+    margin-left: 5px;
     color: $text-muted;
-    background-color: $info-bg-subtle;
-    border: $avatar-border;
-    border-radius: 50%;
-    box-shadow: $avatar-shadow;
   }
 
   // Above the link, which covers the whole conversation

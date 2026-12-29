@@ -27,13 +27,8 @@
     {% with message=box.thread.last_message number=box.thread.number %}
     <div class="messaging-conversation{% if not box.is_read %} messaging-conversation-unread{% endif %}">
         <a class="messaging-conversation-avatars" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}" data-bs-toggle="tooltip" title="{{ box.correspondents|join:', ' }}">
-        {% if box.correspondents|length == 1 %}
-            <img src="{{ box.correspondents.0.profile.avatar }}" alt="" class="avatar smallavatar"/>
-        {% elif box.correspondents|length <= 3 %}
-            {% for correspondent in box.correspondents %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar verysmallavatar"/>{% endfor %}
-        {% else %}
-            {% for correspondent in box.correspondents|slice:":2" %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar verysmallavatar"/>{% endfor %}<span class="messaging-conversation-others">+{{ box.correspondents|length|add:-2 }}</span>
-        {% endif %}
+            {% for correspondent in box.correspondents|slice:":3" %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar {% if box.correspondents|length == 1 %}smallavatar{% else %}verysmallavatar{% endif %}"/>{% endfor %}
+            {% if box.correspondents|length > 3 %}<span class="messaging-conversation-others">+{{ box.correspondents|length|add:-3 }}</span>{% endif %}
         </a>
 
         <div class="messaging-conversation-main">

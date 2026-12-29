@@ -44,8 +44,9 @@ class PostsTests(TestCase):
         Thread.objects.create_thread(self.user, "Many", "Hello!", targets)
         response = self.client.get(reverse("messaging_inbox"))
         self.assertContains(response, "Vous : Hello!")
-        # Two avatars, and the number of the other correspondents
-        self.assertContains(response, ">+3</span>")
+        # Three avatars, and the number of the other correspondents
+        self.assertContains(response, 'class="avatar verysmallavatar"', count=3)
+        self.assertContains(response, ">+2</span>")
 
     def test_create(self):
         response = self.client.get(reverse("messaging_create"))
