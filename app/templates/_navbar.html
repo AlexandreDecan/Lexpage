@@ -1,5 +1,4 @@
 {% load humanize %}
-{% load static %}
 
 {% if user.is_authenticated %}
     {% load notifications %}
@@ -131,9 +130,6 @@
                 <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fa-solid fa-chevron-down"></span>
                     <img src="{{ user.profile.avatar }}" class="avatar"/>
-                    {% if request.session.incognito %}
-                        <img src="{% static 'images/avatars/incognito.png' %}" data-bs-toggle="tooltip" data-bs-placement="left" class="avatar incognito" title="Mode incognito">
-                    {% endif %}
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><h6 class="dropdown-header">Ma messagerie</h6></li>

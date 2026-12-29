@@ -453,7 +453,7 @@ class Command(BaseCommand):
         sessions = [
             Session(
                 session_key=f"{self.rng.getrandbits(128):032x}",
-                session_data=store.encode({"incognito": False, "number": i}),
+                session_data=store.encode({"number": i}),
                 expire_date=expire,
             )
             for i in range(count)
