@@ -19,21 +19,19 @@
   background-size: 3px 100%;
 }
 
-// Icon-only button: no border, and a background when hovered
+// Icon-only button: no border, and a background when hovered. The variants (.btn-primary, .btn-warning...) set
+// their own color with --icon-button-* (see _components.scss), which take precedence over the arguments.
 @mixin icon-button($color: $icon-color, $hover-bg: $tint-strong) {
+  $color: var(--icon-button-color, #{$color});
   color: $color;
   background-color: $icon-button-bg;
   border-color: transparent;
 
   &:hover, &:focus-visible {
     color: $color;
-    background-color: $hover-bg;
+    background-color: var(--icon-button-hover-bg, #{$hover-bg});
     border-color: transparent;
   }
-}
-
-@mixin icon-button-danger {
-  @include icon-button($danger, rgba($danger, .1));
 }
 
 // Row of a list, whose background overflows from the text when hovered

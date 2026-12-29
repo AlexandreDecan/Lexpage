@@ -102,6 +102,20 @@ blockquote {
   );
 }
 
+// Color of the variants when they are displayed as icons, see the icon-button mixin
+@each $variant, $color in (
+  default: $btn-default-color,
+  primary: $primary,
+  info: $info,
+  warning: $warning,
+  danger: $danger,
+) {
+  .btn-#{$variant} {
+    --icon-button-color: #{$color};
+    --icon-button-hover-bg: #{rgba($color, .1)};
+  }
+}
+
 // Badges have a gray background unless a text-bg-* utility sets one.
 .badge {
   background-color: $gray-light;

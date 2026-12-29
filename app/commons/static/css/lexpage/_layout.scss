@@ -189,6 +189,9 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
 
 h2 .btn {
   @extend .btn-default;
+  // Neutral icons, without the color of .btn-default
+  --icon-button-color: initial;
+  --icon-button-hover-bg: initial;
   @include icon-button;
   padding: 5px 9px;
   text-shadow: none;

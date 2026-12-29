@@ -143,6 +143,11 @@ h2 {
   }
 }
 
+// The orange of the other themes is not readable on the pink hearts
+.btn-warning.btn-circle {
+  --icon-button-color: #{color.mix(black, $warning, 45%)};
+}
+
 // In the minichat, the button takes the height of the input
 .input-group > .btn.btn-circle {
   width: 2.6em;

@@ -69,10 +69,6 @@
 
     .btn {
       @include icon-button;
-
-      &.btn-danger {
-        @include icon-button-danger;
-      }
     }
   }
 }
@@ -247,11 +243,7 @@
     text-align: right;
 
     .btn {
-      @include icon-button($hover-bg: rgba($icon-color, .15));
-    }
-
-    .btn-danger {
-      @include icon-button-danger;
+      @include icon-button;
     }
   }
 
