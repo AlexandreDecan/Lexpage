@@ -68,13 +68,19 @@
     }
   }
 
-  // On small screens, the bell and the button of the menu are at the right of the name of the site
-  // A long name does not move them: they would be displayed above it
+  // On small screens, the button of the menu is at the left of the name of the site, and the bell and the account are at
+  // its right. A long name does not move them: they would be displayed below it
   @include media-breakpoint-down(md) {
     .navbar-brand {
       flex: 1 1 0;
       min-width: 0;
+      margin-right: 0;
       white-space: nowrap;
+    }
+
+    // Below the navbar
+    .navbar-collapse {
+      order: 1;
     }
   }
 
@@ -105,8 +111,10 @@
       padding-bottom: 15px;
     }
 
-    .navbar-bell {
-      margin-left: auto;
+    // Opens below the avatar, instead of making the navbar taller
+    #account_menu > .dropdown-menu {
+      position: absolute;
+      margin-top: 11px;
     }
 
     .dropdown-header {
@@ -220,6 +228,25 @@
     }
   }
 
+  // Only the avatar on small screens, centered in the navbar
+  @include media-breakpoint-down(md) {
+    #account_menu > .nav-link {
+      display: flex;
+      padding: 5px 8px;
+
+      > .fa-chevron-down {
+        display: none;
+      }
+
+      // The mask of the incognito mode is over the avatar
+      > .incognito {
+        position: absolute;
+        top: -2px;
+        left: auto;
+      }
+    }
+  }
+
   .navbar-right .avatar {
     position: relative;
     z-index: 1001;
@@ -238,7 +265,9 @@
     }
 
     @include media-breakpoint-down(md) {
-      --avatar-size: 40px;
+      --avatar-size: 30px;
+      float: none;
+      margin: 0;
     }
   }
 

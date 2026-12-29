@@ -10,6 +10,13 @@ $navbar-offset: 12px;  // space above the floating navbar
 $logo-size:     60px;
 $logo-overflow: 5px;   // on each side of the navbar (50px)
 
+@mixin logo {
+  width: $logo-size;
+  background: url('/static/images/lexpage/logo.svg') no-repeat bottom / 100% auto;
+  box-shadow: 0 0 5px rgba(0, 0, 0, .4);  // the same on each side, otherwise the logo looks lower than it is
+  transition: opacity .2s ease-in-out;
+}
+
 /*********** Floating navbar, aligned with the content */
 .navbar {
   box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .25);
@@ -44,28 +51,50 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
     }
 
     &::before {
+      @include logo;
       content: "";
       position: absolute;
       top: calc(50% - #{$logo-size * .5});  // whatever the height of the navbar
       left: 22px;
-      width: $logo-size;
       height: $logo-size;
-      background: url('/static/images/lexpage/logo.svg') no-repeat bottom / 100% auto;
       border-radius: $border-radius-lg;
-      box-shadow: 0 0 5px rgba(0, 0, 0, .4);  // the same on each side, otherwise the logo looks lower than it is
-      transition: opacity .2s ease-in-out;
     }
+  }
 
-    // The navbar is at the top of the screen on small screens, and so is the logo
-    @include media-breakpoint-down(md) {
-      padding: 14px 0 16px ($logo-size + 10px);
+  // On small screens, the logo is the button of the menu, with a chevron in the empty corner of the letter.
+  // The navbar is at the top of the screen, and so is the logo.
+  @include media-breakpoint-down(md) {
+    .navbar-brand {
+      padding: 14px 0 16px;
 
       &::before {
-        top: 0;
-        left: 16px;
-        height: $navbar-height + $logo-overflow;
+        display: none;
+      }
+    }
+
+    .navbar-toggler {
+      &, &:focus, &[aria-expanded="true"] {
+        @include logo;
         background-position: bottom -2px left 0;  // the top of the image is cut
-        border-radius: 0 0 $border-radius-lg $border-radius-lg;
+      }
+
+      position: relative;
+      align-self: flex-start;
+      height: $navbar-height + $logo-overflow;
+      margin: 0 8px (-$logo-overflow) 6px;
+      color: $brand-primary;
+      border-radius: 0 0 $border-radius-lg $border-radius-lg;
+
+      > .fa-bars {
+        --fa: "\f078";  // fa-chevron-down
+        position: absolute;
+        top: 9px;
+        right: 9px;
+        font-size: 15px;
+      }
+
+      &[aria-expanded="true"] > .fa-bars {
+        --fa: "\f077";  // fa-chevron-up
       }
     }
   }
@@ -82,7 +111,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   }
 
   // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
-  &.navbar-hidden .navbar-brand::before {
+  &.navbar-hidden .navbar-brand::before, &.navbar-hidden .navbar-toggler {
     opacity: 0;
   }
 }

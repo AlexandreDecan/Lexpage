@@ -131,18 +131,36 @@ $(document).ready(function() {
 
     refresh_embeds($("body"));
 
-    // Open navbar menu when hover, only if navbar is not collapsed
-    $('#navbarA-collapse .dropdown-toggle').closest('li').on('mouseenter', function(){
-        if (! $('#navbarA-collapse').hasClass('show'))
+    // Open navbar menu when hover, except on small screens: a tap also triggers this event, before the click
+    var navbar = document.getElementById('navbar');
+    function is_small_screen() {
+        return $('#navbar .navbar-toggler').is(':visible');
+    }
+    $('#navbar li.dropdown').on('mouseenter', function(){
+        if (!is_small_screen())
             bootstrap.Dropdown.getOrCreateInstance($(this).children('.dropdown-toggle')[0]).show();
     }).on('mouseleave', function() {
-        if (! $('#navbarA-collapse').hasClass('show')) {
+        if (!is_small_screen()) {
             var toggle = $(this).children('.dropdown-toggle')[0];
             bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
             // show() gives the focus to the toggle: do not leave it highlighted.
             toggle.blur();
         }
     });
+
+    // On small screens, the notifications and the menu of the account close the other menus when they are opened.
+    // The clicks are captured, as the notifications stop their propagation.
+    navbar.addEventListener('click', function (e) {
+        var toggle = e.target.closest('#notifications_toggle, #account_menu > .dropdown-toggle');
+        if (toggle && is_small_screen()) {
+            bootstrap.Collapse.getOrCreateInstance('#navbarA-collapse', {toggle: false}).hide();
+            navbar.querySelectorAll('.dropdown-toggle.show').forEach(function (other) {
+                if (other !== toggle) {
+                    bootstrap.Dropdown.getOrCreateInstance(other).hide();
+                }
+            });
+        }
+    }, true);
 
     // Ask for a confirmation before submitting a form with a .confirm-action button.
     var confirmedButton = null;
@@ -157,6 +175,6 @@ $(document).ready(function() {
     });
 
     // Auto-hide navbar on scroll
-    autohide_navbar(document.getElementById('navbar'));
+    autohide_navbar(navbar);
 });
 
