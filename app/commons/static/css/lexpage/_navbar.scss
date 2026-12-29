@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "../bootstrap" as *;
 @use "mixins" as *;
 @use "variables" as *;
@@ -335,8 +334,6 @@
 }
 
 .notification {
-  $confirm-color: color.adjust($danger, $lightness: -10%);
-
   display: flex;
   color: $text-muted;
   border-radius: $border-radius;
@@ -401,7 +398,7 @@
   .notification_confirm {
     display: none;
     text-align: right;  // next to the button
-    color: $confirm-color;
+    color: $danger;
   }
 
   // Buttons on the whole height, one above the other
@@ -464,7 +461,7 @@
     .notification_dismiss {
       &, &:hover, &:focus-visible {
         color: $white;
-        background-color: $confirm-color;
+        background-color: $danger;
       }
     }
   }

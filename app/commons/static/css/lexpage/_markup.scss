@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "../bootstrap" as *;
 @use "mixins" as *;
 @use "variables" as *;
@@ -128,33 +127,12 @@ form .markup-toolbar {
   }
 }
 
-// Background of the nested quotes: the deeper, the darker. $levels are the percentages of the brand color.
-@mixin quote-backgrounds($levels) {
-  $selector: "blockquote";
-
-  @each $level in $levels {
-    #{$selector} {
-      background-color: color.mix($brand-primary-alt, white, $level);
-    }
-
-    $selector: "#{$selector} blockquote";
-  }
-}
-
-.markdown, .bbcode {
-  @include quote-backgrounds(4% 11% 18% 25%);
-}
-
-// One level darker, over the background of the messages and of the preview
-.board-message .bbcode, .markup-preview {
-  @include quote-backgrounds(11% 18% 25% 32%);
-}
-
 .markdown, .bbcode {
   blockquote {
     margin: 12px 0;
     padding: 10px 16px;
     font-size: inherit;
+    background-color: rgba($info, .1);  // translucent: nested quotes are darker and darker
     border-left: 3px solid $info;
     border-radius: 0 $border-radius-control $border-radius-control 0;
 

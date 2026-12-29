@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "../bootstrap" as *;
 @use "mixins" as *;
 @use "variables" as *;
@@ -28,9 +27,9 @@
   padding: 11px 12px 11px 26px;
   @include list-row;
 
-  // Status of the thread: nothing if it is not followed, a pale dot if it is, a red one if it has new messages
+  // Status of the thread: nothing if it is not followed, a dot if it is, a red one if it has new messages
   &.board-threadlist-read::before, &.board-threadlist-updated::before {
-    @include status-dot(color.mix($info, white, 55%));
+    @include status-dot($info);
     position: absolute;
     top: 19px;
     left: 10px;
