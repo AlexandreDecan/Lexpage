@@ -167,9 +167,105 @@ class RemainingChars(MinichatSeleniumTests):
         self.scroll_to(self.button_element)
         self.button_element.click()
 
-        message = self.selenium.find_element(By.CSS_SELECTOR, ".contrib-messages .alert-danger")
+        message = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form .minichat-error:not(:empty)")
         self.assertNotIn('{"text":["Ce champ ne peut être vide."]}', message.text)
         self.assertIn("Ce champ ne peut être vide.", message.text)
+
+
+class SubmitTests(MinichatSeleniumTests):
+    fixtures = ["devel"]
+
+    IDLE = "f1d8"  # paper-plane
+    LOADING = "f110"  # spinner
+    ERROR = "f071"  # triangle-exclamation
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.wait_for_minichat()
+        Message.objects.all().delete()
+        self.input_element = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea")
+
+    def icon(self):
+        """Return the character that is really displayed, which depends on the order of the rules of Font Awesome."""
+        return self.selenium.execute_script(
+            """
+            var icon = document.querySelector("#minichat_form button[type=submit] span");
+            return getComputedStyle(icon, "::before").content.codePointAt(1).toString(16);
+            """
+        )
+
+    def error(self):
+        return self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form .minichat-error").text
+
+    def wait_until(self, condition):
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: condition())
+
+    def assertFails(self, text, error):
+        """Send given text, and check that the error is displayed and that the minichat is still refreshed."""
+        self.input_element.send_keys(text, Keys.ENTER)
+        self.wait_until(lambda: self.selenium.execute_script("return jQuery.active === 0;"))
+        self.assertIsNotNone(self.selenium.execute_script("return app_minichat.timeout_id;"), "No more refresh")
+        self.assertEqual(self.icon(), self.ERROR)
+        self.assertIn(error, self.error())
+        self.assertEqual(self.input_element.get_attribute("value"), text)
+
+    def test_late_substitution(self):
+        # The API returns a list of errors
+        date = datetime.datetime.now() - datetime.timedelta(minutes=6)
+        message = Message.objects.create(user=User.objects.get(username="user1"), text="Hello")
+        Message.objects.filter(pk=message.pk).update(date=date)  # the date is always set at creation
+        self.assertFails("s/Hello/Bye", "dans les 5 minutes")
+
+    def test_expired_session(self):
+        self.selenium.delete_cookie("sessionid")
+        self.assertFails("Hello", "Vous êtes déconnecté.")
+
+    def test_lost_connection(self):
+        # Nothing listens on this port
+        self.selenium.execute_script("$('#minichat_form').attr('action', 'http://127.0.0.1:1/');")
+        self.assertFails("Hello", "Vérifiez votre connexion")
+
+    def test_error_is_cleared_when_typing(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        self.input_element.send_keys("Hello")
+        self.assertEqual(self.icon(), self.IDLE)
+        self.assertEqual(self.error(), "")
+
+    def test_error_is_kept_when_leaving_the_field(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        self.input_element.send_keys(Keys.TAB)
+        self.assertEqual(self.icon(), self.ERROR)
+
+    def test_success_after_error(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        # Without any "input" event, that would clear the error
+        self.selenium.execute_script("arguments[0].value = 'Hello';", self.input_element)
+        self.input_element.send_keys(Keys.ENTER)
+        self.wait_until(lambda: self.input_element.get_attribute("value") == "")
+        self.assertEqual(self.icon(), self.IDLE)
+        self.assertEqual(self.error(), "")
+
+    def test_sent_only_once(self):
+        self.input_element.send_keys("Hello")
+        self.assertEqual(self.icon(), self.IDLE)
+        # In a single script, so that the first request cannot end before the second click
+        loading = self.selenium.execute_script(
+            """
+            var button = document.querySelector("#minichat_form button[type=submit]");
+            button.click();
+            button.click();
+            return getComputedStyle(button.querySelector("span"), "::before").content.codePointAt(1).toString(16);
+            """
+        )
+        self.wait_until(lambda: self.selenium.execute_script("return jQuery.active === 0;"))
+        self.assertEqual(Message.objects.count(), 1)
+        self.assertEqual(loading, self.LOADING)
+        self.assertEqual(self.icon(), self.IDLE)
+
+        # The next message can be sent
+        self.input_element.send_keys("World", Keys.ENTER)
+        self.wait_until(lambda: Message.objects.count() == 2)
 
 
 class SplitInputTests(MinichatSeleniumTests):

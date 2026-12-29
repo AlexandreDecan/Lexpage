@@ -5,6 +5,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this.split_delay = 5 * 60;
     this.timeout_id = null;
     this.last_hash = null;
+    this.is_sending = false;
 
     this.username = username;
     this.read_date = last_visit;
@@ -19,6 +20,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this._input_text_selector = null;
     this._remaining_chars_selector = null;
     this._backdrop_selector = null;
+    this._error_selector = null;
     this._split_tooltip = "Votre message sera scindé ici.";
 
     this.init = function() {
@@ -28,10 +30,10 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         _this._input_text_selector = _this.form_selector + " textarea";
         _this._remaining_chars_selector = _this.form_selector + " .minichat-remainingChars";
         _this._backdrop_selector = _this.form_selector + " .minichat-input-backdrop";
+        _this._error_selector = _this.form_selector + " .minichat-error";
 
         $(_this._button_selector).on('click', function(e) {
             e.preventDefault();
-            $(_this._button_selector).find('span').addClass('fa-spinner fa-spin');
             _this.post_message();
         });
 
@@ -52,6 +54,10 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
             }
         });
         $(_this._input_text_selector).on('input change', function() { _this.update_input(); });
+        // Not on "change", which also occurs when the field is left after a failure
+        $(_this._input_text_selector).on('input', function() {
+            if (!_this.is_sending) _this.show_state('fa-paper-plane');
+        });
         $(window).on('resize', function() { _this.update_input(); });
         _this.update_input();
 
@@ -151,8 +157,22 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         });
     };
 
+    this.show_state = function (icon, error) {
+        /* Display given icon in the button, and given error (or none) below the field. The previous icon is removed:
+        with several ones, the order of the rules of Font Awesome decides which one is displayed. */
+        var _this = this;
+
+        $(_this._button_selector).find('span').attr('class', 'fa-solid ' + icon);
+        $(_this._error_selector).text(error || "");
+    };
+
     this.post_message = function () {
         var _this = this;
+
+        // Prevent the message from being sent twice
+        if (_this.is_sending) return;
+        _this.is_sending = true;
+        _this.show_state('fa-spinner fa-spin');
 
         // Prevent race condition
         _this.stop_timer();
@@ -171,17 +191,24 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
                 }
                 contrib_message("info", "Une notification a été envoyée à " + beautified_users + ".")
             }
-            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin fa-triangle-exclamation btn-warning');
+            _this.is_sending = false;
+            _this.show_state('fa-paper-plane');
             $(_this._input_text_selector).val("");
             _this.update_input();
             _this.refresh();
         }).fail(function(data, textStatus) {
-            $(_this._button_selector).find('span').removeClass('fa-spinner fa-spin').addClass('fa-triangle-exclamation');
-            if (data.responseJSON) {
-                contrib_message("danger", data.responseJSON['text'].join(' '));
+            _this.is_sending = false;
+            var error;
+            if (data.status === 0) {
+                error = "Message non envoyé. Vérifiez votre connexion et réessayez.";
+            } else if (data.status === 403) {
+                error = "Vous êtes déconnecté. Rechargez la page pour vous identifier.";
             } else {
-                contrib_message("danger", "Erreur lors de l'envoi du message, veuillez contacter le webmaster.")
+                // The API returns either {field: [errors]}, [errors] or {detail: error}
+                error = $.map(data.responseJSON || [], function (e) { return e; }).join(' ')
+                    || "Erreur lors de l'envoi du message, veuillez contacter le webmaster.";
             }
+            _this.show_state('fa-triangle-exclamation', error);
             console.log(data);
             console.log(data.responseText);
             _this.refresh();
