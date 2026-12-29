@@ -123,15 +123,16 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
 }
 
 /*********** Stacked avatars */
-.board-threadlist .board-threadlist-avatar a + a .avatar {
+.board-threadlist .board-threadlist-avatar a + a .avatar,
+.messaging-conversation .messaging-conversation-avatars .avatar + .avatar {
   margin-left: -11px;
 }
 
 .messaging-conversation .messaging-conversation-avatars {
-  width: 104px;
+  width: 100px;
 
-  .avatar + .avatar {
-    margin-left: -7px;
+  @include media-breakpoint-down(md) {
+    width: 76px;
   }
 }
 

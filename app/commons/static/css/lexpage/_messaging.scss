@@ -78,7 +78,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 118px;
+    gap: 0 4px;  // same space as in the lists of threads
+    width: 122px;
 
     &:hover {
       text-decoration: none;
@@ -86,7 +87,6 @@
   }
 
   .messaging-conversation-others {
-    margin-left: 5px;
     color: $text-muted;
   }
 
@@ -130,8 +130,16 @@
   @include media-breakpoint-down(md) {
     grid-template-columns: auto minmax(0, 1fr) auto;
 
+    // The number of the other correspondents is below the avatars
     .messaging-conversation-avatars {
       grid-row: 1 / 3;
+      flex-wrap: wrap;
+      width: 98px;
+    }
+
+    .messaging-conversation-others {
+      width: 100%;
+      text-align: center;
     }
 
     .messaging-conversation-metadata {
@@ -144,8 +152,11 @@
       margin-left: 8px;
     }
 
+    // The star is above the menu
     .messaging-conversation-actions {
       grid-area: 1 / 3 / 3;
+      display: flex;
+      flex-direction: column;
     }
   }
 }
