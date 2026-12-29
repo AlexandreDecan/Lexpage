@@ -46,8 +46,12 @@
   padding: 10px 4px 10px 12px;
   @include list-row;
 
-  .messaging-conversation-title, .messaging-conversation-text {
+  .messaging-conversation-title {
     display: block;
+    overflow-wrap: anywhere;  // long words
+  }
+
+  .messaging-conversation-text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
