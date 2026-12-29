@@ -240,7 +240,7 @@ if [ -f "$CURRENT_FILE" ]; then
   echo "Actuellement déployée : ${CUR_VERSION} (${CUR_COMMIT}), image ${CUR_IMAGE}"
   if git -C "$ROOT" cat-file -e "${CUR_COMMIT}^{commit}" 2>/dev/null && [ "$CUR_COMMIT" != "$COMMIT" ]; then
     echo "Commits à déployer (20 au plus) :"
-    git -C "$ROOT" log --oneline "${CUR_COMMIT}..HEAD" | head -20 | sed 's/^/  /'
+    git -C "$ROOT" log --oneline -20 "${CUR_COMMIT}..HEAD" | sed 's/^/  /'
     changed="$(git -C "$ROOT" diff --name-only "${CUR_COMMIT}" HEAD -- 'app/*/migrations/*.py' | sed 's/^/  /')"
     if [ -n "$changed" ]; then echo "Migrations modifiées ou ajoutées :"; echo "$changed"; else echo "Aucune migration nouvelle."; fi
   fi
