@@ -32,15 +32,6 @@
       border-radius: $border-radius-sm;
     }
   }
-
-  // Mask drawn over the avatar of the navbar, see _navbar.scss
-  &.incognito {
-    position: relative;
-    top: calc(-.25 * var(--avatar-size));
-    background: none;
-    border: none;
-    box-shadow: none;
-  }
 }
 
 /*********** List of the profiles */

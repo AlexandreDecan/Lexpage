@@ -126,10 +126,8 @@ class LoginView(DefaultLoginView):
         response = super().form_valid(form)
 
         remember_me = form.cleaned_data["remember_me"]
-        incognito = form.cleaned_data["incognito"]
         if not remember_me:
             self.request.session.set_expiry(0)
-        self.request.session["incognito"] = incognito
         messages.success(self.request, f"Bienvenue {self.request.user.get_username()} !")
 
         return response

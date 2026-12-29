@@ -70,15 +70,12 @@ class LexpageSeleniumTestCase(LiveServerBase):
         with self.wait_for_page_load():
             confirm_button.click()
 
-    def login(self, username="user1", password="user1", incognito=False):
+    def login(self, username="user1", password="user1"):
         self.go(reverse("auth_login"))
         username_input = self.selenium.find_element(By.NAME, "username")
         username_input.send_keys(username)
         password_input = self.selenium.find_element(By.NAME, "password")
         password_input.send_keys(password)
-
-        if incognito:
-            self.selenium.find_element(By.NAME, "incognito").click()
 
         with self.wait_for_page_load():
             self.selenium.find_element(By.XPATH, '//button[text()="S\'identifier"]').click()

@@ -262,16 +262,6 @@
       float: none;
       margin: 0;
     }
-
-    // The mask is over the avatar, instead of next to it
-    &.incognito {
-      margin-right: -70px;  // width and margin of the avatar, which floats
-      box-shadow: none;
-
-      @include media-breakpoint-down(md) {
-        margin: 0 0 0 calc(-1 * var(--avatar-size));
-      }
-    }
   }
 
   &.navbar-hidden {

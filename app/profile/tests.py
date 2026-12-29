@@ -45,6 +45,22 @@ class AuthViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("_auth_user_id", self.client.session)
 
+    def test_last_visit(self):
+        """The date of the last visit is always updated by the pages, but not by the redirection after the login."""
+        profiles = Profile.objects.filter(user__username="user1")
+        profiles.update(last_visit=None)
+        self.client.get(reverse("homepage"))
+        response = self.client.post(reverse("auth_login"), {"username": "user1", "password": "user1"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(profiles.get().last_visit)
+
+        # Session opened when the site still had an incognito mode
+        session = self.client.session
+        session["incognito"] = True
+        session.save()
+        self.client.get(reverse("homepage"))
+        self.assertIsNotNone(profiles.get().last_visit)
+
     def test_logout(self):
         self.login()
         response = self.client.post(reverse("auth_logout"), follow=True)

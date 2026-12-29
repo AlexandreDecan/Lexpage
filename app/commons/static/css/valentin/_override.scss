@@ -111,13 +111,6 @@ h2 {
   &:hover {
     animation: valentin-heartbeat 1.2s ease-in-out infinite;
   }
-
-  // Glasses drawn over the avatar of the navbar, not an avatar
-  &.incognito {
-    mask: none;
-    animation: none;
-    background: none;
-  }
 }
 
 /*********** Heart-shaped round buttons */
