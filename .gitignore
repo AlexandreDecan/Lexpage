@@ -36,6 +36,7 @@ deploy/lexpage.env
 deploy/.env
 deploy/.current-image
 deploy/.previous-image
+deploy/.previous-backup
 deploy/static_pub/
 deploy/media_pub/
 deploy/backups/

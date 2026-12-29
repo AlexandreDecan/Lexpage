@@ -5,7 +5,8 @@
 #
 # Usage : deploy/backup.sh [--dir RÉPERTOIRE] [--keep N]
 #   --dir   répertoire des sauvegardes (défaut : LEXPAGE_BACKUP_DIR ou ./backups, relatif à deploy/)
-#   --keep  ne conserver que les N sauvegardes les plus récentes de ce répertoire (défaut : tout garder)
+#   --keep  ne conserver que les N sauvegardes les plus récentes de ce répertoire (défaut : tout garder),
+#           plus celle dont `update.sh --rollback --restore-db` a besoin (citée dans .previous-backup)
 #
 # pg_dump s'exécute DANS le conteneur du service `db` de compose.prod.yaml (`docker compose exec`), par le socket local :
 # sa version est celle du serveur, aucun client PostgreSQL n'est requis sur l'hôte et aucun mot de passe ne circule (ni
@@ -86,8 +87,10 @@ mv "$PARTIAL" "$FILE"
 log "Sauvegarde écrite dans ${FILE} ($(du -h "$FILE" | cut -f1))"
 
 if [ -n "$KEEP" ]; then
-  # Rotation : supprime les sauvegardes les plus anciennes au-delà de N.
-  find "$BACKUP_DIR" -maxdepth 1 -name 'lexpage-*.dump' -printf '%T@ %p\n' \
+  # Rotation : supprime les sauvegardes les plus anciennes au-delà de N, sauf celle du retour arrière.
+  PROTECTED="$(cut -d' ' -f2- "${LEXPAGE_STATE_DIR:-.}/.previous-backup" 2>/dev/null || true)"
+  PROTECTED="${PROTECTED##*/}"
+  find "$BACKUP_DIR" -maxdepth 1 -name 'lexpage-*.dump' ! -name "$PROTECTED" -printf '%T@ %p\n' \
     | sort -rn | tail -n "+$((KEEP + 1))" | cut -d' ' -f2- | xargs -r rm -f --
 fi
 
