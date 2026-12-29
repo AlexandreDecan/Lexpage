@@ -201,7 +201,6 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         A notification keeps its place in the list, and its state is shown by the bell.
         """
         titles = ["salut3", "salut2", "salut1"]
-        self.refresh_with(action="")  # They are only marked as read with a button if they have no link
         self.assertEqual(self.titles(), titles)
         self.assertEqual(self.bell().text, "3")
         for index, key in enumerate("321"):
@@ -234,7 +233,7 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         self.assertEqual(
             labels,
             {
-                ("1", False): ["Ouvrir"],
+                ("1", False): ["Ouvrir", "Marquer comme lue"],
                 ("2", False): ["Marquer comme lue"],
                 ("1", True): ["Ouvrir", "Marquer comme non lue", "Supprimer"],
                 ("2", True): ["Marquer comme non lue", "Supprimer"],
@@ -314,6 +313,25 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         self.assertEqual(self.count(".confirm"), 1)
         dismiss.send_keys(Keys.SHIFT, Keys.TAB)
         self.assertEqual(self.count(".confirm"), 0)
+
+    def test_click(self):
+        """
+        Opened by a click, the list stays open when it is drawn again or when one of its buttons is used.
+        """
+        heading = self.selenium.find_element(By.CSS_SELECTOR, "h2")
+        toggle = self.selenium.find_element(By.ID, "notifications_toggle")
+        toggle.click()
+        ActionChains(self.selenium).move_to_element(heading).perform()
+        self.assertTrue(self.is_open())
+        Notification.objects.create(recipient=self.user, app="test", key="4", title="salut4")
+        self.selenium.execute_script("app_notifications.refresh();")
+        self.wait_for_notifications()
+        self.assertEqual(self.titles(), ["salut4", "salut3", "salut2", "salut1"])
+        self.click(self.button("1", "mark"))
+        self.assertEqual(self.count(".unread"), 3)
+        self.assertTrue(self.is_open())
+        toggle.click()
+        self.assertFalse(self.is_open())
 
     def test_error(self):
         """

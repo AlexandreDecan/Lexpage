@@ -132,6 +132,7 @@
     }
 
     @include media-breakpoint-only(md) {
+      margin-inline: 0;
       padding: 9px;
     }
 
@@ -182,7 +183,14 @@
     --#{$prefix}dropdown-spacer: 0;
 
     @include media-breakpoint-up(md) {
+      top: 100%;
+      left: 0;
       margin-top: 4px;
+
+      &.dropdown-menu-end {
+        right: 0;
+        left: auto;
+      }
 
       // Keeps the menu open while the pointer goes from the link to the menu
       &::before {
@@ -207,24 +215,27 @@
     }
   }
 
-  // The notifications open on hover, or when the bell is tapped (see notifications.js)
-  #notifications_container.open {
-    > .nav-link {
+  // A click opens a menu until another click, on its toggle or elsewhere (Bootstrap). The menus also open on hover,
+  // unless one of them was opened by a click. The toggle keeps the focus when a click closes its menu, which therefore
+  // closes even if the pointer is still over it.
+  @include media-breakpoint-up(md) {
+    &:not(:has(.dropdown-toggle.show)) .dropdown:hover > .dropdown-toggle:not(:focus) {
       background-color: $navbar-default-link-hover-bg;
-    }
 
-    > .dropdown-menu {
-      display: block;
-      right: 0;
-      left: auto;
-
-      @include media-breakpoint-down(md) {
-        position: fixed;
-        top: $navbar-height + 6px;
-        right: 10px;
-        left: 10px;
-        width: auto;
+      + .dropdown-menu {
+        display: block;
       }
+    }
+  }
+
+  // As wide as the screen
+  @include media-breakpoint-down(md) {
+    .notification_list {
+      position: fixed;
+      top: $navbar-height + 6px;
+      right: 10px;
+      left: 10px;
+      width: auto;
     }
   }
 
@@ -236,6 +247,22 @@
 
       > .fa-chevron-down {
         display: none;
+      }
+    }
+  }
+
+  // The avatar stays next to its chevron, even if the name of the site is long
+  @include media-breakpoint-only(md) {
+    #account_menu > .nav-link {
+      display: flex;
+      min-height: 38px;  // as tall as the other links
+
+      > .fa-chevron-down {
+        align-self: center;
+      }
+
+      > .avatar {
+        flex: none;
       }
     }
   }
@@ -308,29 +335,41 @@
 }
 
 .notification {
-  $button-tint: color.mix($info-text, white, 18%);
   $confirm-color: color.adjust($danger, $lightness: -10%);
 
   display: flex;
-  background-color: $tint;
+  color: $text-muted;
   border-radius: $border-radius;
   overflow: hidden;  // for the corners of the buttons
+  transition: background-color .15s ease-out;
+
+  &:hover {
+    background-color: $tint;
+  }
 
   + .notification {
     margin-top: 4px;
   }
 
-  // Same red bar as the new messages of the minichat
+  // Same red bar as the new messages of the minichat, and same background as the posts of the home page
   &.unread {
-    background-color: $tint-strong;
+    color: $body-color;
+    background-color: $tint;
     box-shadow: inset 3px 0 0 $new-message-color;
+
+    &:hover {
+      background-color: $tint-strong;
+    }
+
+    .notification_icon {
+      color: $icon-color;
+    }
   }
 
   .notification_icon {
     flex: none;
     width: 42px;
     padding: 10px 0 0 12px;
-    color: $icon-color;
   }
 
   .notification_content {
@@ -383,27 +422,33 @@
       font-size: 16px;
       border: 0;
       border-radius: 0;
-      color: $info-text;
-      background-color: $tint-strong;
+      color: inherit;
+      background-color: $gray-lighter;
 
       &:hover, &:focus-visible {
-        background-color: $button-tint;
+        color: $white;
+        background-color: $info;
       }
 
       &:focus-visible {
         box-shadow: inset 0 0 0 2px $info-text;
       }
     }
-
-    .notification_main:hover, .notification_main:focus-visible {
-      color: $white;
-      background-color: $info-text;
-    }
   }
 
-  // Darker than the background
-  &.unread .notification_main {
-    background-color: $button-tint;
+  &.unread .btn:not(:hover, :focus-visible) {
+    color: $info;
+    background-color: $tint-strong;
+  }
+
+  // The action of an unread notification is what is expected from the user
+  &.unread .btn.notification_show {
+    color: $white;
+    background-color: $info;
+
+    &:hover, &:focus-visible {
+      background-color: $brand-primary;
+    }
   }
 
   // The first click on the delete button asks for a second one

@@ -1,12 +1,3 @@
-{% if error %}
-    <a href="javascript: app_notifications.refresh();" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
-        <span class="badge faded"><span class="fa-solid fa-bell-slash"></span></span>
-    </a>
-{% else %}
-    <a id="notifications_toggle" href="#" role="button" aria-label="Notifications ({{ unread }} non lue{% if unread > 1 %}s{% endif %})" class="nav-link dropdown-toggle{% if data|length == 0 %} d-none{% endif %}">
-        <span class="badge{% if unread == 0 %} faded{% endif %}"><span class="fa-solid fa-bell"></span> {{ unread or "" }}</span>
-    </a>
-    <div class="dropdown-menu dropdown-menu-end notification_list">
       <div class="notification_items">
     {% for notification in data %}
        <div id="notification_{{ notification.id }}" class="notification{% if not notification.is_read %} unread{% endif %}">
@@ -21,13 +12,13 @@
           </div>
           <div class="notification_buttons">
             {% if notification.show_url %}
-            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_main" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
+            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_show" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
             {% endif %}
             {% if notification.is_read %}
             <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme non lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-regular fa-bell"></span></button>
             <button type="button" id="notification_{{ notification.id }}_dismiss" class="btn notification_dismiss" title="Supprimer" data-method="DELETE" data-url="{{ notification.dismiss_url }}"><span class="fa-regular fa-trash-can"></span></button>
-            {% elif not notification.show_url %}
-            <button type="button" id="notification_{{ notification.id }}_mark" class="btn notification_main" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
+            {% else %}
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
             {% endif %}
           </div>
         </div>
@@ -36,5 +27,3 @@
       {% if unread < data|length %}
       <div class="notification_footer">Les notifications lues sont supprimées après 7 jours.</div>
       {% endif %}
-    </div>
-{% endif %}

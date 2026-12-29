@@ -6,16 +6,16 @@
 // Displayed above the toolbar, over what precedes it, so that the textarea neither moves nor is covered
 .emoji-popup {
   position: relative;
-  z-index: $zindex-sticky;  // below the navbar
+  z-index: $zindex-popover;  // above the navbar, on the pages that have little room above the toolbar
 
   .emoji-popup-content {
     position: absolute;
     bottom: 6px;
     right: -6px;
     left: -6px;
-    // Low enough to fit between the navbar and the toolbar, even on the pages that only have a title above it
-    height: 206px;
-    scroll-margin: ($navbar-height + 20px) 0 12px;
+    // Fits between the top of the page and the toolbar, even on the pages that only have a title above it
+    height: 250px;
+    scroll-margin: 12px 0;
     overflow: hidden;
     @include popup($border-radius-lg);
 

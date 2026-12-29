@@ -54,6 +54,17 @@ a[name] {
   padding-inline: 20px;
 }
 
+// On the largest screens, the sidebar has its own width and the content takes the remaining one
+@include media-breakpoint-up(xl) {
+  .sidebar {
+    width: $sidebar-width;
+  }
+
+  .col-xl {
+    min-width: 0;  // a long line of code does not make it wider
+  }
+}
+
 @include media-breakpoint-down(md) {
   .container, .row {
     --#{$prefix}gutter-x: 20px;
@@ -174,6 +185,11 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
 
   .active > .page-link {
     font-weight: 600;
+  }
+
+  // The ellipsis is not a disabled button
+  .disabled > span.page-link {
+    color: $gray-light;
   }
 
   // All the pages on a single line on phones
