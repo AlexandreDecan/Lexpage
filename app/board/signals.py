@@ -54,8 +54,6 @@ def create_mention_notification(user, message):
     """
     author = message.author.get_username()
     description = format_html("{} vous a mentionné dans la discussion <em>{}</em>.", author, message.thread.title)
-    if len(description) > Notification._meta.get_field("description").max_length:
-        description = format_html("{} vous a mentionné dans une discussion.", author)
 
     Notification.objects.get_or_create(
         recipient=user,
