@@ -33,11 +33,10 @@
     }
   }
 
-  &.incognito{
-    position:relative;
-    left:-70px;
-    top:-20px;
-    margin-right:-70px;
+  // Mask drawn over the avatar of the navbar, see _navbar.scss
+  &.incognito {
+    position: relative;
+    top: calc(-.25 * var(--avatar-size));
     background: none;
     border: none;
     box-shadow: none;

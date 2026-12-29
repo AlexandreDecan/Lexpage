@@ -14,6 +14,7 @@ from board.models import Message as BoardMessage
 from board.models import Thread
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
 from minichat.models import Message
+from notifications.models import Notification
 
 
 class FrontendSeleniumTests(LexpageSeleniumTestCase):
@@ -256,6 +257,93 @@ class NavbarTests(FrontendSeleniumTests):
 
         self.selenium.execute_script("window.scrollTo(0, 500);")
         WebDriverWait(self.selenium, self.timeout).until(lambda _: "navbar-hidden" not in navbar.get_attribute("class"))
+
+    def test_incognito_mask_is_over_the_avatar(self):
+        self.login(incognito=True)
+        size = self.selenium.get_window_size()
+        self.addCleanup(self.selenium.set_window_size, size["width"], size["height"])
+        for width in (1024, 800, 500):
+            self.selenium.set_window_size(width, 768)
+            with self.subTest(width=width):
+                avatar, mask = self.selenium.find_elements(By.CSS_SELECTOR, "#account_menu .avatar")
+                self.assertAlmostEqual(mask.rect["x"], avatar.rect["x"], delta=1)
+                self.assertAlmostEqual(mask.rect["width"], avatar.rect["width"], delta=1)
+                self.assertLess(abs(mask.rect["y"] - avatar.rect["y"]), avatar.rect["height"] / 2)
+
+
+class MobileNavbarTests(FrontendSeleniumTests):
+    """Navbar on small screens: the menu of the site is at the left, the bell and the account are at the right."""
+
+    TOGGLES = {
+        "site": ".navbar-toggler",
+        "notifications": "#notifications_toggle",
+        "account": "#account_menu > .dropdown-toggle",
+    }
+    MENUS = {
+        "site": "#navbarA-collapse.show",
+        "notifications": "#notifications_container.open .notification_list",
+        "account": "#account_menu > .dropdown-menu.show",
+    }
+
+    def setUp(self):
+        super().setUp()
+        size = self.selenium.get_window_size()
+        self.addCleanup(self.selenium.set_window_size, size["width"], size["height"])
+        self.selenium.set_window_size(500, 900)
+
+    def position(self, css_selector):
+        return self.selenium.find_element(By.CSS_SELECTOR, css_selector).rect["x"]
+
+    def click(self, css_selector):
+        self.wait_for(css_selector).click()
+
+    def assertOpened(self, *names):
+        for name, css_selector in self.MENUS.items():
+            with self.subTest(menu=name):
+                condition = EC.visibility_of_element_located((By.CSS_SELECTOR, css_selector))
+                wait = WebDriverWait(self.selenium, self.timeout)
+                (wait.until if name in names else wait.until_not)(condition)
+
+    def test_menus(self):
+        Notification.objects.create(recipient=self.user, app="test", key="1", title="Bonjour")
+        self.login()
+        self.wait_for(self.TOGGLES["notifications"])
+        selectors = [self.TOGGLES["site"], ".navbar-brand", self.TOGGLES["notifications"], self.TOGGLES["account"]]
+        positions = [self.position(selector) for selector in selectors]
+        self.assertEqual(positions, sorted(positions))
+
+        # Each menu replaces the previous one. The pointer also hovers the account before the click
+        for name in ("account", "site", "account"):
+            self.click(self.TOGGLES[name])
+            self.assertOpened(name)
+        self.click(self.TOGGLES["account"])
+        self.assertOpened()
+
+        # The notifications open when the pointer is over them, and the click closes the other menus
+        for name in ("site", "account"):
+            self.click(self.TOGGLES[name])
+            self.assertOpened(name)
+            self.click(self.TOGGLES["notifications"])
+            self.assertOpened("notifications")
+
+    def test_account_menu(self):
+        self.login()
+        self.click(self.TOGGLES["account"])
+        self.assertIn("Voir mon profil", self.wait_for(self.MENUS["account"]).text)
+        navbar = self.selenium.find_element(By.ID, "navbar")
+        self.assertLess(navbar.size["height"], 60)  # the menu is below the navbar, not in it
+
+    def test_logged_out(self):
+        self.go()
+        self.assertEqual(self.selenium.find_elements(By.ID, "account_menu"), [])
+        self.click(self.TOGGLES["site"])
+        self.assertIn("Discussions", self.wait_for(self.MENUS["site"]).text)
+        with self.wait_for_page_load():
+            self.click(".navbar-right .nav-link")
+        self.assertTrue(self.selenium.current_url.endswith(reverse("auth_login")))
+        with self.wait_for_page_load():
+            self.click(".navbar-brand")
+        self.assertEqual(self.selenium.current_url, self.live_server_url + reverse("homepage"))
 
 
 class ContribMessageTests(FrontendSeleniumTests):

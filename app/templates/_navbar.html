@@ -8,6 +8,12 @@
 
 <nav class="navbar navbar-expand-md fixed-top" id="navbar">
   <div class="container">
+    <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
+            aria-controls="navbarA-collapse" aria-expanded="false">
+      <span class="visually-hidden">Menu</span>
+      <span class="fa-solid fa-bars"></span>
+    </button>
+
     <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
 
     {% if user.is_authenticated %}
@@ -17,12 +23,6 @@
         </div>
       </div>
     {% endif %}
-
-    <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
-            aria-controls="navbarA-collapse" aria-expanded="false">
-      <span class="visually-hidden">Menu</span>
-      <span class="fa-solid {% if user.is_authenticated %}fa-bars{% else %}fa-right-to-bracket{% endif %}"></span>
-    </button>
 
     <div class="collapse navbar-collapse" id="navbarA-collapse">
       <ul class="navbar-nav navbar-menus">
@@ -123,8 +123,7 @@
           </ul><!-- menu -->
         </li><!-- site -->
       </ul><!-- navbar-->
-
-
+    </div><!-- navbar collapse -->
 
     {% if user.is_authenticated %}
         <ul class="navbar-nav navbar-right">
@@ -170,6 +169,5 @@
             });
         </script>
     {% endif %}
-    </div><!-- navbar collapse -->
   </div><!-- container -->
 </nav>
