@@ -243,13 +243,11 @@
   }
 
   .message-flag, .message-actions {
-    margin-right: -8px;
+    margin-right: -8px;  // horizontal padding of .btn-sm: aligns the last icon with the text
     text-align: right;
 
     .btn {
       @include icon-button($hover-bg: rgba($icon-color, .15));
-      padding: 4px 8px;
-      font-size: $font-size-sm;
     }
 
     .btn-danger {

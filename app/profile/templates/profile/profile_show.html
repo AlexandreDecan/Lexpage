@@ -5,7 +5,7 @@
 
 {% block content %}
 
-    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="float-end btn btn-xs btn-info"
+    <h3>{{ profile.username }} {% if user.is_authenticated %}<a class="float-end btn btn-sm btn-info"
             data-bs-toggle="tooltip"
             href="{% url 'messaging_create' profile.username %}">
             <span class="fa-solid fa-envelope"></span> envoyer un message</a>{% endif %}</h3>

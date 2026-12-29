@@ -126,7 +126,7 @@ et peut y remplacer toute variable marquée `!default`. `@import` n'est plus uti
 Les éléments partiels communs sont dans le dossier *lexpage*, décomposés en fichiers dont la sémantique est assez facile
 à identifier. Le fichier *_variables.scss* règle les variables de Bootstrap 5 pour conserver l'apparence historique
 du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_components.scss* reprend les quelques
-composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.btn-xs`, `.dl-horizontal`).
+composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.dl-horizontal`).
 
 **Templates JavaScript.** Ils sont précompilés, et leur rendu est effectué dans le navigateur. Leurs valeurs sont
 échappées, sauf avec le filtre `safe`. Les filtres propres au site (`naturalDay`, `naturalMoment`, `time`, `isAfter` et

@@ -102,11 +102,6 @@ blockquote {
   );
 }
 
-// Extra small button
-.btn-xs {
-  @include button-size($padding-xs-vertical, $padding-xs-horizontal, $font-size-sm, $border-radius-sm);
-}
-
 // Badges have a gray background unless a text-bg-* utility sets one.
 .badge {
   background-color: $gray-light;
