@@ -47,7 +47,21 @@
             {% else %}
                 <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Ajouter une étoile" formaction="{% url 'messaging_mark_starred' box.thread.pk %}{{ next }}"><span class="fa-regular fa-star"></span></button>
             {% endif %}
-            <button type="button" class="btn btn-sm btn-circle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions"><span class="fa-solid fa-ellipsis-vertical"></span></button>
+            {# The other actions are in a menu on small screens #}
+            <span class="d-none d-md-inline">
+                {% if box.is_read %}
+                <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Marquer comme non lue" formaction="{% url 'messaging_mark_unread' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye-slash"></span></button>
+                {% else %}
+                <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Marquer comme lue" formaction="{% url 'messaging_mark_read' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye"></span></button>
+                {% endif %}
+                {% if box.is_archived %}
+                <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Vers la boîte de réception" formaction="{% url 'messaging_mark_unarchived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-inbox"></span></button>
+                {% else %}
+                <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Archiver" formaction="{% url 'messaging_mark_archived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-box-archive"></span></button>
+                {% endif %}
+                <button type="submit" class="btn btn-danger btn-sm btn-circle confirm-action" data-bs-toggle="tooltip" title="Supprimer" formaction="{% url 'messaging_mark_deleted' box.thread.pk %}{{ next }}"><span class="fa-regular fa-trash-can"></span></button>
+            </span>
+            <button type="button" class="btn btn-sm btn-circle d-md-none" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions"><span class="fa-solid fa-ellipsis-vertical"></span></button>
             <ul class="dropdown-menu dropdown-menu-end">
                 {% if box.is_read %}
                 <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_unread' box.thread.pk %}{{ next }}"><span class="fa-regular fa-eye-slash fa-fw"></span> Marquer comme non lue</button></li>
