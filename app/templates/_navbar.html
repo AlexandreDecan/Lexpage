@@ -18,7 +18,12 @@
     {% if user.is_authenticated %}
       <div class="navbar-nav navbar-bell">
         <div class="nav-item dropdown" id="notifications_container">
-          <!-- Content dynamically set -->
+          {# The bell and the list are filled by notifications.js #}
+          <a id="notifications_error" href="javascript: app_notifications.refresh();" class="nav-link d-none" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
+            <span class="badge faded"><span class="fa-solid fa-bell-slash"></span></span>
+          </a>
+          <a id="notifications_toggle" href="#" class="nav-link dropdown-toggle d-none" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"></a>
+          <div class="dropdown-menu dropdown-menu-end notification_list d-none"></div>
         </div>
       </div>
     {% endif %}

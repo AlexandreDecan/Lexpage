@@ -314,6 +314,25 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         dismiss.send_keys(Keys.SHIFT, Keys.TAB)
         self.assertEqual(self.count(".confirm"), 0)
 
+    def test_click(self):
+        """
+        Opened by a click, the list stays open when it is drawn again or when one of its buttons is used.
+        """
+        heading = self.selenium.find_element(By.CSS_SELECTOR, "h2")
+        toggle = self.selenium.find_element(By.ID, "notifications_toggle")
+        toggle.click()
+        ActionChains(self.selenium).move_to_element(heading).perform()
+        self.assertTrue(self.is_open())
+        Notification.objects.create(recipient=self.user, app="test", key="4", title="salut4")
+        self.selenium.execute_script("app_notifications.refresh();")
+        self.wait_for_notifications()
+        self.assertEqual(self.titles(), ["salut4", "salut3", "salut2", "salut1"])
+        self.click(self.button("1", "mark"))
+        self.assertEqual(self.count(".unread"), 3)
+        self.assertTrue(self.is_open())
+        toggle.click()
+        self.assertFalse(self.is_open())
+
     def test_error(self):
         """
         The list is drawn again after an error, without the spinner of the button.

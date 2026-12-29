@@ -4,10 +4,10 @@ function Notifications(container, url) {
     this.timer_delay = 10;
     this.timeout_id = null;
     this.last_hash = null;
-    this.touched = false;
 
     this.content_url = url;
-    this.template = "notifications/notifications.html";
+    this.bell_template = "notifications/bell.html";
+    this.list_template = "notifications/notifications.html";
 
     this.container_selector = container;
     this.vanilla_title = document.title.replace(/\((\d+)\)/g,'⟨$1⟩'); // Mind "⟨" != "(";
@@ -22,12 +22,6 @@ function Notifications(container, url) {
             container.find('.confirm').removeClass('confirm');
         }
 
-        function close() {
-            container.removeClass('open');
-            container.find('.notification_list').css('min-height', '');
-            cancel_confirmation();
-        }
-
         container.on('click', 'button[data-url]', function () {
             var notification = $(this).closest('.notification');
             if ($(this).is('.notification_dismiss') && !notification.is('.confirm')) {
@@ -39,46 +33,13 @@ function Notifications(container, url) {
         });
 
         container.on('click', function (e) {
-            // Disable click event to prevent dropdown closing
-            e.stopPropagation();
             if (!$(e.target).closest('.notification_dismiss').length) {
                 cancel_confirmation();
             }
-        });
-
-        // Allow to show notifications on mouse over
-        container.on('mouseenter', function () {
-            // A tap also triggers this event, before the click
-            if (!_this.touched) {
-                container.addClass('open');
-            }
-        }).on('mouseleave', close).on('focusout', function (e) {
+        }).on('focusout hidden.bs.dropdown', cancel_confirmation).on('mouseleave', function () {
+            container.find('.notification_list').css('min-height', '');
             cancel_confirmation();
-            if (e.relatedTarget && !container[0].contains(e.relatedTarget)) {
-                close();
-            }
         });
-
-        // On touch screens and with the keyboard, the bell opens and closes the notifications.
-        // A tap elsewhere closes them too.
-        container.on('click', '.dropdown-toggle', function (e) {
-            e.preventDefault();
-            if (_this.touched) {
-                container.toggleClass('open');
-            }
-        }).on('keydown', '.dropdown-toggle', function (e) {
-            // Not left to the click: browsers do not agree on how to tell that it comes from the keyboard
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                container.toggleClass('open');
-            }
-        });
-        document.addEventListener('touchstart', function (e) {
-            _this.touched = true;
-            if (!container[0].contains(e.target)) {
-                close();
-            }
-        }, {passive: true});
 
         _this.refresh();
     };
@@ -114,33 +75,38 @@ function Notifications(container, url) {
         var data = content.data || [];
         var unread = data.filter(function (notification) { return !notification.is_read; }).length;
 
-        // The elements are replaced: keep the focus, the scrolling, and the height of a list under the pointer.
-        // If the list became shorter, the pointer could end up outside of it, and the list would close or stay open.
-        var focused = container.find(':focus').attr('id');
-        var scroll = container.find('.notification_items').scrollTop();
-        var height = container.is('.open:hover') && !_this.touched ? container.find('.notification_list').outerHeight() : '';
+        var toggle = container.find('#notifications_toggle');
+        var list = container.find('.notification_list');
 
-        // The tooltip of the error is outside of the container: it has to be removed too
-        container.find("[data-bs-toggle='tooltip']").each(function () {
-            bootstrap.Tooltip.getOrCreateInstance(this).dispose();
-        });
-        container.html(nunjucks.render(_this.template, {
-            data: data, unread: unread, error: content.error
-        }));
-        activate_tooltips(container);
-        container.find('.notification_list').css('min-height', height);
-        container.find('.notification_items').scrollTop(scroll);
+        // The elements are replaced: keep the focus, the scrolling, and the height of a list that is only open because
+        // the pointer is over it. If the list became shorter, the pointer could end up outside of it, which closes it.
+        var focused = list.find(':focus').attr('id');
+        var scroll = list.find('.notification_items').scrollTop();
+        var hovered = container.is(':hover') && !toggle.is('.show');
+        list.css('min-height', hovered ? list.outerHeight() : '');
+
+        toggle.html(nunjucks.render(_this.bell_template, {unread: unread}))
+            .attr('aria-label', "Notifications (" + unread + " non lue" + (unread > 1 ? "s" : "") + ")")
+            .toggleClass('d-none', !data.length);
+        list.html(nunjucks.render(_this.list_template, {data: data, unread: unread})).toggleClass('d-none', !data.length);
+        container.find('#notifications_error').toggleClass('d-none', !content.error);
+        activate_tooltips(list);
+
+        list.find('.notification_items').scrollTop(scroll);
         if (focused) {
-            // The bell, if the element no longer exists
-            container.find('#notifications_toggle, #' + focused).last().trigger('focus');
+            var element = list.find('#' + focused);
+            if (element.length) {
+                element.trigger('focus');
+            } else if (!hovered) {
+                toggle.trigger('focus');
+            }
         }
 
         // Update title
         document.title = (unread ? "(" + unread + ") " : "") + _this.vanilla_title;
 
         if (!data.length) {
-            // Close container, if needed
-            container.removeClass('open');
+            bootstrap.Dropdown.getOrCreateInstance(toggle[0]).hide();
         }
     };
 

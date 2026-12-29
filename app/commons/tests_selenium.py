@@ -231,21 +231,67 @@ class TooltipTests(FrontendSeleniumTests):
 
 
 class NavbarTests(FrontendSeleniumTests):
-    """Bootstrap navbar: menus open on hover, and the navbar hides when scrolling down."""
+    """Bootstrap navbar: menus open on hover or with a click, and the navbar hides when scrolling down."""
 
-    def test_menu_opens_on_hover(self):
-        self.go()
-        toggle = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[0]
-        ActionChains(self.selenium).move_to_element(toggle).perform()
-        menu = self.wait_for("#navbarA-collapse .dropdown-menu.show")
-        self.assertIn("Liste des billets", menu.text)
+    def move_to(self, element):
+        ActionChains(self.selenium).move_to_element(element).perform()
 
-        # Leave the menu for an element far from it (the menu may cover the first title of the page)
-        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
-        ActionChains(self.selenium).move_to_element(outside).perform()
+    def assertOpened(self, *names):
+        menus = self.selenium.find_elements(By.CSS_SELECTOR, "#navbar .dropdown")
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.invisibility_of_element_located((By.CSS_SELECTOR, "#navbarA-collapse .dropdown-menu.show"))
+            lambda _: (
+                [
+                    menu.find_element(By.CSS_SELECTOR, ".dropdown-toggle").text.strip()
+                    for menu in menus
+                    if menu.find_element(By.CSS_SELECTOR, ".dropdown-menu").is_displayed()
+                ]
+                == list(names)
+            )
         )
+
+    def test_menus(self):
+        """
+        A menu opens on hover until the pointer leaves it, or with a click until another one.
+        """
+        self.go()
+        posts, board = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[:2]
+        # An element far from the menus (they may cover the first title of the page)
+        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+
+        self.move_to(posts)
+        self.assertOpened("Billets")
+        self.move_to(self.selenium.find_element(By.LINK_TEXT, "Liste des billets"))
+        self.assertOpened("Billets")
+        self.move_to(board)
+        self.assertOpened("Discussions")
+        self.move_to(outside)
+        self.assertOpened()
+
+        # It stays open when the pointer leaves it, even to another menu
+        posts.click()
+        self.assertOpened("Billets")
+        self.move_to(board)
+        self.assertOpened("Billets")
+        self.move_to(outside)
+        self.assertOpened("Billets")
+        outside.click()
+        self.assertOpened()
+
+        # A second click closes it, although the pointer is still over it, and it can be opened on hover again
+        posts.click()
+        self.assertOpened("Billets")
+        posts.click()
+        self.assertOpened()
+        self.move_to(outside)
+        self.move_to(posts)
+        self.assertOpened("Billets")
+
+        # A click on another menu replaces it
+        posts.click()
+        board.click()
+        self.assertOpened("Discussions")
+        ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform()
+        self.assertOpened()
 
     def test_navbar_hides_on_scroll_down_and_shows_on_scroll_up(self):
         self.go()
@@ -269,7 +315,7 @@ class MobileNavbarTests(FrontendSeleniumTests):
     }
     MENUS = {
         "site": "#navbarA-collapse.show",
-        "notifications": "#notifications_container.open .notification_list",
+        "notifications": ".notification_list.show",
         "account": "#account_menu > .dropdown-menu.show",
     }
 
@@ -300,19 +346,27 @@ class MobileNavbarTests(FrontendSeleniumTests):
         positions = [self.position(selector) for selector in selectors]
         self.assertEqual(positions, sorted(positions))
 
-        # Each menu replaces the previous one. The pointer also hovers the account before the click
-        for name in ("account", "site", "account"):
+        # Each menu replaces the previous one
+        for name in ("account", "site", "notifications", "account", "notifications", "site"):
             self.click(self.TOGGLES[name])
             self.assertOpened(name)
-        self.click(self.TOGGLES["account"])
-        self.assertOpened()
 
-        # The notifications open when the pointer is over them, and the click closes the other menus
-        for name in ("site", "account"):
-            self.click(self.TOGGLES[name])
-            self.assertOpened(name)
-            self.click(self.TOGGLES["notifications"])
-            self.assertOpened("notifications")
+        # They stay open when the pointer moves, until a click on their button or elsewhere, or Escape
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".footer")
+        self.click(self.TOGGLES["site"])
+        self.assertOpened()
+        for name in self.TOGGLES:
+            for close in (
+                lambda name=name: self.click(self.TOGGLES[name]),
+                outside.click,
+                ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform,
+            ):
+                self.click(self.TOGGLES[name])
+                self.assertOpened(name)
+                ActionChains(self.selenium).move_to_element(outside).perform()
+                self.assertOpened(name)
+                close()
+                self.assertOpened()
 
     def test_account_menu(self):
         self.login()

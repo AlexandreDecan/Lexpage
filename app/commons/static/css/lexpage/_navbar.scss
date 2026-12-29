@@ -183,7 +183,14 @@
     --#{$prefix}dropdown-spacer: 0;
 
     @include media-breakpoint-up(md) {
+      top: 100%;
+      left: 0;
       margin-top: 4px;
+
+      &.dropdown-menu-end {
+        right: 0;
+        left: auto;
+      }
 
       // Keeps the menu open while the pointer goes from the link to the menu
       &::before {
@@ -208,24 +215,27 @@
     }
   }
 
-  // The notifications open on hover, or when the bell is tapped (see notifications.js)
-  #notifications_container.open {
-    > .nav-link {
+  // A click opens a menu until another click, on its toggle or elsewhere (Bootstrap). The menus also open on hover,
+  // unless one of them was opened by a click. The toggle keeps the focus when a click closes its menu, which therefore
+  // closes even if the pointer is still over it.
+  @include media-breakpoint-up(md) {
+    &:not(:has(.dropdown-toggle.show)) .dropdown:hover > .dropdown-toggle:not(:focus) {
       background-color: $navbar-default-link-hover-bg;
-    }
 
-    > .dropdown-menu {
-      display: block;
-      right: 0;
-      left: auto;
-
-      @include media-breakpoint-down(md) {
-        position: fixed;
-        top: $navbar-height + 6px;
-        right: 10px;
-        left: 10px;
-        width: auto;
+      + .dropdown-menu {
+        display: block;
       }
+    }
+  }
+
+  // As wide as the screen
+  @include media-breakpoint-down(md) {
+    .notification_list {
+      position: fixed;
+      top: $navbar-height + 6px;
+      right: 10px;
+      left: 10px;
+      width: auto;
     }
   }
 

@@ -106,7 +106,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
       padding-top: 10px;
     }
 
-    #notifications_container.open > .dropdown-menu {
+    .notification_list {
       top: $navbar-height + 12px;
     }
   }

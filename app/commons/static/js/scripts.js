@@ -27,10 +27,6 @@ function autohide_navbar(navbar) {
                 navbar.querySelectorAll('.dropdown-toggle.show').forEach(function (toggle) {
                     bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
                 });
-                // The notifications open on hover, see notifications.js
-                navbar.querySelectorAll('.dropdown.open').forEach(function (dropdown) {
-                    dropdown.classList.remove('open');
-                });
             } else if (current < previous && navbar.classList.contains('navbar-hidden')) {
                 navbar.classList.remove('navbar-hidden');
                 navbar.style.top = '';
@@ -131,36 +127,27 @@ $(document).ready(function() {
 
     refresh_embeds($("body"));
 
-    // Open navbar menu when hover, except on small screens: a tap also triggers this event, before the click
-    var navbar = document.getElementById('navbar');
-    function is_small_screen() {
-        return $('#navbar .navbar-toggler').is(':visible');
-    }
-    $('#navbar li.dropdown').on('mouseenter', function(){
-        if (!is_small_screen())
-            bootstrap.Dropdown.getOrCreateInstance($(this).children('.dropdown-toggle')[0]).show();
-    }).on('mouseleave', function() {
-        if (!is_small_screen()) {
-            var toggle = $(this).children('.dropdown-toggle')[0];
-            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
-            // show() gives the focus to the toggle: do not leave it highlighted.
-            toggle.blur();
-        }
+    // A menu closed by a click on its toggle does not open on hover while the toggle has the focus (see _navbar.scss):
+    // it opens again the next time the pointer comes over it
+    $('#navbar .dropdown').on('mouseleave', function () {
+        $(this).children('.dropdown-toggle:not(.show)').trigger('blur');
     });
 
-    // On small screens, the notifications and the menu of the account close the other menus when they are opened.
-    // The clicks are captured, as the notifications stop their propagation.
-    navbar.addEventListener('click', function (e) {
-        var toggle = e.target.closest('#notifications_toggle, #account_menu > .dropdown-toggle');
-        if (toggle && is_small_screen()) {
-            bootstrap.Collapse.getOrCreateInstance('#navbarA-collapse', {toggle: false}).hide();
-            navbar.querySelectorAll('.dropdown-toggle.show').forEach(function (other) {
-                if (other !== toggle) {
-                    bootstrap.Dropdown.getOrCreateInstance(other).hide();
-                }
-            });
+    // On small screens, the menu of the site closes as the other ones: with a click elsewhere, or Escape
+    var navbar = document.getElementById('navbar');
+    function close_site_menu() {
+        bootstrap.Collapse.getOrCreateInstance('#navbarA-collapse', {toggle: false}).hide();
+    }
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#navbarA-collapse, .navbar-toggler')) {
+            close_site_menu();
         }
-    }, true);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            close_site_menu();
+        }
+    });
 
     // Ask for a confirmation before submitting a form with a .confirm-action button.
     var confirmedButton = null;
