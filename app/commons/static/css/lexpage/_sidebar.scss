@@ -31,6 +31,9 @@
 
 #minichat_form .btn {
   @include icon-button;
+  // Centers the icon whatever the font, as in the markup toolbar
+  display: inline-flex;
+  align-items: center;
   background-color: $tint;
   border-color: $line;
   border-radius: 0 $border-radius-control $border-radius-control 0;
