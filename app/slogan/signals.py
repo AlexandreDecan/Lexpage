@@ -15,15 +15,14 @@ from .models import Slogan
 def new_slogan_notification(sender, instance, created, **kwargs):
     if created and not instance.is_visible:
         recipients = User.objects.filter(groups__name="SloganTeam")
+        description = format_html(
+            "Le slogan <em>{}</em> proposé par {} est en attente de validation.", instance.slogan, instance.author
+        )
         for recipient in recipients:
             Notification.objects.get_or_create(
                 recipient=recipient,
-                title="Nouveau slogan",
-                description=format_html(
-                    "Le slogan <em>{}</em> a été proposé par {} et doit être validé pour être visible.",
-                    instance.slogan,
-                    instance.author,
-                ),
+                title="Slogan à valider",
+                description=description,
                 action=reverse("admin:slogan_slogan_changelist"),
                 app="slogan",
                 key=instance.pk,
@@ -32,9 +31,9 @@ def new_slogan_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=Slogan)
 @signal_ignore_fixture
-def remove_notifications_when_approved(sender, instance, created, **kwargs):
+def mark_notifications_read_when_approved(sender, instance, created, **kwargs):
     if not created and instance.is_visible:
-        Notification.objects.filter(app="slogan", key=instance.pk).delete()
+        Notification.objects.filter(app="slogan", key=instance.pk).mark_read()
 
 
 @receiver(post_delete, sender=Slogan)

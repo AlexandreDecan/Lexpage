@@ -11,9 +11,9 @@ from notifications.models import Notification
 
 
 class Command(BaseCommand):
-    help = "Send a mail notification for (unread) pending notifications."
+    help = "Send a mail notification for unread notifications."
 
-    # A mail will be sent only if there exists a pending notification
+    # A mail will be sent only if there exists an unread notification
     # that is older than min_delay and younger than max_delay
     min_delay = datetime.timedelta(days=2)
     max_delay = datetime.timedelta(days=3)
@@ -25,11 +25,11 @@ class Command(BaseCommand):
 
     def send_mail_notification(self, user):
         """
-        Send a mail to the user with a list of its pending notifications.
+        Send a mail to the user with a list of its unread notifications.
         """
 
         # Get its notifications
-        notifications = Notification.objects.filter(recipient=user)
+        notifications = Notification.objects.unread().filter(recipient=user)
 
         # Render the mail template
         context = {"user": user, "notifications": notifications, **global_settings()}
@@ -52,8 +52,8 @@ class Command(BaseCommand):
         min_date = now() - Command.min_delay
         max_date = now() - Command.max_delay
 
-        # Retrieve the list of pending notifications
-        notifications = Notification.objects.filter(date__gte=max_date, date__lt=min_date)
+        # Retrieve the list of unread notifications
+        notifications = Notification.objects.unread().filter(date__gte=max_date, date__lt=min_date)
 
         # Send a mail to each user to warn.
         for user in {notification.recipient for notification in notifications}:

@@ -372,6 +372,26 @@ class ApiTests(APITestCase):
         # Check that fake3 has a notification
         self.assertIn("world", Notification.objects.get(recipient=users[2]).description)
 
+    def test_notification_state_after_message_update(self):
+        users = [User.objects.create_user(username) for username in ("fake1", "fake2", "fake3")]
+        self.client.login(username="user1", password="user1")
+        self.client.post(reverse("minichat_post"), {"text": "hello @fake1 @fake2 @fake3"})
+        read, unread, deleted = (Notification.objects.get(recipient=user) for user in users)
+        read.mark_read()
+        deleted.delete()
+
+        self.client.post(reverse("minichat_post"), {"text": "s/hello/<world>"})
+        for notification, text in ((read, "hello @fake1"), (unread, "&lt;world&gt; @fake1")):
+            before = (notification.date, notification.read_at)
+            notification.refresh_from_db()
+            self.assertEqual((notification.date, notification.read_at), before)
+            self.assertIn(text, notification.description)
+        self.assertFalse(Notification.objects.filter(recipient=users[2]).exists())
+
+        # Only the unread notifications are removed with the mention
+        self.client.post(reverse("minichat_post"), {"text": "s/@fake1 @fake2/personne"})
+        self.assertEqual(Notification.objects.get(app="minichat"), read)
+
     def test_multiple_notifications(self):
         for username in ("user2", "user3"):
             User.objects.create_user(username=username, email=f"{username}@example.com", password="top_secret")

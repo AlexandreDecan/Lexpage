@@ -129,7 +129,7 @@ du site (texte en 14 px, gouttières de 30 px, largeurs de conteneur), et *_comp
 composants de Bootstrap 3 que Bootstrap 5 a retirés (`.well`, `.btn-default`, `.btn-xs`, `.dl-horizontal`).
 
 **Templates JavaScript.** Ils sont précompilés, et leur rendu est effectué dans le navigateur. Leurs valeurs sont
-échappées, sauf avec le filtre `safe`. Les filtres propres au site (`naturalDay`, `relativeDate`, `time`, `isAfter` et
+échappées, sauf avec le filtre `safe`. Les filtres propres au site (`naturalDay`, `naturalMoment`, `time`, `isAfter` et
 `highlightAnchor`) sont dans `app/commons/static/js/nunjucks.filters.js`.
 
 ## Comment tester localement ?

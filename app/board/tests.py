@@ -305,6 +305,13 @@ class MentionTests(TestCase):
         message.modify(self.author, "Salut @bob")
         self.assertEqual(self.notified(message), {"bob"})
 
+        # Once read, it is only removed with the message
+        Notification.objects.get(recipient=self.bob, app="board").mark_read()
+        message.modify(self.author, "Salut")
+        self.assertEqual(self.notified(message), {"bob"})
+        message.delete()
+        self.assertFalse(Notification.objects.filter(app="board").exists())
+
     def test_notification_on_deletion(self):
         message = self.post("Salut @alice")
         message.delete()
@@ -326,6 +333,24 @@ class MentionTests(TestCase):
         )
         self.assertEqual(Notification.objects.filter(recipient=self.alice, app="board").count(), 2)
         self.assertEqual(self.notified(mention), {"alice"})
+
+    def test_moderation_notification(self):
+        User.objects.create_superuser("moderator", "moderator@example.com", "moderator")
+        first, second = self.post("Premier", author=self.alice), self.post("Second", author=self.alice)
+        self.client.login(username="moderator", password="moderator")
+        form = {"text": "...", "moderated": True}
+        self.client.post(reverse("board_message_moderate", kwargs={"message": first.pk}), form)
+        # Another moderation in the same thread
+        self.client.post(reverse("board_message_moderate", kwargs={"message": second.pk}), form)
+        notifications = Notification.objects.filter(recipient=self.alice)
+        self.assertEqual(
+            [notification.action for notification in notifications],
+            [first.get_absolute_url(), second.get_absolute_url()],
+        )
+
+        # Removed with the message it is about
+        first.delete()
+        self.assertEqual(notifications.get().action, second.get_absolute_url())
 
     def test_feedback_on_reply(self):
         self.post("Premier message")

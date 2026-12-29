@@ -44,6 +44,10 @@ def mention_notification_key(message):
     return f"mention-{message.pk}"
 
 
+def moderation_notification_key(message):
+    return f"moderated-{message.pk}"
+
+
 def create_mention_notification(user, message):
     """
     Warn given user that he was mentioned (with @username) in given message.
@@ -75,8 +79,8 @@ def send_mention_notifications_on_message_creation(sender, instance, created, **
 @signal_ignore_fixture
 def update_mention_notifications_on_message_edition(sender, instance, **kwargs):
     """
-    Notify the users that are newly mentioned, and remove the notification of the users that are no longer
-    mentioned. The notification of users that are still mentioned is left untouched.
+    Notify the users that are newly mentioned, and remove the unread notification of the users that are no
+    longer mentioned. The notification of users that are still mentioned is left untouched.
     """
     if instance.pk is None:
         return
@@ -92,7 +96,7 @@ def update_mention_notifications_on_message_edition(sender, instance, **kwargs):
     old_recipients = old_message.parse_anchors()
     new_recipients = instance.parse_anchors()
 
-    Notification.objects.filter(
+    Notification.objects.unread().filter(
         app="board", key=mention_notification_key(instance), recipient__in=old_recipients - new_recipients
     ).delete()
 
@@ -101,5 +105,6 @@ def update_mention_notifications_on_message_edition(sender, instance, **kwargs):
 
 
 @receiver(pre_delete, sender=Message)
-def remove_mention_notifications_on_message_deletion(sender, instance, **kwargs):
-    Notification.objects.filter(app="board", key=mention_notification_key(instance)).delete()
+def remove_notifications_on_message_deletion(sender, instance, **kwargs):
+    keys = (mention_notification_key(instance), moderation_notification_key(instance))
+    Notification.objects.filter(app="board", key__in=keys).delete()

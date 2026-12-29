@@ -38,7 +38,6 @@ const bundles = [
     'dayjs/dayjs.min.js',
     'dayjs/locale/fr.js',
     'dayjs/plugin/calendar.js',
-    'dayjs/plugin/relativeTime.js',
   ]],
 ];
 
