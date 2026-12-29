@@ -87,21 +87,6 @@ blockquote {
   );
 }
 
-// Secondary actions: tinted, as the buttons of the markup toolbar
-.btn-info {
-  @include button-variant(
-    $tint-strong,
-    $tint-strong,
-    $info-text,
-    $hover-background: $line,
-    $hover-border: $line,
-    $hover-color: $brand-primary,
-    $active-background: $line,
-    $active-border: $line,
-    $active-color: $brand-primary
-  );
-}
-
 // Color of the variants when they are displayed as icons, see the icon-button mixin
 @each $variant, $color in (
   default: $btn-default-color,

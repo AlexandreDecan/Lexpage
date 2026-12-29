@@ -30,6 +30,9 @@
 }
 
 #minichat_form .btn {
+  // Same color as the icons of the titles, instead of the one of .btn-default
+  --icon-button-color: initial;
+  --icon-button-hover-bg: initial;
   @include icon-button;
   // Centers the icon whatever the font, as in the markup toolbar
   display: inline-flex;
