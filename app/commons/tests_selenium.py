@@ -258,6 +258,18 @@ class NavbarTests(FrontendSeleniumTests):
         self.selenium.execute_script("window.scrollTo(0, 500);")
         WebDriverWait(self.selenium, self.timeout).until(lambda _: "navbar-hidden" not in navbar.get_attribute("class"))
 
+    def test_incognito_mask_is_over_the_avatar(self):
+        self.login(incognito=True)
+        size = self.selenium.get_window_size()
+        self.addCleanup(self.selenium.set_window_size, size["width"], size["height"])
+        for width in (1024, 800, 500):
+            self.selenium.set_window_size(width, 768)
+            with self.subTest(width=width):
+                avatar, mask = self.selenium.find_elements(By.CSS_SELECTOR, "#account_menu .avatar")
+                self.assertAlmostEqual(mask.rect["x"], avatar.rect["x"], delta=1)
+                self.assertAlmostEqual(mask.rect["width"], avatar.rect["width"], delta=1)
+                self.assertLess(abs(mask.rect["y"] - avatar.rect["y"]), avatar.rect["height"] / 2)
+
 
 class MobileNavbarTests(FrontendSeleniumTests):
     """Navbar on small screens: the menu of the site is at the left, the bell and the account are at the right."""
