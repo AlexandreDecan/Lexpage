@@ -35,7 +35,8 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   @each $breakpoint, $width in $container-max-widths {
     @if $breakpoint != sm {
       @include media-breakpoint-up($breakpoint) {
-        width: $width - $grid-gutter-width;
+        width: calc(100% - #{$grid-gutter-width});
+        max-width: $width - $grid-gutter-width;
       }
     }
   }

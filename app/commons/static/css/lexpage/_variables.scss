@@ -107,7 +107,7 @@ $padding-large-horizontal:  16px;
 
 
 //== Grid
-// Bootstrap 3 gutters and container widths. Its breakpoints were 768px (sm), 992px (md) and 1200px (lg):
+// Bootstrap 3 gutters and container widths, but the largest one. Its breakpoints were 768px (sm), 992px (md) and 1200px (lg):
 // they are Bootstrap 5's md, lg and xl.
 
 $grid-gutter-width:       30px;
@@ -115,8 +115,10 @@ $container-max-widths: (
   sm: 100%,
   md: 750px,
   lg: 970px,
-  xl: 1170px
+  xl: 1230px
 );
+// Width of the sidebar on the largest screens. On the other ones, it is a column of the grid.
+$sidebar-width:           322px;
 
 
 //== Components
