@@ -83,9 +83,10 @@ class Thread(models.Model):
             User.objects.filter(board_post__thread=self)
             .annotate(msg=models.Count("board_post"), first_msg=models.Min("board_post__date"))
             .order_by("-msg", "first_msg")
+            .select_related("profile")
         )
 
-        first = Message.objects.filter(thread=self).first().author
+        first = Message.objects.filter(thread=self).select_related("author__profile").first().author
 
         return [first, *(author for author in most_active if author != first)][:n]
 

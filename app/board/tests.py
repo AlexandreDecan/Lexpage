@@ -33,6 +33,30 @@ class ThreadViewsTests(TestCase):
             response = self.client.get(reverse(url))
             self.assertEqual(response.status_code, 200, url)
 
+    def test_threadlist_sends_every_author(self):
+        # The CSS chooses how many avatars are displayed, and computes the number of hidden ones from --total
+        thread = Thread.objects.create(title="Crowded", slug="crowded")
+        authors = [User.objects.create_user(f"author{i}") for i in range(15)]
+        for author in authors:
+            Message.objects.create(author=author, thread=thread, text="Hello")
+
+        response = self.client.get(reverse("board_latests"))
+        self.assertContains(response, 'style="--total: 15"', count=1)
+        for author in authors:
+            self.assertContains(response, f'title="{author.username}" class="avatar verysmallavatar"', count=1)
+
+    def test_most_active_authors_loads_the_profiles(self):
+        thread = Thread.objects.create(title="Crowded", slug="crowded")
+        authors = [User.objects.create_user(f"author{i}") for i in range(5)]
+        for author in [*authors, authors[3]]:
+            Message.objects.create(author=author, thread=thread, text="Hello")
+
+        with self.assertNumQueries(2):
+            most_active = thread.most_active_authors()
+            self.assertEqual([author.profile.user_id for author in most_active], [author.pk for author in most_active])
+        # The author of the thread, then the most active ones
+        self.assertEqual(most_active, [authors[0], authors[3], authors[1], authors[2], authors[4]])
+
     def test_threadshow_previous_message(self):
         # The last message of the previous page is only displayed from the second page
         thread = self.threads[0]

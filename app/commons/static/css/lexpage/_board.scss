@@ -5,6 +5,23 @@
 
 /* ********** Board ***/
 
+// Only display the $n first avatars of a thread, followed by the number of hidden ones, if any.
+// --total is the number of authors, set by the template.
+@mixin visible-avatars($n) {
+  a:nth-of-type(n + #{$n + 1}) {
+    display: none;
+
+    ~ .board-threadlist-avatar-extra {
+      display: inline-block;
+    }
+  }
+
+  .board-threadlist-avatar-extra::before {
+    counter-reset: extra calc(var(--total) - #{$n});
+    content: "+" counter(extra);
+  }
+}
+
 .board-threadlist {
   position: relative;
   clear: both;
@@ -53,10 +70,18 @@
     }
 
     .board-threadlist-avatar-extra {
-      display: inline-block;
+      display: none;
       width: 30px;
       text-align: center;
       color: $text-muted;
+    }
+
+    @include media-breakpoint-down(md) {
+      @include visible-avatars(1);
+    }
+
+    @include media-breakpoint-up(md) {
+      @include visible-avatars($threadlist-avatars);
     }
   }
 
