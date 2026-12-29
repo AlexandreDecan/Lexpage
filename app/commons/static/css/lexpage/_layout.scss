@@ -176,6 +176,11 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
     font-weight: 600;
   }
 
+  // The ellipsis is not a disabled button
+  .disabled > span.page-link {
+    color: $gray-light;
+  }
+
   // All the pages on a single line on phones
   @include media-breakpoint-down(md) {
     gap: 2px;
