@@ -42,7 +42,7 @@
             {% if user.is_authenticated %}
               {% if perms.blog.can_approve %}
                 <li><h6 class="dropdown-header">Administrer</h6></li>
-                <li><a class="dropdown-item" href="{% url 'blog_pending_list' %}"> <span class="fa-regular fa-fw fa-clock"></span>Billets en attente</a></li>
+                <li><a class="dropdown-item" href="{% url 'blog_pending_list' %}"> <span class="fa-solid fa-fw fa-hourglass-half"></span> Billets en attente</a></li>
               {% endif %}
             {% endif %}
           </ul><!-- menu -->
@@ -58,14 +58,14 @@
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouvelle discussion</a></li>
 
             <li><h6 class="dropdown-header">Discussions</h6></li>
-            <li><a class="dropdown-item" href="{% url 'board_latests' %}"><span class="fa-solid fa-fw fa-play"></span> Discussions récentes</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_latests' %}"><span class="fa-regular fa-fw fa-clock"></span> Discussions récentes</a></li>
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed' %}"><span class="fa-regular fa-fw fa-eye"></span> Discussions suivies</a></li>
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed_unread' %}"><span class="fa-regular fa-fw fa-eye-slash"></span> Nouveaux messages</a></li>
 
             <li><h6 class="dropdown-header">Archives</h6></li>
-            <li><a class="dropdown-item" href="{% url 'board_archives' %}"><span class="fa-regular fa-fw fa-comments"></span> Liste des discussions</a></li>
-            <li><a class="dropdown-item" href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des messages</a></li>
-            <li><a class="dropdown-item" href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Messages du minichat</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des discussions</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-align-left"></span> Liste des messages</a></li>
+            <li><a class="dropdown-item" href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-box-archive"></span> Messages du minichat</a></li>
           </ul><!-- menu -->
         </li><!-- discussions -->
 
@@ -83,7 +83,7 @@
             <li><h6 class="dropdown-header">Compte</h6></li>
             {% if user.is_authenticated %}
               <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li><a class="dropdown-item disabled" href="#"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-user-plus"></span> S'inscrire</a></li>
               <li>
                 <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
                   {% csrf_token %}
@@ -92,7 +92,7 @@
               </li>
             {% else %}
               <li><a class="dropdown-item" href="{% url 'auth_login' %}"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
+              <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-solid fa-fw fa-user-plus"></span> S'inscrire</a></li>
               <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</a></li>
             {% endif %}
 
@@ -102,16 +102,16 @@
 
         <li class="nav-item dropdown">
           <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          <span class="fa-solid fa-magnifying-glass"></span> Autres
+          <span class="fa-solid fa-ellipsis"></span> Autres
           </a>
           <ul class="dropdown-menu">
             <li><h6 class="dropdown-header">Recherche</h6></li>
             <li><a class="dropdown-item" href="{% url 'search' %}"><span class="fa-solid fa-fw fa-magnifying-glass"></span> Rechercher sur le site</a></li>
 
             <li><h6 class="dropdown-header">À propos</h6></li>
-            <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-info"></span> À propos/contact</a></li>
+            <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-circle-info"></span> À propos/contact</a></li>
             <li><a class="dropdown-item" href="https://www.github.com/AlexandreDecan/Lexpage"><span class="fa-solid fa-fw fa-code"></span> Code source</a></li>
-            <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Liste des slogans</a></li>
+            <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-bullhorn"></span> Liste des slogans</a></li>
 
             {% if user.is_staff %}
               <li><h6 class="dropdown-header">Administrer</h6></li>
@@ -138,7 +138,7 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><h6 class="dropdown-header">Ma messagerie</h6></li>
-                    <li><a class="dropdown-item" href="{% url 'messaging_create' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Nouvelle conversation</a></li>
+                    <li><a class="dropdown-item" href="{% url 'messaging_create' %}"><span class="fa-regular fa-fw fa-envelope"></span> Nouvelle conversation</a></li>
                     <li><a class="dropdown-item" href="{% url 'messaging_inbox' %}"><span class="fa-solid fa-fw fa-inbox"></span> Boîte de réception</a></li>
                     <li><h6 class="dropdown-header">Mon {{ SITE_NAME }}</h6></li>
                     <li><a class="dropdown-item" href="{% url 'profile_show' user %}"><span class="fa-solid fa-fw fa-user"></span> Voir mon profil</a></li>

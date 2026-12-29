@@ -160,7 +160,7 @@ function board_selection_quote(target) {
     the selected passage to the quoted parts in given target.
      */
     var button = $('<button>', {"type": "button", "class": "btn btn-sm btn-primary board-selection-quote"})
-        .append($('<span>', {"class": "fa-regular fa-comments"}))
+        .append($('<span>', {"class": "fa-solid fa-quote-right"}))
         .append(" Citer")
         .hide()
         .appendTo("body");

@@ -29,7 +29,7 @@
         {% with post.blogboardlink.thread.number|default:0 as number %}
         <div class="post-comment{% if number > 0 %} with-comment{% else %} without-comment{% endif %}">
             <a href="{% url 'blog_post_comments' post.pk %}">
-                <span class="fa-solid fa-comments"></span>
+                <span class="fa-regular fa-comments"></span>
                 {{ number }}
             </a>
         </div>

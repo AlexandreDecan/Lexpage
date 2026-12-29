@@ -128,7 +128,7 @@
                     data-messageid="board-message-{{ message.pk }}"
                     data-addquote="{% url 'board_api_message-detail' message.pk %}"
                     title="Ajouter aux messages cités">
-                    <span class="fa-regular fa-comments"></span></a>
+                    <span class="fa-solid fa-comment-medical"></span></a>
                 {% if message.author == user and not message.moderated %}
                     <a class="btn btn-xs btn-default btn-circle"
                         href="{% url 'board_message_edit' message.pk %}"
@@ -138,7 +138,7 @@
                     <a class="btn btn-xs btn-warning btn-circle"
                         href="{% url 'board_message_edit' message.pk %}"
                         data-bs-toggle="tooltip"
-                        title="Modérer le message"><span class="fa-regular fa-pen-to-square"></span></a>
+                        title="Modérer le message"><span class="fa-solid fa-gavel"></span></a>
                 {% endif %}
                 {% if perms.board.can_destroy or message.author == user and message.is_time_to_delete %}
                     <form class="d-inline" method="post" action="{% url 'board_message_delete' message.pk %}">
