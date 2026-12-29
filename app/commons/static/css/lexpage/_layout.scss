@@ -77,7 +77,7 @@ a[name] {
 }
 
 :focus-visible {
-  outline: 2px solid $icon-color;
+  outline: 2px solid $info;
   outline-offset: 2px;
 }
 
@@ -149,7 +149,7 @@ input[type="file"] {
 
 .form-control, .form-select {
   background-color: white;
-  border-color: $line;
+  border-color: $border-color;
   border-radius: $border-radius-control;
 
   &:focus {
@@ -254,7 +254,7 @@ h2 .btn {
         font: 900 16px/34px "Font Awesome 7 Free";
         text-align: center;
         text-shadow: none;
-        color: $icon-color;
+        color: $info;
       }
 
       &:hover, &:focus-within {
@@ -295,7 +295,7 @@ h2 .btn {
       }
 
       &:hover, &:focus-visible {
-        background-color: $tint-strong;
+        background-color: $info-bg-subtle;
       }
     }
   }

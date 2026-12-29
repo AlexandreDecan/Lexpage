@@ -48,7 +48,7 @@
     border-radius: $border-radius;
 
     &:hover {
-      background-color: $tint-strong;
+      background-color: $info-bg-subtle;
     }
 
     &:focus-visible {
@@ -62,8 +62,8 @@
     flex-wrap: wrap;
     column-gap: 6px;
     padding: 6px 6px 0;
-    background-color: $tint;
-    border-bottom: 1px solid $line;
+    background-color: $well-bg;
+    border-bottom: 1px solid $border-color;
   }
 
   .emoji-search-row {
@@ -116,7 +116,7 @@
     button {
       flex: 1;
       height: 28px;
-      color: $icon-color;
+      color: $info;
       border-bottom: 3px solid transparent;
       border-radius: $border-radius $border-radius 0 0;
 
@@ -180,8 +180,8 @@
     height: 37px;
     padding: 1px 4px;
     overflow: hidden;
-    background-color: $tint;
-    border-top: 1px solid $line;
+    background-color: $well-bg;
+    border-top: 1px solid $border-color;
 
     .emoji-smiley {
       width: auto;

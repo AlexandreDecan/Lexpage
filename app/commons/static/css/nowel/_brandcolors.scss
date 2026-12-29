@@ -14,10 +14,7 @@ $nowel-snow-shade:      #dbe7f1;
 @use "../lexpage/variables" with (
   $brand-primary:         $-primary,
   $brand-primary-alt:     $-primary-alt,
-  $brand-info:            color.adjust($-primary, $lightness: 25%),
-  // Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
-  $info-text:             $-primary-alt,
-  $icon-color:            $-primary,
+  $brand-info:            $-primary,
 
   // Titles
   $title-font-family:     (Damion, cursive),

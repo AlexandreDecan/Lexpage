@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "../bootstrap" as *;
 @use "mixins" as *;
 @use "variables" as *;
@@ -207,7 +206,7 @@
   .dropdown-item {
     > [class*="fa-"] {
       margin-right: 4px;
-      color: $icon-color;
+      color: $info;
     }
 
     &.disabled, &:disabled {
@@ -320,14 +319,14 @@
     margin-right: -8px;
     padding-right: 8px;
     scrollbar-width: thin;
-    scrollbar-color: rgba($icon-color, .4) transparent;
+    scrollbar-color: rgba($info, .4) transparent;
   }
 }
 
 .notification_footer {
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px solid $line;
+  border-top: 1px solid $border-color;
   font-size: 11px;
   color: $text-muted;
   text-align: center;
@@ -335,8 +334,6 @@
 }
 
 .notification {
-  $confirm-color: color.adjust($danger, $lightness: -10%);
-
   display: flex;
   color: $text-muted;
   border-radius: $border-radius;
@@ -344,7 +341,7 @@
   transition: background-color .15s ease-out;
 
   &:hover {
-    background-color: $tint;
+    background-color: $well-bg;
   }
 
   + .notification {
@@ -354,15 +351,15 @@
   // Same red bar as the new messages of the minichat, and same background as the posts of the home page
   &.unread {
     color: $body-color;
-    background-color: $tint;
+    background-color: $well-bg;
     box-shadow: inset 3px 0 0 $new-message-color;
 
     &:hover {
-      background-color: $tint-strong;
+      background-color: $info-bg-subtle;
     }
 
     .notification_icon {
-      color: $icon-color;
+      color: $info;
     }
   }
 
@@ -401,7 +398,7 @@
   .notification_confirm {
     display: none;
     text-align: right;  // next to the button
-    color: $confirm-color;
+    color: $danger;
   }
 
   // Buttons on the whole height, one above the other
@@ -431,14 +428,14 @@
       }
 
       &:focus-visible {
-        box-shadow: inset 0 0 0 2px $info-text;
+        box-shadow: inset 0 0 0 2px $white;
       }
     }
   }
 
   &.unread .btn:not(:hover, :focus-visible) {
     color: $info;
-    background-color: $tint-strong;
+    background-color: $info-bg-subtle;
   }
 
   // The action of an unread notification is what is expected from the user
@@ -464,7 +461,7 @@
     .notification_dismiss {
       &, &:hover, &:focus-visible {
         color: $white;
-        background-color: $confirm-color;
+        background-color: $danger;
       }
     }
   }

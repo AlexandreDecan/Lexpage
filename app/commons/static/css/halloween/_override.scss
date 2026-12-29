@@ -45,17 +45,24 @@ h2 .btn, .markup-toolbar .btn-group .btn, #minichat_form .btn {
   background-image: url("/static/images/halloween/icon.png");
   background-color: transparent;
   background-size: 2.1em;
-  padding: 0.8em;
+  padding: .95em .8em .65em;  // the icon is at the center of the pumpkin, below the one of the button
   min-width: 2em;
   min-height: 1em;
   background-repeat: no-repeat;
   background-position-x: 50%;
   background-position-y: 4px;
+
+  // The pumpkin lights up
+  &:hover, &:focus-visible {
+    color: $brand-primary;
+    background-image: url("/static/images/halloween/icon-lit.png");
+    background-color: transparent;
+  }
 }
 
 // Smaller pumpkins next to the titles
 h2 .btn {
-  padding: .5em .4em;
+  padding: .65em .4em .35em;
   background-size: 1.9em;
   background-position: center;
 }

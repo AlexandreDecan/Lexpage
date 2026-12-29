@@ -78,26 +78,11 @@ blockquote {
     $btn-default-bg,
     $btn-default-border,
     $btn-default-color,
-    $hover-background: $tint-strong,
+    $hover-background: $info-bg-subtle,
     $hover-border: shade-color($btn-default-border, 20%),
     $hover-color: $brand-primary,
-    $active-background: $tint-strong,
+    $active-background: $info-bg-subtle,
     $active-border: shade-color($btn-default-border, 20%),
-    $active-color: $brand-primary
-  );
-}
-
-// Secondary actions: tinted, as the buttons of the markup toolbar
-.btn-info {
-  @include button-variant(
-    $tint-strong,
-    $tint-strong,
-    $info-text,
-    $hover-background: $line,
-    $hover-border: $line,
-    $hover-color: $brand-primary,
-    $active-background: $line,
-    $active-border: $line,
     $active-color: $brand-primary
   );
 }

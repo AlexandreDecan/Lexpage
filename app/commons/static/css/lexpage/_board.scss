@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "../bootstrap" as *;
 @use "mixins" as *;
 @use "variables" as *;
@@ -28,9 +27,9 @@
   padding: 11px 12px 11px 26px;
   @include list-row;
 
-  // Status of the thread: nothing if it is not followed, a pale dot if it is, a red one if it has new messages
+  // Status of the thread: nothing if it is not followed, a dot if it is, a red one if it has new messages
   &.board-threadlist-read::before, &.board-threadlist-updated::before {
-    @include status-dot(color.mix($icon-color, white, 55%));
+    @include status-dot($info);
     position: absolute;
     top: 19px;
     left: 10px;
@@ -111,8 +110,8 @@
     flex: 0 0 99px;
     align-items: center;
     justify-content: center;
-    color: $icon-color;
-    background-color: $tint-strong;
+    color: $info;
+    background-color: $info-bg-subtle;
 
     &:hover {
       text-decoration: none;
@@ -194,8 +193,8 @@
     }
 
     .badge {
-      color: $info-text;
-      background-color: $tint-strong;
+      color: $text-muted;
+      background-color: $info-bg-subtle;
     }
 
     @include media-breakpoint-down(md) {

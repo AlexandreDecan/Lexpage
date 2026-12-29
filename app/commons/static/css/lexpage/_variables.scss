@@ -36,19 +36,15 @@ $min-contrast-ratio:    2.5;
 // Roles of the colors:
 // - $brand-primary: titles, main buttons;
 // - $brand-primary-alt: navbar and top of the blocks, links, focus of the fields;
-// - $tint, with a $line border: contents (messages, minichat, posts, wells), see the surface mixin;
-// - white, with a $line border: fields and secondary buttons;
-// - $tint-strong: small buttons and hovered elements.
-// Tints of the brand colors. $info-text is $brand-info, dark enough for small text: a theme whose $brand-info is
-// light or translucent has to set it, as well as $icon-color.
-$tint:                  color.mix($brand-primary-alt, white, 4%) !default;  // resting surfaces
-$tint-strong:           color.mix($brand-primary-alt, white, 9%) !default;  // small buttons, hovered surfaces
-$line:                  color.mix($brand-primary, white, 17%) !default;     // hairlines
+// - $well-bg, with a $border-color border: contents (messages, minichat, posts, wells), see the surface mixin;
+// - white, with a $border-color border: fields and secondary buttons;
+// - $info-bg-subtle, that Bootstrap computes from $info: small buttons and hovered elements ($info-border-subtle for the
+//   elements that already have this background).
+// $brand-info is the color of the icons, and has to be readable on white.
+$well-bg:               color.mix($brand-primary-alt, white, 4%) !default;  // messages, posts, wells
+$border-color:          color.mix($brand-primary, white, 17%) !default;  // also used by Bootstrap
 $new-message-color:     color.adjust($danger, $lightness: 5%) !default;       // bar of the new messages and posts
-$info-text:             color.adjust($brand-info, $lightness: -10%) !default;
-$icon-color:            $brand-info !default;                               // icon buttons, icons of the menus
-$icon-button-bg:        transparent !default;
-$info:                  $icon-color;                                        // readable, contrary to $brand-info
+$info:                  $brand-info;
 
 
 //== Scaffolding
@@ -148,7 +144,7 @@ $menu-shadow:               0 2px 6px rgba($gray-darker, .12), 0 16px 40px rgba(
 //== Buttons
 //
 
-$btn-default-color:              $info-text;
+$btn-default-color:              $gray-light;
 // Vertical position of the icons in the buttons, which depends on the font (see _components.scss):
 // centered for the system font (measured with Noto Sans, the system font of Linux)
 $btn-icon-vertical-align:        0.0625em !default;
@@ -172,10 +168,10 @@ $dropdown-border-width:          0;
 $dropdown-border-radius:         $border-radius-lg;
 $dropdown-item-padding-y:        6px;
 $dropdown-item-padding-x:        12px;
-$dropdown-header-color:          $info-text;
+$dropdown-header-color:          $gray-light;
 $dropdown-link-color:            $body-color;
 $dropdown-link-hover-color:      $brand-primary-alt;
-$dropdown-link-hover-bg:         $tint-strong;
+$dropdown-link-hover-bg:         var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
 $dropdown-link-active-color:     #fff;
 $dropdown-link-active-bg:        $brand-primary-alt;
 
@@ -205,14 +201,14 @@ $pagination-bg:                        transparent;
 $pagination-border-color:              $mutedColor;
 
 $pagination-hover-color:               $brand-primary-alt;
-$pagination-hover-bg:                  $tint-strong;
-$pagination-hover-border-color:        $icon-color;
+$pagination-hover-bg:                  var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
+$pagination-hover-border-color:        $info;
 
 $pagination-focus-color:               white;
-$pagination-focus-bg:                  $icon-color;
+$pagination-focus-bg:                  $info;
 
 $pagination-active-color:              $brand-primary-alt;
-$pagination-active-bg:                 $tint-strong;
+$pagination-active-bg:                 var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
 $pagination-active-border-color:       transparent;
 
 $pagination-disabled-color:            $mutedColor;

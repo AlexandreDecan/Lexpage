@@ -13,7 +13,7 @@
   border-top: none;
 
   + .post-list {
-    border-top: 1px solid $line;
+    border-top: 1px solid $border-color;
   }
 
   .post-title {
@@ -59,7 +59,7 @@
     span {
       margin-left: -5px;
       width: 50px;
-      color: $icon-color;
+      color: $info;
       text-align: center;
     }
   }
@@ -138,7 +138,7 @@
     transition: background-color .15s ease-out;
 
     &:hover {
-      background-color: $tint-strong;
+      background-color: $info-bg-subtle;
     }
 
     &.quickshare-recent {
@@ -191,11 +191,11 @@
         }
 
         &.with-comment a {
-          background-color: $icon-color;
+          background-color: $info;
         }
 
         &.without-comment a {
-          color: $info-text;
+          color: $text-muted;
           background-color: transparent;
         }
       }
@@ -238,7 +238,7 @@
     margin-top: 8px;
     padding: 7px 14px 7px 9px;
     background-color: white;
-    border: 1px solid $line;
+    border: 1px solid $border-color;
     border-radius: 23px;
 
     .avatar {
@@ -296,9 +296,9 @@
     }
 
     .quickshare-form-publish {
-      @include icon-button($link-color, $line);
+      @include icon-button($link-color, $info-border-subtle);
       font-weight: 600;
-      background-color: $tint-strong;
+      background-color: $info-bg-subtle;
     }
   }
 
@@ -330,5 +330,5 @@
 // Cloud of tags: --weight, from 0 to 100, is the popularity of the tag.
 #tag_list a {
   font-size: calc(10pt + .08pt * var(--weight));
-  color: color-mix(in srgb, #5e84ab calc(var(--weight) * 1%), #9ca3a8);
+  color: color-mix(in srgb, #{$info} calc(var(--weight) * 1%), #{$body-tertiary-color});
 }

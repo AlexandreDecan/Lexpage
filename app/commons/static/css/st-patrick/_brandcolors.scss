@@ -4,14 +4,12 @@
 @use "sass:color";
 
 $-primary:              color.adjust(#056d05, $lightness: 10%);
-$-info:                 color.adjust($-primary, $lightness: 5%);
+$-info:                 color.adjust($-primary, $lightness: -5%);
 
 @use "../lexpage/variables" with (
   $brand-primary:       $-primary,
   $brand-primary-alt:   color.adjust(#15c015, $lightness: -10%),
   $brand-info:          $-info,
-  // Darker than $brand-info, which is not readable enough on white (see lexpage/_variables.scss)
-  $icon-color:          color.adjust($-info, $lightness: -10%),
 
   // Titles
   $title-font-family:   ("Lily Script One", cursive),

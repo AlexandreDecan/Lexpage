@@ -148,6 +148,11 @@ h2 {
   --icon-button-color: #{color.mix(black, $warning, 45%)};
 }
 
+// Makes the hearts visible when they are not hovered (see the icon-button mixin)
+.btn-circle, h2 .btn, .quickshare-form-actions .btn {
+  --icon-button-bg: #{$valentin-rose};
+}
+
 // In the minichat, the button takes the height of the input
 .input-group > .btn.btn-circle {
   width: 2.6em;
