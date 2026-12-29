@@ -66,21 +66,17 @@
     display: block;
   }
 
-  // The correspondents, stacked. Same width for every conversation, so that the titles are aligned
+  // The correspondents, 3 at most. Same width for every conversation, so that the titles are aligned
   .messaging-conversation-avatars {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 62px;
+    width: 90px;
 
     &:hover {
       text-decoration: none;
-    }
-
-    :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
-      margin-left: -14px;
     }
   }
 

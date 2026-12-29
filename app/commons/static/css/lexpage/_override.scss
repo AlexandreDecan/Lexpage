@@ -122,6 +122,19 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   }
 }
 
+/*********** Stacked avatars */
+.board-threadlist .board-threadlist-avatar a + a .avatar {
+  margin-left: -11px;
+}
+
+.messaging-conversation .messaging-conversation-avatars {
+  width: 62px;
+
+  :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
+    margin-left: -14px;
+  }
+}
+
 /*********** Footer, on the dark background */
 .footer {
   padding-top: 14px;
