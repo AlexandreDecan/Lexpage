@@ -137,7 +137,8 @@ class MessageBox(models.Model):
 
     def mark_read(self):
         self.date_read = now()
-        self.save()
+        # The fields are given to the signals, that have to know that the conversation was read
+        self.save(update_fields=["date_read"])
 
     def mark_unread(self):
         self.date_read = MessageBox.DEFAULT_UNREAD_DATE

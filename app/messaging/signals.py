@@ -13,6 +13,10 @@ def notification_key(thread_id):
     return f"thread-{thread_id}"
 
 
+def box_notifications(box):
+    return Notification.objects.filter(app="messaging", key=notification_key(box.thread_id), recipient=box.user_id)
+
+
 # The receivers of a same signal are called in the order in which they are defined. The last message must be
 # updated first, because MessageBox.is_read relies on it.
 @receiver(post_save, sender=Message)
@@ -82,14 +86,14 @@ def update_thread_on_message_deletion(sender, instance, **kwargs):
 
 @receiver(post_save, sender=MessageBox)
 @signal_ignore_fixture
-def remove_notification_when_read(sender, instance, created, **kwargs):
-    # A new message box is created before the first message of its conversation
-    if not created and instance.is_read:
+def update_notification_on_message_box_change(sender, instance, update_fields, **kwargs):
+    if instance.status == MessageBox.STATUS_DELETED:
         remove_notification(sender, instance)
+    # A message box is also saved when it is starred or archived, which does not mean that it was read
+    elif update_fields and "date_read" in update_fields:
+        box_notifications(instance).mark_read()
 
 
 @receiver(post_delete, sender=MessageBox)
 def remove_notification(sender, instance, **kwargs):
-    Notification.objects.filter(
-        app="messaging", key=notification_key(instance.thread_id), recipient=instance.user_id
-    ).delete()
+    box_notifications(instance).delete()

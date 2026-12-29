@@ -157,9 +157,43 @@ class StatusTests(TestCase):
         self.form["action"] = UserCreatePostForm.ACTION_APPROVE
         response = self.client.post(self.url, self.form, follow=True)
         self.assertEqual(response.status_code, 200)
-        Notification.objects.get(recipient__username="user1")
-        with self.assertRaises(Notification.DoesNotExist):
-            Notification.objects.get(recipient__username="admin")
+        self.assertFalse(Notification.objects.get(recipient__username="user1").is_read)
+        self.assertTrue(Notification.objects.get(recipient__username="admin").is_read)
+
+    def test_new_submission(self):
+        moderator = User.objects.create_user("moderator")
+        moderator.groups.add(Group.objects.get(name="BlogTeam"))
+        self.form["action"] = UserCreatePostForm.ACTION_SUBMIT
+        self.client.post(self.url, self.form)
+        pending = Notification.objects.filter(key=f"pending-{self.post.pk}")
+        self.assertEqual(pending.unread().count(), 2)
+
+        # Once handled, the notification is read for every recipient
+        self.client.login(username="admin", password="admin")
+        self.form["action"] = UserCreatePostForm.ACTION_DRAFT
+        self.client.post(self.url, self.form)
+        self.assertEqual(pending.read().count(), 2)
+
+        self.form["action"] = UserCreatePostForm.ACTION_SUBMIT
+        self.client.post(self.url, self.form)
+        self.assertEqual(pending.unread().count(), 2)
+
+    def test_reject_approved_post(self):
+        self.post.change_status(self.user, BlogPost.STATUS_SUBMITTED)
+        self.client.login(username="admin", password="admin")
+        self.form["action"] = UserCreatePostForm.ACTION_APPROVE
+        self.client.post(self.url, self.form)
+        self.assertEqual(Notification.objects.get(recipient=self.user).title, "Billet bientôt publié !")
+
+        # Another notification: the one about the approval is left untouched
+        self.form["action"] = UserCreatePostForm.ACTION_DELETE
+        self.client.post(self.url, self.form)
+        self.assertEqual(
+            list(Notification.objects.unread().filter(recipient=self.user).values_list("title", flat=True)),
+            ["Billet bientôt publié !", "Votre billet a été refusé"],
+        )
+        # The post no longer exists, the staff has nothing to do
+        self.assertFalse(Notification.objects.filter(key=f"pending-{self.post.pk}").exists())
 
     def test_redirect_after_edition(self):
         # The list of pending posts is restricted to the staff: other users go back to their drafts
@@ -459,7 +493,7 @@ class EditBehaviourTests(TestCase):
         post.refresh_from_db()
         self.assertEqual(post.status, BlogPost.STATUS_APPROVED)
         self.assertEqual(post.approved_by.username, "admin")
-        self.assertEqual(Notification.objects.filter(recipient=self.user1, key=f"validate-{post.pk}").count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.user1, key=f"approved-{post.pk}").count(), 1)
 
         Notification.objects.all().delete()
         self.client.post(url, self.form(UserCreatePostForm.ACTION_APPROVE))

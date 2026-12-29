@@ -37,7 +37,7 @@ def notify_pending_new(user, post):
     for recipient in recipients:
         Notification.objects.get_or_create(
             recipient=recipient,
-            title="Un billet est en attente de validation",
+            title="Billet à valider",
             description=format_html(
                 "Le billet <em>{}</em> proposé par {} est en attente de validation.", post.title, post.author
             ),
@@ -49,9 +49,9 @@ def notify_pending_new(user, post):
 
 def notify_pending_clean(user, post):
     """
-    Remove the notifications related to the post that had been handled.
+    Mark as read, for every recipient, the notifications related to the post that had been handled.
     """
-    Notification.objects.filter(app="blog", key=f"pending-{post.pk}").delete()
+    Notification.objects.filter(app="blog", key=f"pending-{post.pk}").mark_read()
 
 
 def notify_pending_approve(user, post):
@@ -62,31 +62,26 @@ def notify_pending_approve(user, post):
     if post.author != user:
         Notification.objects.get_or_create(
             recipient=post.author,
-            title="Votre billet a été accepté",
-            description=format_html(
-                "Le billet <em>{}</em> que vous avez proposé a été accepté par {} et sera prochainement publié.",
-                post.title,
-                user.get_username(),
-            ),
+            title="Billet bientôt publié !",
+            description=format_html("<em>{}</em>, accepté par {}.", post.title, user.get_username()),
             app="blog",
-            key=f"validate-{post.pk}",
+            key=f"approved-{post.pk}",
         )
 
 
 def notify_pending_delete(user, post):
     """
-    Warn the author that his post has been rejected EXCEPT if author = user.
+    Warn the author that his post has been rejected EXCEPT if author = user. The notifications sent
+    to the staff are removed, because the post is about to be deleted.
     """
-    notify_pending_clean(user, post)
+    Notification.objects.filter(app="blog", key=f"pending-{post.pk}").delete()
     if post.author != user:
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été refusé",
-            description=format_html(
-                "Le billet <em>{}</em> que vous avez proposé a été refusé par {}.", post.title, user.get_username()
-            ),
+            description=format_html("<em>{}</em>, par {}.", post.title, user.get_username()),
             app="blog",
-            key=f"validate-{post.pk}",
+            key=f"refused-{post.pk}",
         )
 
 

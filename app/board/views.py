@@ -15,6 +15,7 @@ from notifications.models import Notification
 
 from .forms import MessageForm, MessageModerateForm, ThreadForm
 from .models import BlogBoardLink, Flag, Message, MessageHistory, Thread
+from .signals import moderation_notification_key
 
 MESSAGES_PER_THREADPAGE = 10
 THREADS_PER_PAGE = 20
@@ -345,9 +346,9 @@ class MessageEditView(UserPassesTestMixin, FormView):
                         self.request.user.get_username(),
                         self.message.thread.title,
                     ),
-                    action=reverse("board_message_show", kwargs={"message": self.message.pk}),
+                    action=self.message.get_absolute_url(),
                     app="board",
-                    key=f"thread-{self.message.thread.pk}",
+                    key=moderation_notification_key(self.message),
                 )
 
                 messages.warning(self.request, "Le message a été modéré.")

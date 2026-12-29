@@ -335,7 +335,7 @@ Les unités systemd sont versionnées dans `deploy/systemd/` :
 | Fichier | Rôle |
 | --- | --- |
 | `lexpage@.service` | Modèle (unité à instances : `lexpage@clean.service`...) : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
-| `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
+| `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées, notifications lues depuis 7 jours), chaque jour à 04:15. |
 | `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
 | `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures. |
 | `lexpage-backup.service`, `lexpage-backup.timer` | `deploy/backup.sh --keep 14`, chaque jour à 03:30. |
