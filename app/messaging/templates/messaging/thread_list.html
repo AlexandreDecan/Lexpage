@@ -62,7 +62,7 @@
                 {% if box.is_archived %}
                 <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_unarchived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-inbox fa-fw"></span> Vers la boîte de réception</button></li>
                 {% else %}
-                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_archived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-folder-open fa-fw"></span> Archiver</button></li>
+                <li><button type="submit" class="dropdown-item" formaction="{% url 'messaging_mark_archived' box.thread.pk %}{{ next }}"><span class="fa-solid fa-box-archive fa-fw"></span> Archiver</button></li>
                 {% endif %}
                 <li><button type="submit" class="dropdown-item text-danger confirm-action" formaction="{% url 'messaging_mark_deleted' box.thread.pk %}{{ next }}"><span class="fa-regular fa-trash-can fa-fw"></span> Supprimer</button></li>
             </ul>

@@ -56,11 +56,11 @@ class NotificationManager(models.Manager.from_queryset(NotificationQuerySet)):
 
 class Notification(models.Model):
     ICON = {
-        "blog": "fa-solid fa-paste",
+        "blog": "fa-regular fa-copy",
         "messaging": "fa-solid fa-inbox",
         "board": "fa-regular fa-comments",
         "profile": "fa-solid fa-user",
-        "slogan": "fa-solid fa-quote-right",
+        "slogan": "fa-solid fa-bullhorn",
         "minichat": "fa-solid fa-at",
         "game": "fa-solid fa-gamepad",
         "info": "fa-solid fa-info",

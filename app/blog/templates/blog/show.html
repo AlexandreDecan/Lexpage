@@ -31,7 +31,7 @@
         </div>
 
         <div class="post-comment">
-            <i class="fa-solid fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
+            <i class="fa-regular fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
                 {% with post.blogboardlink.thread.number as count %}
                     {{ count|default:0 }} commentaire{{ count|pluralize }}</a>
                 {% endwith %}
