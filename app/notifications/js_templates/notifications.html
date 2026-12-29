@@ -21,13 +21,13 @@
           </div>
           <div class="notification_buttons">
             {% if notification.show_url %}
-            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_main" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
+            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_show" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
             {% endif %}
             {% if notification.is_read %}
             <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme non lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-regular fa-bell"></span></button>
             <button type="button" id="notification_{{ notification.id }}_dismiss" class="btn notification_dismiss" title="Supprimer" data-method="DELETE" data-url="{{ notification.dismiss_url }}"><span class="fa-regular fa-trash-can"></span></button>
-            {% elif not notification.show_url %}
-            <button type="button" id="notification_{{ notification.id }}_mark" class="btn notification_main" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
+            {% else %}
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
             {% endif %}
           </div>
         </div>

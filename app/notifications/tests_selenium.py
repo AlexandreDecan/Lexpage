@@ -201,7 +201,6 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         A notification keeps its place in the list, and its state is shown by the bell.
         """
         titles = ["salut3", "salut2", "salut1"]
-        self.refresh_with(action="")  # They are only marked as read with a button if they have no link
         self.assertEqual(self.titles(), titles)
         self.assertEqual(self.bell().text, "3")
         for index, key in enumerate("321"):
@@ -234,7 +233,7 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         self.assertEqual(
             labels,
             {
-                ("1", False): ["Ouvrir"],
+                ("1", False): ["Ouvrir", "Marquer comme lue"],
                 ("2", False): ["Marquer comme lue"],
                 ("1", True): ["Ouvrir", "Marquer comme non lue", "Supprimer"],
                 ("2", True): ["Marquer comme non lue", "Supprimer"],
