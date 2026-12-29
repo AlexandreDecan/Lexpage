@@ -132,6 +132,7 @@
     }
 
     @include media-breakpoint-only(md) {
+      margin-inline: 0;
       padding: 9px;
     }
 
@@ -236,6 +237,22 @@
 
       > .fa-chevron-down {
         display: none;
+      }
+    }
+  }
+
+  // The avatar stays next to its chevron, even if the name of the site is long
+  @include media-breakpoint-only(md) {
+    #account_menu > .nav-link {
+      display: flex;
+      min-height: 38px;  // as tall as the other links
+
+      > .fa-chevron-down {
+        align-self: center;
+      }
+
+      > .avatar {
+        flex: none;
       }
     }
   }
