@@ -78,10 +78,10 @@ blockquote {
     $btn-default-bg,
     $btn-default-border,
     $btn-default-color,
-    $hover-background: $tint-strong,
+    $hover-background: $info-bg-subtle,
     $hover-border: shade-color($btn-default-border, 20%),
     $hover-color: $brand-primary,
-    $active-background: $tint-strong,
+    $active-background: $info-bg-subtle,
     $active-border: shade-color($btn-default-border, 20%),
     $active-color: $brand-primary
   );

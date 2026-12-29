@@ -12,7 +12,7 @@
   border: $avatar-border;
   border-radius: 50%;
   box-shadow: $avatar-shadow;
-  background-color: $tint-strong;
+  background-color: $info-bg-subtle;
   transition: border-radius 0.4s ease-out;
 
   &:hover {
@@ -78,7 +78,7 @@
 }
 
 .tribute-container li.highlight {
-  background: $tint-strong;
+  background: $info-bg-subtle;
 }
 
 .tribute-container {

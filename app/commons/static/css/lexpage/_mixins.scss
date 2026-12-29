@@ -1,4 +1,5 @@
 @use "sass:math";
+@use "../bootstrap" as *;
 @use "variables" as *;
 
 @mixin z-depth($depth) {
@@ -8,8 +9,8 @@
 
 // Block with a content: message, post, well...
 @mixin surface {
-  background-color: $tint;
-  border: 1px solid $line;
+  background-color: $well-bg;
+  border: 1px solid $border-color;
 }
 
 // Red bar on the left of what is new (messages, posts). This is a background, to be clipped by the rounded corners.
@@ -21,10 +22,10 @@
 
 // Icon-only button: no border, and a background when hovered. The variants (.btn-primary, .btn-warning...) set
 // their own color with --icon-button-* (see _components.scss), which take precedence over the arguments.
-@mixin icon-button($color: $icon-color, $hover-bg: $tint-strong) {
+@mixin icon-button($color: $info, $hover-bg: $info-bg-subtle) {
   $color: var(--icon-button-color, #{$color});
   color: $color;
-  background-color: $icon-button-bg;
+  background-color: var(--icon-button-bg, transparent);
   border-color: transparent;
 
   &:hover, &:focus-visible {
@@ -40,7 +41,7 @@
   border-radius: $border-radius-control;
 
   &:hover {
-    background-color: $tint;
+    background-color: $well-bg;
   }
 }
 
@@ -56,7 +57,7 @@
 // List or panel displayed over the content
 @mixin popup($radius: $border-radius) {
   background-color: white;
-  border: 1px solid $line;
+  border: 1px solid $border-color;
   border-radius: $radius;
   box-shadow: $menu-shadow;
 }

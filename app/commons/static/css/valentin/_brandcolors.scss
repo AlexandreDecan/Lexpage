@@ -14,11 +14,7 @@ $valentin-lace:         #f48fb1;
 @use "../lexpage/variables" with (
   $brand-primary:         $-primary,
   $brand-primary-alt:     $-primary-alt,
-  $brand-info:            #ec6f9a,
-  // Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
-  $info-text:             $-primary,
-  $icon-color:            $-primary-alt,
-  $icon-button-bg:        $valentin-rose,  // makes the heart-shaped buttons visible
+  $brand-info:            $-primary-alt,
   $markup-toolbar-radius: 50rem,
 
   // Titles, underlined by an arrow (see _override.scss)
