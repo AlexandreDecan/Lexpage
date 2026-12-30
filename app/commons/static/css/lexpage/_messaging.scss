@@ -36,7 +36,7 @@
   }
 }
 
-// Conversations of the inbox: the last message, and the actions (in a menu on small screens)
+// Conversations of the inbox: the last message, and the actions
 .messaging-conversation {
   position: relative;
   display: grid;
@@ -105,10 +105,6 @@
     }
   }
 
-  &:has(.dropdown-menu.show) {
-    z-index: 3;
-  }
-
   &.messaging-conversation-unread {
     .messaging-conversation-title {
       font-weight: 700;
@@ -152,11 +148,10 @@
       margin-left: 8px;
     }
 
-    // The star is above the menu
     .messaging-conversation-actions {
       grid-area: 1 / 3 / 3;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: auto auto;
     }
   }
 }
