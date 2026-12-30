@@ -46,33 +46,33 @@
   padding: 10px 4px 10px 12px;
   @include list-row;
 
-  .messaging-conversation-title {
+  .title {
     display: block;
     overflow-wrap: anywhere;  // long words
   }
 
-  .messaging-conversation-text {
+  .text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .messaging-conversation-text, .messaging-conversation-metadata {
+  .text, .metadata {
     font-size: $font-size-sm;
     color: $text-muted;
   }
 
-  .messaging-conversation-metadata {
+  .metadata {
     text-align: right;
   }
 
-  .messaging-conversation-number {
+  .number {
     display: block;
   }
 
   // 3 correspondents at most, and the number of the other ones. Same width for every conversation, so that the titles
   // are aligned
-  .messaging-conversation-avatars {
+  .avatars {
     position: relative;
     z-index: 2;
     display: flex;
@@ -84,14 +84,14 @@
     &:hover {
       text-decoration: none;
     }
-  }
 
-  .messaging-conversation-others {
-    color: $text-muted;
+    span {
+      color: $text-muted;
+    }
   }
 
   // Above the link, which covers the whole conversation
-  .messaging-conversation-actions {
+  .actions {
     position: relative;
     z-index: 2;
 
@@ -99,14 +99,14 @@
       @include icon-button;
       padding: 6px 9px;
     }
-
-    .messaging-starred {
-      color: $warning;
-    }
   }
 
-  &.messaging-conversation-unread {
-    .messaging-conversation-title {
+  &.starred .fa-star {
+    color: $warning;
+  }
+
+  &.unread {
+    .title {
       font-weight: 700;
 
       &::before {
@@ -117,7 +117,7 @@
       }
     }
 
-    .messaging-conversation-text {
+    .text {
       color: $body-color;
     }
   }
@@ -127,28 +127,28 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
 
     // The number of the other correspondents is below the avatars
-    .messaging-conversation-avatars {
+    .avatars {
       grid-row: 1 / 3;
       flex-wrap: wrap;
       width: 98px;
+
+      span {
+        width: 100%;
+        text-align: center;
+      }
     }
 
-    .messaging-conversation-others {
-      width: 100%;
-      text-align: center;
-    }
-
-    .messaging-conversation-metadata {
+    .metadata {
       grid-area: 2 / 2;
       text-align: left;
     }
 
-    .messaging-conversation-number {
+    .number {
       display: inline;
       margin-left: 8px;
     }
 
-    .messaging-conversation-actions {
+    .actions {
       grid-area: 1 / 3 / 3;
       display: grid;
       grid-template-columns: auto auto;

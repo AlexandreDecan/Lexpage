@@ -148,6 +148,10 @@ h2 {
   --icon-button-color: #{color.mix(black, $warning, 45%)};
 }
 
+.messaging-conversation.starred .fa-star {
+  color: color.mix(black, $warning, 45%);
+}
+
 // Makes the hearts visible when they are not hovered (see the icon-button mixin)
 .btn-circle, h2 .btn, .quickshare-form-actions .btn {
   --icon-button-bg: #{$valentin-rose};
