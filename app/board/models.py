@@ -234,7 +234,8 @@ class FlagManager(models.Manager):
 class Flag(models.Model):
     user = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
     thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
-    message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.CASCADE)
+    # Moved to a remaining message, or deleted, by a post_delete signal of Message
+    message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.DO_NOTHING)
 
     objects = FlagManager()
 
