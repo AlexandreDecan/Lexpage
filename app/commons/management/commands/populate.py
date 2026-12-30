@@ -18,7 +18,6 @@ from django.urls import reverse
 from django.utils.timezone import now
 
 from blog.models import BlogPost
-from blog.views import notify_pending_approve, notify_pending_new
 from board.models import BlogBoardLink, Flag, MessageHistory
 from board.models import Message as BoardMessage
 from board.models import Thread as BoardThread
@@ -549,7 +548,7 @@ class Command(BaseCommand):
             ),
         ):
             post = self.create_post(author, hours, BlogPost.STATUS_SUBMITTED, title, tags, abstract)
-            notify_pending_new(post.author, post)
+            post.notify_submission()
             self.backdate_notifications(self.ago(hours))
 
         # Post of the tester, approved by someone else but not published yet
@@ -563,7 +562,7 @@ class Command(BaseCommand):
             "Une [série de photos](https://www.example.org/phares) à couper le souffle.",
             approved_by=approver,
         )
-        notify_pending_approve(approver, post)
+        post.notify_approval(approver)
         self.backdate_notifications(self.ago(18))
 
     def create_thread(self, title, hours, read, messages):
