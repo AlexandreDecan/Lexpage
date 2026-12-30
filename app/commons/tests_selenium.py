@@ -40,7 +40,7 @@ class MinichatMentionTests(FrontendSeleniumTests):
         for username in ("alice", "albert", "bob"):
             User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
         self.login()
-        self.field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.mention-input")
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, ".minichat .input")
 
     def suggestions(self):
         self.wait_for(".tribute-container li")
@@ -91,7 +91,7 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
             User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
         self.login()
         self.go(reverse("board_create"))
-        self.field = self.selenium.find_element(By.CSS_SELECTOR, "textarea.mention-input")
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, "form.form textarea[data-mention-url]")
 
     def suggestions(self):
         self.wait_for(".tribute-container li")
@@ -227,7 +227,7 @@ class TooltipTests(FrontendSeleniumTests):
 
     def test_tooltip_shown_on_hover(self):
         self.go()
-        archives = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2 a[data-bs-toggle='tooltip']")
+        archives = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2 a[data-bs-toggle='tooltip']")
         ActionChains(self.selenium).move_to_element(archives).perform()
 
         tooltip = self.wait_for(".tooltip.show")
@@ -260,7 +260,7 @@ class NavbarTests(FrontendSeleniumTests):
         self.go()
         posts, board = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[:2]
         # An element far from the menus (they may cover the first title of the page)
-        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
 
         self.move_to(posts)
         self.assertOpened("Billets")
@@ -707,7 +707,7 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.click_in(picker, ".emoji-list button[title='lol']")
         self.click_in(picker, ".emoji-list button[title='smile']")
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: :-) ")
-        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
         self.scroll_to(outside)
         outside.click()
         self.assertTrue(picker.is_displayed())

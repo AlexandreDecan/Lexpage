@@ -1,6 +1,5 @@
 // Suggestions while typing (Tribute.js), given by an API that takes a "query" parameter:
-//  - usernames after "@", in the textareas that have the "mention-input" class. The URL of the API is in their
-//    "data-mention-url" attribute;
+//  - usernames after "@", in the textareas that have a "data-mention-url" attribute;
 //  - words, in the fields that have a "data-suggest-url" attribute. With "data-suggest-multiple", the field contains
 //    several words, separated by spaces.
 (function () {
@@ -79,7 +78,7 @@
         if (typeof Tribute === "undefined") {
             return;
         }
-        document.querySelectorAll("textarea.mention-input[data-mention-url]").forEach(attachMentions);
+        document.querySelectorAll("textarea[data-mention-url]").forEach(attachMentions);
         document.querySelectorAll("input[data-suggest-url]").forEach(attachWords);
     }
 

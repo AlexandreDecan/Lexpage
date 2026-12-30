@@ -407,7 +407,6 @@ class MentionTests(TestCase):
         self.post("Premier message")
         self.client.login(username="author", password="author")
         response = self.client.get(reverse("board_thread_show", kwargs={"thread": self.thread.pk}))
-        self.assertContains(response, "mention-input")
         self.assertContains(response, f'data-mention-url="{reverse("profile_api_list")}"')
 
 

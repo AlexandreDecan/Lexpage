@@ -9,7 +9,7 @@ def text_widget_attrs():
     Attributes of the BBCode textarea of a message, with autocompletion of @username (see autocomplete.js).
     """
     return {
-        "class": "markup-input markup-input-bbcode mention-input",
+        "class": "markup-input markup-input-bbcode",
         "data-mention-url": reverse_lazy("profile_api_list"),
     }
 

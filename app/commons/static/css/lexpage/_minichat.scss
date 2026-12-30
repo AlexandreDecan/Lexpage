@@ -3,142 +3,127 @@
 @use "mixins" as *;
 @use "variables" as *;
 
-/*********** Minichat */
+/*********** Minichat, in the sidebar and in the archives */
+.minichat {
+  .online {
+    text-align: center;
+    margin-bottom: $padding-large-vertical;
+    padding-bottom: 10px;
+    border-bottom: 1px solid $border-color;
 
-
-.sidebar-online {
-  text-align: center;
-  margin-bottom: $padding-large-vertical;
-  padding-bottom: 10px;
-  border-bottom: 1px solid $border-color;
-
-  .avatar {
-    margin-bottom: 2px;
+    .avatar {
+      margin-bottom: 2px;
+    }
   }
-}
 
-/* Full minichat, external div */
-#minichat_content {
-  max-height:30em;
-  overflow:auto;
-  /* Spread over the padding of the sidebar block, to leave more room for the messages */
-  margin: 0 (-$padding-small-horizontal) $padding-large-vertical;
-
-  @include media-breakpoint-down(md) {
-    max-height: 20em;
+  .messages {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
+    font-size: $font-size-sm;
   }
-}
 
-#minichat_form .btn {
-  // Same color as the icons of the titles, instead of the one of .btn-default
-  --icon-button-color: initial;
-  --icon-button-hover-bg: initial;
-  @include icon-button;
-  // Centers the icon whatever the font, as in the markup toolbar
-  display: inline-flex;
-  align-items: center;
-  background-color: $well-bg;
-  border-color: $border-color;
-  border-radius: 0 $border-radius-control $border-radius-control 0;
-
-  &:hover, &:focus-visible {
-    color: $brand-primary-alt;
-    border-color: $border-color;
-  }
-}
-
-
-/* Full minichat, internal div */
-.minichat-content {
-  font-size: $font-size-sm;
-  padding: $padding-xs-vertical $padding-xs-horizontal;
-
-  .minichat-date {
+  .day {
     margin: 6px 0 8px;
     text-align: center;
     color: $text-muted;
   }
 
-  /* Full message (time, text, user, ...) */
-  .minichat-message {
+  // The avatar of a user, next to the bubble with their consecutive messages
+  .entry {
+    display: flex;
+    gap: 7px;
     margin-bottom: 12px;
 
     .avatar {
       vertical-align: top;
     }
 
-    /* Bubble, with the consecutive messages of a user */
-    .minichat-group {
-      position: relative;
-      width: fit-content;
-      margin-top: 3px;
-      margin-bottom: 3px;
-      overflow: hidden;
-      @include surface;
-      border-radius: $border-radius-lg;
-    }
-
-    .minichat-text {
-      padding: 5px 11px;
-      text-wrap: pretty;
-
-      + .minichat-text {
-        padding-top: 0;
-      }
-    }
-
     &.self-author {
-      .avatar {
-        float: right;
-      }
-      .minichat-group {
-        margin-left: auto;
-        margin-right: 37px;
+      flex-direction: row-reverse;
+
+      .group {
         border-top-right-radius: $border-radius-sm;
       }
     }
 
     &.other-author {
-      .avatar {
-        float: left;
-      }
-      .minichat-group {
-        margin-left: 37px;
+      .group {
         border-top-left-radius: $border-radius-sm;
       }
-      .minichat-text.new {
+
+      .message.new {
         box-shadow: inset 3px 0 0 $new-message-color;
       }
     }
+  }
 
-    .highlight {
-      font-weight: bold;
+  .group {
+    position: relative;
+    align-self: flex-start;
+    min-width: 0;
+    overflow: hidden;
+    @include surface;
+    border-radius: $border-radius-lg;
+  }
+
+  .message {
+    padding: 5px 11px;
+    text-wrap: pretty;
+
+    + .message {
+      padding-top: 0;
     }
 
-    /* For archives */
-    .minichat-text:target {
+    // Linked message, in the archives
+    &:target {
       background-color: $danger-bg-subtle;
     }
 
-    /* Time (HH:MM) */
-    .minichat-time {
+    .date {
       display: inline-block;
       padding-right: math.div($padding-small-horizontal, 2);
       font-size: 80%;
       color: $text-muted;
     }
 
+    .highlight {
+      font-weight: bold;
+    }
   }
-}
 
-/* Auto-growing textarea, with marks where long messages will be split */
-.minichat-input {
-  position: relative;
-  flex: 1 1 auto;
-  width: 1%;
-  min-width: 0;
+  form .input-group {
+    // The field, and the marks displayed over it
+    > div {
+      position: relative;
+      flex: 1 1 auto;
+      width: 1%;
+      min-width: 0;
 
-  > textarea.form-control {
+      &:focus-within {
+        z-index: 5;
+      }
+    }
+
+    .btn {
+      // Same color as the icons of the titles, instead of the one of .btn-default
+      --icon-button-color: initial;
+      --icon-button-hover-bg: initial;
+      @include icon-button;
+      // Centers the icon whatever the font, as in the markup toolbar
+      display: inline-flex;
+      align-items: center;
+      background-color: $well-bg;
+      border-color: $border-color;
+      border-radius: 0 $border-radius-control $border-radius-control 0;
+
+      &:hover, &:focus-visible {
+        color: $brand-primary-alt;
+        border-color: $border-color;
+      }
+    }
+  }
+
+  // Grows with its content, see minichat.js
+  .input {
     display: block;
     resize: none;
     overflow: hidden;
@@ -148,44 +133,52 @@
     border-bottom-right-radius: 0;
   }
 
-  &:focus-within {
-    z-index: 5;
-  }
-}
-
-/* Mirrors the textarea (font, padding and borders are copied in minichat.js) */
-.minichat-input-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-  color: transparent;
-  border-style: solid;
-  border-color: transparent;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-}
-
-.minichat-split {
-  position: relative;
-  pointer-events: auto;
-  cursor: help;
-
-  &::before {
-    content: "";
+  // Shows where a long message will be split. As a field only contains text, the marks are in a transparent copy of
+  // the message over it (font, padding and borders are copied in minichat.js)
+  .split-marks {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -4px;
-    width: 8px;
-    background: linear-gradient(to right, transparent 3px, $danger 3px, $danger 5px, transparent 5px);
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    color: transparent;
+    border-style: solid;
+    border-color: transparent;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+
+    span {
+      position: relative;
+      pointer-events: auto;
+      cursor: help;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -4px;
+        width: 8px;
+        background: linear-gradient(to right, transparent 3px, $danger 3px, $danger 5px, transparent 5px);
+      }
+    }
+  }
+
+  .remaining {
+    margin-top: 6px;
+    text-align: center;
+    font-size: $font-size-sm;
+    color: $text-muted;
   }
 }
 
-.minichat-remainingChars {
-  margin-top: 6px;
-  text-align: center;
-  font-size: $font-size-sm;
-  color: $text-muted;
+// In the sidebar, the messages scroll, and spread over the padding of the block to have more room
+.sidebar .messages {
+  max-height: 30 * $font-size-base;
+  overflow: auto;
+  margin: 0 (-$padding-small-horizontal) $padding-large-vertical;
+
+  @include media-breakpoint-down(md) {
+    max-height: 20 * $font-size-base;
+  }
 }

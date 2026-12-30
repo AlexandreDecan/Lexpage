@@ -29,9 +29,14 @@
   object-fit: cover;
 }
 
-// Taller avatars: moved up, away from the number of comments of the short cards
+// Taller avatars: moved up, away from the number of comments of the short cards, and overflowing below the messages of
+// the minichat
 .post-card > a {
   top: 4px;
+}
+
+.minichat .entry .avatar {
+  margin-bottom: -6px;
 }
 
 // As tall as the round avatars of the other themes, so that the field stays on one line
@@ -40,7 +45,7 @@
 }
 
 /*********** Pumpkins behind the buttons that only have an icon */
-h2 .btn, .markup-toolbar .btn-group .btn, #minichat_form .btn {
+h2 .btn, .markup-toolbar .btn-group .btn, .minichat form .input-group .btn {
   border: none;
   background-image: url("/static/images/halloween/icon.png");
   background-color: transparent;
