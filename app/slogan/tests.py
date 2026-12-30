@@ -53,6 +53,11 @@ class SlogansNotificationsTests(TestCase):
 
         self.assertEqual(Notification.objects.count(), 1)
 
+    def test_notification_shows_pending_slogans(self):
+        slogan = Slogan.objects.create(author="auteur", slogan="Dura lex sed lex!")
+        response = self.client.get(Notification.objects.get().action)
+        self.assertEqual(list(response.context["cl"].result_list), [slogan])
+
     def test_notification_is_escaped(self):
         Slogan(author="<b>auteur</b>", slogan="<i>Dura lex</i> sed lex!").save()
         self.assertEqual(

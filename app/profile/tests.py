@@ -5,9 +5,11 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.db import transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -642,6 +644,75 @@ class ThemeAdminTests(TestCase):
                 self.assertEqual(Profile.objects.get(user__username="user1").theme, "")
                 # The other users keep their theme
                 self.assertEqual(Profile.objects.get(user__username="admin").theme, "style_nowel")
+
+
+class UserAdminTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.client.login(username="admin", password="admin")
+
+    def test_create_user(self):
+        url = reverse("admin:auth_user_add")
+        self.assertEqual(self.client.get(url).context["inline_admin_formsets"], [])
+        password = "Un-mot-de-passe-1"
+        data = {"username": "nouveau", "usable_password": "true", "password1": password, "password2": password}
+        response = self.client.post(url, data)
+        user = User.objects.get(username="nouveau")
+        # The profile is available on the next page
+        self.assertRedirects(response, reverse("admin:auth_user_change", args=[user.pk]))
+        response = self.client.get(response.url)
+        self.assertEqual(response.context["inline_admin_formsets"][0].formset.queryset.get(), user.profile)
+
+
+class ActivationKeyAdminTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.client.login(username="admin", password="admin")
+        # The key remains when the account is activated from the page of the user
+        self.active, self.active_key = ActivationKey.objects.create_inactive_user("active", "a@example.com", "x")
+        self.inactive, self.inactive_key = ActivationKey.objects.create_inactive_user("inactive", "i@example.com", "x")
+        too_old = timezone.now() - datetime.timedelta(days=settings.ACCOUNT_ACTIVATION_DAYS + 1)
+        users = User.objects.filter(pk__in=[self.active.pk, self.inactive.pk])
+        users.update(date_joined=too_old)
+        users.filter(pk=self.active.pk).update(is_active=True)
+
+    def run_action(self, action):
+        data = {"action": action, "_selected_action": [self.active_key.pk, self.inactive_key.pk]}
+        return self.client.post(reverse("admin:profile_activationkey_changelist"), data, follow=True)
+
+    def test_expired_keys_are_reported(self):
+        User.objects.filter(pk=self.active.pk).update(date_joined=timezone.now())
+        for action, message in (
+            ("resend_activation_email", "E-mail envoyé à 1 membre(s)."),
+            ("activate_users", "1 compte(s) activé(s)."),
+        ):
+            with self.subTest(action=action):
+                response = self.run_action(action)
+                self.assertEqual(
+                    [str(m) for m in response.context["messages"]], ["1 clé(s) expirée(s) ignorée(s).", message]
+                )
+        self.assertEqual([email.to for email in mail.outbox], [["a@example.com"]])
+        self.inactive.refresh_from_db()
+        self.assertFalse(self.inactive.is_active)
+
+    def test_active_users_are_kept(self):
+        for action in ("clean", "revoke"):
+            with self.subTest(action=action), transaction.atomic():
+                self.run_action(action)
+                self.assertTrue(User.objects.filter(pk=self.active.pk).exists())
+                self.assertFalse(User.objects.filter(pk=self.inactive.pk).exists())
+                transaction.set_rollback(True)
+
+    def test_actions_require_permission(self):
+        User.objects.filter(pk=self.admin.pk).update(is_superuser=False)
+        self.admin.user_permissions.set(Permission.objects.filter(codename="view_activationkey"))
+        response = self.client.get(reverse("admin:profile_activationkey_changelist"))
+        self.assertIsNone(response.context["action_form"])
+        self.run_action("revoke")
+        self.assertTrue(User.objects.filter(pk=self.inactive.pk).exists())
 
 
 class AvatarUploadTests(TestCase):

@@ -23,7 +23,7 @@ def new_slogan_notification(sender, instance, created, **kwargs):
                 recipient=recipient,
                 title="Slogan à valider",
                 description=description,
-                action=reverse("admin:slogan_slogan_changelist"),
+                action=reverse("admin:slogan_slogan_changelist") + "?is_visible__exact=0",
                 app="slogan",
                 key=instance.pk,
             )
