@@ -1,5 +1,7 @@
 from django.contrib import admin
+from django.contrib.admin.widgets import AutocompleteSelect
 from django.contrib.auth.models import User
+from django.forms import ModelChoiceField
 from django.test import TestCase
 from django.urls import reverse
 
@@ -63,6 +65,20 @@ class AdminTests(TestCase):
                 response = self.client.get(url, {"q": "test"})
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(hasattr(model_admin, "search_field"), "search_field instead of search_fields")
+
+    def test_change_forms_do_not_list_every_related_object(self):
+        # A plain select contains every member, thread, message... and takes seconds to load
+        for model in admin.site._registry:
+            obj = model._default_manager.first()
+            if obj is None:
+                continue
+            with self.subTest(model=model._meta.label):
+                url = reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_change", args=[obj.pk])
+                response = self.client.get(url)
+                self.assertContains(response, "Administration de")
+                for name, field in response.context["adminform"].form.fields.items():
+                    if type(field) is ModelChoiceField:
+                        self.assertIsInstance(field.widget.widget, AutocompleteSelect, name)
 
 
 class LoginRequiredTests(TestCase):

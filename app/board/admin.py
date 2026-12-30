@@ -9,6 +9,7 @@ class MessageAdmin(admin.ModelAdmin):  # pragma: no cover
     ordering = ("-date",)
     date_hierarchy = "date"
     search_fields = ("text",)
+    autocomplete_fields = ("author",)
     # Messages are edited and moderated on the site, which keeps an history and warns their author
     readonly_fields = ("thread", "text", "moderated")
 
@@ -20,12 +21,14 @@ class ThreadAdmin(admin.ModelAdmin):  # pragma: no cover
     list_display = ("title", "date_created", "number")
     date_hierarchy = "date_created"
     search_fields = ("title",)
+    exclude = ("slug",)
     # Updated by the signals of Message
     readonly_fields = ("number", "last_message")
 
 
 class FlagAdmin(admin.ModelAdmin):  # pragma: no cover
     list_display = ("user", "thread", "message")
+    autocomplete_fields = ("user", "thread", "message")
 
 
 class MessageHistoryAdmin(admin.ModelAdmin):  # pragma: no cover

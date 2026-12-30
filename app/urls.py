@@ -1,8 +1,11 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.flatpages.views import flatpage
 from django.urls import include, path
 
 from views import homepage
+
+admin.site.site_header = admin.site.site_title = f"Administration de {settings.SITE_NAME}"
 
 urlpatterns = [
     # Applications URLs

@@ -9,6 +9,7 @@ class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
     actions = ("reset_theme",)
     list_display = ("user", "gender", "country", "birthdate", "last_visit", "theme")
     search_fields = ("user__username", "country")
+    autocomplete_fields = ("user",)
     date_hierarchy = "last_visit"
     list_editable = ("theme",)
     list_filter = ("theme",)
@@ -56,7 +57,7 @@ class UserAdmin(BaseUserAdmin):  # pragma: no cover
 class ActivationKeyAdmin(admin.ModelAdmin):  # pragma: no cover
     actions = ["activate_users", "resend_activation_email", "clean", "revoke"]
     list_display = ("user", "has_expired")
-    raw_id_fields = ["user"]
+    autocomplete_fields = ("user",)
     search_fields = ("user__username", "user__email")
 
     def _valid_keys(self, request, queryset):

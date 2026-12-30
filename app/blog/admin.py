@@ -8,6 +8,7 @@ class PostAdmin(admin.ModelAdmin):  # pragma: no cover
     readonly_fields = ("status",)
 
     search_fields = ("author__username", "title", "tags")
+    autocomplete_fields = ("author", "approved_by")
     date_hierarchy = "date_published"
 
     list_editable = ("tags",)
