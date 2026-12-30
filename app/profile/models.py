@@ -31,7 +31,7 @@ class ActiveUser(User):
         verbose_name_plural = "Utilisateurs actifs"
 
 
-class ActivationKeyManager(models.Manager):
+class ActivationKeyQuerySet(models.QuerySet):
     """
     Mainly shortcuts
     """
@@ -79,7 +79,7 @@ class ActivationKey(models.Model):
 
     MAX_ATTEMPTS = 10
 
-    objects = ActivationKeyManager()
+    objects = ActivationKeyQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Clé d'activation"

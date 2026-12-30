@@ -518,6 +518,60 @@ class EditBehaviourTests(TestCase):
         self.assertEqual(list(response.context["pending_list"]), [pending[2], pending[0], pending[1]])
 
 
+class AdminActionsTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.author = User.objects.get(username="user1")
+        self.admin.groups.add(Group.objects.create(name="BlogTeam"))
+        self.client.login(username="admin", password="admin")
+        self.url = reverse("admin:blog_blogpost_changelist")
+
+    def run_action(self, action, status):
+        """Run an action on a new post that has the given status, and return this post."""
+        post = BlogPost.objects.create(title="Titre", author=self.author, abstract="Chapeau")
+        post.change_status(self.author, status)
+        self.client.post(self.url, {"action": action, "_selected_action": [post.pk]})
+        post.refresh_from_db()
+        return post
+
+    def test_status(self):
+        draft, submitted, approved, published, hidden = range(1, 6)
+        for action, status, expected in (
+            ("approve", submitted, approved),
+            ("approve", published, published),
+            ("publish", submitted, published),
+            ("publish", hidden, published),
+            ("hide", published, hidden),
+            ("hide", draft, draft),
+        ):
+            with self.subTest(action=action, status=status):
+                self.assertEqual(self.run_action(action, status).status, expected)
+
+    def test_approval_notifies_like_the_site(self):
+        post = self.run_action("approve", BlogPost.STATUS_SUBMITTED)
+        self.assertTrue(post.pending_notifications().get().is_read)
+        self.assertEqual(Notification.objects.get(key=f"approved-{post.pk}").recipient, self.author)
+
+    def test_deletion_removes_pending_notifications(self):
+        post = BlogPost.objects.create(title="Titre", author=self.author, abstract="Chapeau")
+        post.change_status(self.author, BlogPost.STATUS_SUBMITTED)
+        self.assertTrue(post.pending_notifications().exists())
+        self.client.post(self.url, {"action": "delete_selected", "_selected_action": [post.pk], "post": "yes"})
+        self.assertFalse(Notification.objects.filter(app="blog").exists())
+
+    def test_actions_require_permission(self):
+        User.objects.filter(pk=self.admin.pk).update(is_superuser=False)
+        permissions = Permission.objects.filter(content_type__app_label="blog")
+        self.admin.user_permissions.set(permissions.filter(codename="view_blogpost"))
+        post = self.run_action("publish", BlogPost.STATUS_SUBMITTED)
+        self.assertEqual(post.status, BlogPost.STATUS_SUBMITTED)
+
+        self.admin.user_permissions.set(permissions.filter(codename__in=["view_blogpost", "can_approve"]))
+        self.assertEqual(self.run_action("publish", BlogPost.STATUS_SUBMITTED).status, BlogPost.STATUS_PUBLISHED)
+
+
 class QuickShareTests(TestCase):
     fixtures = ["devel"]
 

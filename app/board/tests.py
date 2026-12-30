@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
+from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils.timezone import now
@@ -500,6 +501,37 @@ class BoardViewsBehaviourTests(TestCase):
         self.client.login(username="admin", password="admin")
         self.assertRedirects(self.client.post(url), reverse("board_latests"), fetch_redirect_response=False)
         self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+
+    def test_delete_several_messages(self):
+        # Several messages are deleted at once by the admin, or with their author
+        user2 = User.objects.create_user("user2")
+        Flag.objects.read(self.user1, self.messages[-1])
+        Flag.objects.read(user2, self.messages[0])
+        deleted = [self.messages[0], *self.messages[-3:]]
+        Message.objects.filter(pk__in=[message.pk for message in deleted]).delete()
+        connection.check_constraints()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message, self.messages[-4])
+        self.assertEqual(self.thread.number, len(self.messages) - 4)
+        # The members keep following the thread, except if they have not read any of the remaining messages
+        flag = Flag.objects.get(thread=self.thread)
+        self.assertEqual((flag.user, flag.message), (self.user1, self.messages[-4]))
+        self.assertIn(self.thread, self.client.get(reverse("board_latests")).context["thread_list"])
+
+        Message.objects.filter(thread=self.thread).delete()
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+        connection.check_constraints()
+
+    def test_admin_does_not_edit_messages(self):
+        self.client.login(username="admin", password="admin")
+        message = self.messages[0]
+        self.assertEqual(self.client.get(reverse("admin:board_message_add")).status_code, 403)
+        url = reverse("admin:board_message_change", args=[message.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"author": self.user1.pk, "thread": 1, "text": "Modifié", "moderated": "on"})
+        message.refresh_from_db()
+        self.assertEqual(message.author, self.user1)
+        self.assertEqual((message.thread, message.text, message.moderated), (self.thread, "Message 0", False))
 
     def test_actions_require_post_and_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
