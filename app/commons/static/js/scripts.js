@@ -127,6 +127,11 @@ $(document).ready(function() {
 
     refresh_embeds($("body"));
 
+    // Kept for a week: longer than any seasonal period, and forgotten before the next one
+    $('#seasonal-theme').on('close.bs.alert', function () {
+        document.cookie = 'seasonal_theme_dismissed=1; max-age=604800; path=/; SameSite=Lax';
+    });
+
     // A menu closed by a click on its toggle does not open on hover while the toggle has the focus (see _navbar.scss):
     // it opens again the next time the pointer comes over it
     $('#navbar .dropdown').on('mouseleave', function () {

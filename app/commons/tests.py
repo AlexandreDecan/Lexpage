@@ -529,6 +529,34 @@ class SeasonalThemeTests(TestCase):
             with self.subTest(theme=theme), self.at(12, 25):
                 self.assertThemeUsed(theme)
 
+    def assertThemeAnnounced(self, announced):
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, 'id="seasonal-theme"', count=int(announced))
+
+    def test_announced_to_members_with_another_theme(self):
+        for theme, announced in (("style", True), ("style_halloween", True), ("style_nowel", False), ("", False)):
+            self.set_theme(theme)
+            with self.subTest(theme=theme):
+                with self.at(12, 25):
+                    self.assertThemeAnnounced(announced)
+                with self.at(6, 1):
+                    self.assertThemeAnnounced(False)
+
+    def test_not_announced_to_anonymous(self):
+        with self.at(12, 25):
+            self.assertThemeAnnounced(False)
+
+    def test_not_announced_if_a_theme_is_forced(self):
+        self.set_theme("style")
+        with self.at(12, 25), override_settings(THEMES={**settings.THEMES, "FORCED": "style"}):
+            self.assertThemeAnnounced(False)
+
+    def test_not_announced_once_dismissed(self):
+        self.set_theme("style")
+        self.client.cookies["seasonal_theme_dismissed"] = "1"
+        with self.at(12, 25):
+            self.assertThemeAnnounced(False)
+
     def test_forced_theme_prevails(self):
         with override_settings(THEMES={**settings.THEMES, "FORCED": "style_halloween"}), self.at(12, 25):
             self.assertThemeUsed("style_halloween")
