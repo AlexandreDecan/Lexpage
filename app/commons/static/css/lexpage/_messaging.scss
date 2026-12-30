@@ -36,7 +36,7 @@
   }
 }
 
-// Conversations of the inbox: the last message, and the actions in a menu
+// Conversations of the inbox: the last message, and the actions
 .messaging-conversation {
   position: relative;
   display: grid;
@@ -46,8 +46,12 @@
   padding: 10px 4px 10px 12px;
   @include list-row;
 
-  .messaging-conversation-title, .messaging-conversation-text {
+  .messaging-conversation-title {
     display: block;
+    overflow-wrap: anywhere;  // long words
+  }
+
+  .messaging-conversation-text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -66,36 +70,24 @@
     display: block;
   }
 
-  // The correspondents, stacked. Same width for every conversation, so that the titles are aligned
+  // 3 correspondents at most, and the number of the other ones. Same width for every conversation, so that the titles
+  // are aligned
   .messaging-conversation-avatars {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 62px;
+    gap: 0 4px;  // same space as in the lists of threads
+    width: 122px;
 
     &:hover {
       text-decoration: none;
     }
-
-    :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
-      margin-left: -14px;
-    }
   }
 
   .messaging-conversation-others {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    font-size: $font-size-sm;
-    line-height: 26px;
-    text-align: center;
     color: $text-muted;
-    background-color: $info-bg-subtle;
-    border: $avatar-border;
-    border-radius: 50%;
-    box-shadow: $avatar-shadow;
   }
 
   // Above the link, which covers the whole conversation
@@ -111,10 +103,6 @@
     .messaging-starred {
       color: $warning;
     }
-  }
-
-  &:has(.dropdown-menu.show) {
-    z-index: 3;
   }
 
   &.messaging-conversation-unread {
@@ -138,8 +126,16 @@
   @include media-breakpoint-down(md) {
     grid-template-columns: auto minmax(0, 1fr) auto;
 
+    // The number of the other correspondents is below the avatars
     .messaging-conversation-avatars {
       grid-row: 1 / 3;
+      flex-wrap: wrap;
+      width: 98px;
+    }
+
+    .messaging-conversation-others {
+      width: 100%;
+      text-align: center;
     }
 
     .messaging-conversation-metadata {
@@ -154,6 +150,8 @@
 
     .messaging-conversation-actions {
       grid-area: 1 / 3 / 3;
+      display: grid;
+      grid-template-columns: auto auto;
     }
   }
 }

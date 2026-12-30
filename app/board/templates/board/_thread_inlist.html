@@ -20,9 +20,9 @@
 
 
     {% with thread.most_active_authors as most_active %}
-        {# Every author is sent: the CSS hides the avatars in excess and computes the "+x" (see _board.scss) #}
+        {# At most 10 avatars are sent: the CSS hides the ones in excess and computes the "+x" from --total (see _board.scss) #}
         <div class="board-threadlist-avatar" style="--total: {{ most_active|length }}">
-            {% for user in most_active %}
+            {% for user in most_active|slice:":10" %}
                 <a href="{% url 'profile_show' user.username %}"><img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar" loading="lazy"/></a>
             {% endfor %}
             <span class="board-threadlist-avatar-extra"></span>

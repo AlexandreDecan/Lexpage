@@ -33,7 +33,7 @@ class ThreadViewsTests(TestCase):
             response = self.client.get(reverse(url))
             self.assertEqual(response.status_code, 200, url)
 
-    def test_threadlist_sends_every_author(self):
+    def test_threadlist_sends_ten_authors(self):
         # The CSS chooses how many avatars are displayed, and computes the number of hidden ones from --total
         thread = Thread.objects.create(title="Crowded", slug="crowded")
         authors = [User.objects.create_user(f"author{i}") for i in range(15)]
@@ -42,8 +42,9 @@ class ThreadViewsTests(TestCase):
 
         response = self.client.get(reverse("board_latests"))
         self.assertContains(response, 'style="--total: 15"', count=1)
-        for author in authors:
-            self.assertContains(response, f'title="{author.username}" class="avatar verysmallavatar"', count=1)
+        for i, author in enumerate(authors):
+            count = 1 if i < 10 else 0
+            self.assertContains(response, f'title="{author.username}" class="avatar verysmallavatar"', count=count)
 
     def test_most_active_authors_loads_the_profiles(self):
         thread = Thread.objects.create(title="Crowded", slug="crowded")

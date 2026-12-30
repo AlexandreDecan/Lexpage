@@ -2,6 +2,7 @@ import datetime
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.db.models import F, Q
 from django.template.loader import render_to_string
 from django.utils.timezone import now
 
@@ -14,9 +15,10 @@ class Command(BaseCommand):
     help = "Send a mail notification for unread notifications."
 
     # A mail will be sent only if there exists an unread notification
-    # that is older than min_delay and younger than max_delay
-    min_delay = datetime.timedelta(days=2)
-    max_delay = datetime.timedelta(days=3)
+    # that is older than min_delay and younger than max_delay, and if
+    # the user did not visit the site since this notification.
+    min_delay = datetime.timedelta(days=3)
+    max_delay = datetime.timedelta(days=4)
 
     # We assume that cron calls this task only once per hour, on a
     # fixed basis. task_hours stores the hours at which a mail could be
@@ -52,8 +54,12 @@ class Command(BaseCommand):
         min_date = now() - Command.min_delay
         max_date = now() - Command.max_delay
 
-        # Retrieve the list of unread notifications
-        notifications = Notification.objects.unread().filter(date__gte=max_date, date__lt=min_date)
+        # Retrieve the list of unread notifications, received since the last visit of their recipient
+        notifications = Notification.objects.unread().filter(
+            Q(recipient__profile__last_visit__isnull=True) | Q(recipient__profile__last_visit__lt=F("date")),
+            date__gte=max_date,
+            date__lt=min_date,
+        )
 
         # Send a mail to each user to warn.
         for user in {notification.recipient for notification in notifications}:

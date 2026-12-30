@@ -689,6 +689,11 @@ class WorldDaysTests(TestCase):
             html=True,
         )
 
+    @override_settings(WORLD_DAYS_ENABLED=False)
+    def test_disabled(self):
+        self.assertEqual(self.days_at(5, 25), [])
+        self.assertNotContains(self.sidebar_at(5, 25), "Événements")
+
     def test_no_block_without_event(self):
         self.assertNotContains(self.sidebar_at(12, 25), "Événements")
 

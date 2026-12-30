@@ -1,3 +1,5 @@
+// The avatars overlap in this theme (see lexpage/_override.scss): 8 fit in the room of 6
+@use "lexpage/variables" with ($threadlist-avatars: 8);
 @use "main";
 @use "lexpage/background";
 @use "lexpage/override";
