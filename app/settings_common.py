@@ -1,3 +1,4 @@
+import datetime
 import os
 from pathlib import Path
 
@@ -15,6 +16,7 @@ SITE_SCHEME = "http"
 SITE_DOMAIN = ALLOWED_HOSTS[0]
 SITE_NAME = "Roxpage"
 SITE_DEMONYM = "Roxpagiens"
+SITE_BIRTHDATE = datetime.date(1996, 4, 21)
 
 # Configuration
 WSGI_APPLICATION = "wsgi.application"
@@ -167,7 +169,7 @@ EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, ins
 
 
 # Events
-WORLD_DAYS_ENABLED = True  # Display the world days, below the birthdays
+WORLD_DAYS_ENABLED = True  # Display the world days, in the events of the day
 
 
 # Themes

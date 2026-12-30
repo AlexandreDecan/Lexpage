@@ -192,12 +192,35 @@
 
 
 
-/*********** World days */
-.world-days {
+/*********** Events */
+.birthdays {
+  > div {
+    display: flex;
+    align-items: center;
+    gap: $padding-small-horizontal;
+
+    + div {
+      margin-top: $padding-small-vertical;
+    }
+  }
+
+  span {
+    font-size: $font-size-sm;
+    color: $text-muted;
+
+    a {
+      display: block;
+      font-size: $font-size-base;
+      font-weight: 600;
+    }
+  }
+}
+
+.event-list {
   margin-bottom: 0;
   padding-left: 1.2em;
 
-  // No bullet when there is only one day
+  // No bullet when there is only one event
   &:has(> li:only-child) {
     padding-left: 0;
     list-style: none;
@@ -212,24 +235,8 @@
   }
 }
 
-.birthday + .world-days {
+.birthdays + .event-list {
   margin-top: $padding-large-vertical;
   padding-top: $padding-large-vertical;
   border-top: 1px solid $border-color;
-}
-
-
-/*********** Birthday */
-.birthday .birthday_avatar {
-  float: right;
-}
-
-.birthday .birthday_date {
-  display: block;
-  font-size: $font-size-sm;
-  color: $text-muted;
-}
-
-.birthday a.birtday_user {
-  font-weight: 600;
 }
