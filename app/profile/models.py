@@ -465,23 +465,6 @@ class Profile(models.Model):
             return current.year - born.year - ((current.month, current.day) < (born.month, born.day))
         return None
 
-    def get_birthdate(self):
-        """Return the occurrence of the birthday that is the closest to today
-        (possibly in the previous or next year, e.g. around new year).
-        This is mainly useful for 'naturalday' filter."""
-        current = today()
-        candidates = []
-        for year in (current.year - 1, current.year, current.year + 1):
-            try:
-                candidates.append(datetime.date(year, self.birthdate.month, self.birthdate.day))
-            except ValueError:  # February 29th on a non-leap year
-                pass
-        return min(candidates, key=lambda d: abs(d - current))
-
-    def get_birthday_age(self):
-        """Return the age of the user at the birthday returned by get_birthdate."""
-        return self.get_birthdate().year - self.birthdate.year
-
     def get_theme(self):
         """Return the theme for the user or fallback to default theme if
         the theme is unset or has been removed."""

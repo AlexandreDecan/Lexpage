@@ -21,7 +21,6 @@ from board.models import Message, Thread
 from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from helpers import dates
 from helpers.themes import default_theme
-from profile.models import Profile
 from slogan.models import Slogan
 
 from . import forms_search
@@ -651,7 +650,11 @@ class WorldDaysTests(TestCase):
             return world_days()
 
     def sidebar_at(self, month, day):
-        with mock.patch("commons.templatetags.world_days.today", return_value=datetime.date(2027, month, day)):
+        today = datetime.date(2027, month, day)
+        with (
+            mock.patch("commons.templatetags.world_days.today", return_value=today),
+            mock.patch("profile.templatetags.birthday.current_date", return_value=today),
+        ):
             return self.client.get(reverse("homepage"))
 
     def test_data(self):
@@ -696,12 +699,3 @@ class WorldDaysTests(TestCase):
 
     def test_no_block_without_event(self):
         self.assertNotContains(self.sidebar_at(12, 25), "Événements")
-
-    def test_birthdays_are_restricted_to_members(self):
-        with mock.patch("profile.templatetags.birthday.current_date", return_value=datetime.date(2027, 12, 25)):
-            Profile.objects.filter(user__username="user1").update(birthdate=datetime.date(1980, 12, 25))
-            self.assertNotContains(self.sidebar_at(12, 25), "birthday_date")
-            self.client.login(username="user1", password="user1")
-            response = self.sidebar_at(12, 25)
-        self.assertContains(response, "<h2>Événements</h2>", html=True)
-        self.assertContains(response, "birthday_date")

@@ -1,4 +1,3 @@
-{% load humanize %}
 {% load static %}
 
 
@@ -80,33 +79,39 @@
 
 {% block sidebar_events %}
     {% load birthday world_days %}
-    {% if user.is_authenticated %}
-        {% birthday as birthday_users %}
-    {% endif %}
+    {% birthdays user.is_authenticated as birthday_list %}
+    {% registration_anniversaries as registrations %}
     {% world_days as days %}
-    {% if birthday_users or days %}
+    {% if birthday_list or registrations or days %}
         <div class="events sidebar-block">
             <h2>Événements</h2>
 
-            {% if birthday_users %}
-                <div class="birthday">
-                    {% for user in birthday_users %}
-                        <div class="birthday_avatar">
-                            <a href="{% url 'profile_show' user %}">
-                                <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar verysmallavatar"/></a>
+            {% if birthday_list %}
+                <div class="birthdays">
+                    {% for birthday in birthday_list %}
+                        <div>
+                            <a href="{{ birthday.url }}">
+                                <img src="{{ birthday.avatar }}" title="{{ birthday.name }}" class="avatar verysmallavatar"/></a>
+                            <span>
+                                <a href="{{ birthday.url }}">{{ birthday.name }}</a>
+                                {% if birthday.days < 0 %}
+                                    a fêté ses {{ birthday.age }}&nbsp;ans hier&nbsp;!
+                                {% elif birthday.days == 0 %}
+                                    fête ses {{ birthday.age }}&nbsp;ans aujourd'hui&nbsp;!
+                                {% else %}
+                                    fêtera ses {{ birthday.age }}&nbsp;ans demain&nbsp;!
+                                {% endif %}
+                            </span>
                         </div>
-                        <a class="birtday_user" href="{% url 'profile_show' user %}">
-                            {{ user.username }}</a>
-                        <span class="birthday_date">
-                            {{ user.profile.get_birthdate|naturalday|capfirst }}
-                            ({{ user.profile.get_birthday_age }} ans)
-                        </span>
                     {% endfor %}
                 </div>
             {% endif %}
 
-            {% if days %}
-                <ul class="world-days">
+            {% if registrations or days %}
+                <ul class="event-list">
+                    {% for member, years in registrations %}
+                        <li><a href="{% url 'profile_show' member %}">{{ member.username }}</a>&nbsp;: {{ years }}&nbsp;ans sur {{ SITE_NAME }}&nbsp;!</li>
+                    {% endfor %}
                     {% for day in days %}
                         <li><a href="{{ day.url }}">{{ day.title }}</a></li>
                     {% endfor %}
