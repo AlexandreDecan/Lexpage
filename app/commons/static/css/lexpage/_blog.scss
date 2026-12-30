@@ -4,48 +4,42 @@
 @use "mixins" as *;
 @use "variables" as *;
 
-/*********** Posts */
-
-.post-show,
-.post-list {
-  padding-top: $padding-base-vertical;
-  padding-bottom: 6px;
-  border-top: none;
-
-  + .post-list {
-    border-top: 1px solid $border-color;
-  }
-
-  .post-title {
-    display: inline;
-  }
-
-  .post-avatar {
-    float: right;
-  }
-
-  .post-date, .post-tags, .post-share, .post-comment {
-    display: inline;
+/*********** Posts: cards of the home page, list, page of a post, and post above its thread (see _board.scss) */
+.post-card, .post-list, .post-show, .board-post {
+  .metadata {
     color: $text-muted;
-    font-size: $font-size-sm;
-    margin-right:10px;
+
+    > * {
+      font-size: $font-size-sm;
+
+      a {
+        color: $text-muted;
+      }
+    }
+  }
+}
+
+.post-card, .post-list {
+  .next {
+    display: inline;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+}
+
+.post-list, .post-show {
+  .metadata {
+    > * {
+      display: inline;
+      margin-right: 10px;
+    }
+
     a {
       text-decoration: none;
-      color: $text-muted;
     }
   }
 
-  .post-date, .post-share {
-    white-space: nowrap;
-  }
-
-  .post-share {
-    display: none;
-  }
-
-  .post-next {
-    display: inline;
-    margin-left:10px;
+  .date {
     white-space: nowrap;
   }
 }
@@ -53,40 +47,52 @@
 .post-list {
   padding: 14px 0;
 
-  .post-icon {
+  + .post-list {
+    border-top: 1px solid $border-color;
+  }
+
+  // Avatar of the author
+  > a {
+    float: right;
+  }
+
+  .icon {
     float: left;
     margin-top: 5px;
+
     span {
-      margin-left: -5px;
       width: 50px;
+      margin-left: -5px;
       color: $info;
       text-align: center;
     }
   }
 
-  .post-title a {
-    padding-right: 25px;
-    color: $brand-primary;
-    font-weight:bold;
-  }
-
-  .post-content {
+  .content {
     margin-left: 50px;
+
+    p {
+      display: inline;
+    }
   }
 
-  .post-content p {
+  .title {
     display: inline;
+
+    a {
+      padding-right: 25px;
+      font-weight: bold;
+      color: $brand-primary;
+    }
   }
 }
 
 .post-show {
-  h3 {
-    margin-top: 12px;
-    font-size: 1.75rem;
-    letter-spacing: -.02em;
-  }
+  padding-top: $padding-base-vertical;
+  padding-bottom: 6px;
 
-  .post-avatar {
+  .author {
+    float: right;
     margin: 0 0 8px 16px;
 
     .avatar {
@@ -102,173 +108,155 @@
     }
   }
 
-  .post-abstract {
+  h3 {
+    margin-top: 12px;
+    font-size: 1.75rem;
+    letter-spacing: -.02em;
+  }
+
+  .abstract {
     font-size: 1.125rem;
     color: $brand-primary;
   }
 
-  .post-text {
+  .text {
     max-width: 72ch;
     line-height: 1.65;
   }
 }
 
+// Room for the avatars, that overlap the right border of the cards
+.post-cards .row {
+  --#{$prefix}gutter-x: 34px;
+  margin-right: 3px;  // half of the avatar of a large card, minus half of the gutter
 
-.quickshare-list {
-  // Room for the avatars, that overlap the right border of the cards
-  > .row {
-    --#{$prefix}gutter-x: 34px;
-    margin-right: 3px;  // half of the avatar of a large card, minus half of the gutter
-
-    > [class*="col-"] {
-      display: flex;
-    }
-  }
-
-  // Cards of the same row have the same height, with the date and the comments at the bottom
-  .quickshare-content {
-    --card-avatar-size: 40px;
-    position: relative;
+  > [class*="col-"] {
     display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin-bottom: 14px;
-    @include surface;
-    border-radius: $border-radius-lg;
-    transition: background-color .15s ease-out;
+  }
+}
 
-    &:hover {
-      background-color: $info-bg-subtle;
-    }
+// Cards of the same row have the same height, with the date and the comments at the bottom
+.post-card {
+  --card-avatar-size: 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 16px 18px 14px;
+  @include surface;
+  border-radius: $border-radius-lg;
+  transition: background-color .15s ease-out;
 
-    &.quickshare-recent {
-      @include new-bar;
-    }
+  &:hover {
+    background-color: $info-bg-subtle;
+  }
 
-    .post-avatar {
-      position: absolute;
-      top: 12px;
-      right: calc(var(--card-avatar-size) / -2);
+  // Avatar of the author
+  > a {
+    position: absolute;
+    top: 12px;
+    right: calc(var(--card-avatar-size) / -2);
+  }
 
-      .avatar {
-        display: block;
-        @extend .verysmallavatar;
-        --avatar-size: var(--card-avatar-size);
-      }
-    }
+  .avatar {
+    display: block;
+    @extend .verysmallavatar;
+    --avatar-size: var(--card-avatar-size);
+  }
 
-    .post-metadata {
-      display: flex;
-      align-items: center;
-      margin-top: auto;
-      padding-top: 10px;
-      font-size: $font-size-sm;
+  .abstract {
+    padding-right: calc(var(--card-avatar-size) / 2 - 6px);  // not under the avatar
 
-      .post-date {
-        color: $text-muted;
-
-        a { color: $text-muted; }
-      }
-
-      .post-edit {
-        margin-left: 8px;
-        visibility: hidden;
-        opacity: 0;
-
-        a {
-          color: $text-muted;
-        }
-      }
-
-      .post-comment {
-        order: 3;
-        margin-left: auto;
-
-        a {
-          @extend .badge;
-          padding: .4em .7em;
-          &, &:hover { text-decoration: none; }
-        }
-
-        &.with-comment a {
-          background-color: $info;
-        }
-
-        &.without-comment a {
-          color: $text-muted;
-          background-color: transparent;
-        }
-      }
-    }
-
-    &:hover .post-edit { visibility: visible; opacity: 1; }
-
-    .post-abstract {
-      padding-right: calc(var(--card-avatar-size) / 2 - 6px);  // not under the avatar
-
-      .markdown p {
-        display: inline;
-      }
-
-      .post-next {
-        display: inline;
-        margin-left: 10px;
-        white-space: nowrap;
-      }
-    }
-
-    &.quickshare-large {
-      padding: 16px 18px 14px;
-    }
-
-    &.quickshare-small {
-      --card-avatar-size: 30px;
-      padding: 13px 15px;
-      font-size: $font-size-sm;
+    p {
+      display: inline;
     }
   }
 
-  // A single line, that shows its actions as soon as the field has the focus, and as long as it has a content
-  // White, as the other fields, whereas the cards of the posts have a background
-  .quickshare-form-content {
+  .metadata {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0 10px;
-    margin-top: 8px;
-    padding: 7px 14px 7px 9px;
-    background-color: white;
-    border: 1px solid $border-color;
-    border-radius: 23px;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 10px;
+  }
 
-    .avatar {
-      display: block;
+  .comments {
+    order: 3;
+    margin-left: auto;
+
+    a {
+      @extend .badge;
+      padding: .4em .7em;
+      color: $white;
+      background-color: $info;
+      &, &:hover { text-decoration: none; }
+    }
+
+    &.empty a {
+      color: $text-muted;
+      background-color: transparent;
     }
   }
 
-  .quickshare-form-input {
+  .edit {
+    margin-left: 8px;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  &:hover .edit { visibility: visible; opacity: 1; }
+
+  &.new {
+    @include new-bar;
+  }
+
+  &.short {
+    --card-avatar-size: 30px;
+    padding: 13px 15px;
+    font-size: $font-size-sm;
+  }
+}
+
+/*********** Quick share */
+// A single line, that shows its actions as soon as the field has the focus, and as long as it has a content
+// White, as the other fields, whereas the cards of the posts have a background
+.quickshare-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 10px;
+  margin-top: 8px;
+  padding: 7px 14px 7px 9px;
+  background-color: white;
+  border: 1px solid $border-color;
+  border-radius: 23px;
+
+  .avatar {
+    display: block;
+  }
+
+  .input, .markup-preview {
     flex: 1;
     min-width: 0;
+    min-height: 30px;
+    padding: 3px 0;
+    line-height: 24px;
+    background: none;
+    border: none;
+    border-radius: 0;
 
-    textarea, .markup-preview {
-      min-height: 30px;
-      padding: 3px 0;
-      line-height: 24px;
-      background: none;
-      border: none;
-      border-radius: 0;
+    &, &:focus {
       box-shadow: none;
-    }
-
-    textarea {
-      display: block;
-      max-height: 200px;
-      resize: none;
-      field-sizing: content;  // grows with its content
     }
   }
 
-  .quickshare-form-actions {
+  .input {
+    max-height: 200px;
+    resize: none;
+    field-sizing: content;  // grows with its content
+  }
+
+  .actions {
     display: none;
     flex: 0 0 100%;
     align-items: center;
@@ -279,55 +267,53 @@
       padding-left: 31px;  // the icons are below the text
     }
 
+    // Only the main button has a background when it is not hovered, whatever the theme
     .btn {
+      --icon-button-bg: transparent;
       @include icon-button;
       padding: 5px 10px;
       font-size: $font-size-sm;
       line-height: 22px;
     }
 
-    // Only the main button has a background when it is not hovered, whatever the theme
-    .btn:not(:hover, :focus-visible, .quickshare-form-publish) {
-      background-color: transparent;
-    }
-
-    .quickshare-form-later {
+    button {
       margin-left: auto;
     }
 
-    .quickshare-form-publish {
-      @include icon-button($link-color, $info-border-subtle);
+    .publish {
+      --icon-button-color: #{$link-color};
+      --icon-button-bg: #{$info-bg-subtle};
+      --icon-button-hover-bg: #{$info-border-subtle};
+      margin-left: 0;
       font-weight: 600;
-      background-color: $info-bg-subtle;
     }
   }
 
   // ":active" because Safari does not give the focus to the buttons and links that are clicked: without it, the
   // actions would be hidden before the end of the click
-  .quickshare-form:is(:focus-within, :active, :has(textarea:not(:placeholder-shown)), :has(.markup-preview)) {
-    .quickshare-form-content {
-      padding: 9px 12px 8px 9px;
-      border-radius: $border-radius-block;
-    }
+  &:is(:focus-within, :active, :has(.input:not(:placeholder-shown)), :has(.markup-preview)) {
+    padding: 9px 12px 8px 9px;
+    border-radius: $border-radius-block;
 
-    .quickshare-form-actions {
+    .actions {
       display: flex;
     }
 
     // Browsers that cannot resize the field
     @supports not (field-sizing: content) {
-      textarea {
+      .input {
         height: 78px;
       }
     }
   }
 
-  .quickshare-form:focus-within .quickshare-form-content {
+  &:focus-within {
     @include field-focus;
   }
 }
 
-// Cloud of tags: --weight, from 0 to 100, is the popularity of the tag.
+/*********** Cloud of tags */
+// --weight, from 0 to 100, is the popularity of the tag.
 #tag_list a {
   font-size: calc(10pt + .08pt * var(--weight));
   color: color-mix(in srgb, #{$info} calc(var(--weight) * 1%), #{$body-tertiary-color});

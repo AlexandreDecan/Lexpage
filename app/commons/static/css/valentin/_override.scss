@@ -96,7 +96,7 @@ h2 {
 .avatar:hover,
 .avatar.smallavatar:hover,
 .avatar.verysmallavatar:hover,
-.quickshare-list .quickshare-content .post-avatar .avatar:hover,
+.post-card .avatar:hover,
 .navbar .account .avatar:hover {
   border-radius: 0;
 }
@@ -153,7 +153,7 @@ h2 {
 }
 
 // Makes the hearts visible when they are not hovered (see the icon-button mixin)
-.btn-circle, h2 .btn, .quickshare-form-actions .btn {
+.btn-circle, h2 .btn {
   --icon-button-bg: #{$valentin-rose};
 }
 

@@ -54,7 +54,7 @@
   border-image-repeat: stretch;
 
   // Too small, and too close to the text in the minichat and the lists
-  &.verysmallavatar, .quickshare-list .quickshare-content .post-avatar & {
+  &.verysmallavatar, .post-card & {
     padding: var(--snow) 1px 1px;
     border: none;
     border-image: none;
