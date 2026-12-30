@@ -19,7 +19,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this._button_selector = null;
     this._input_text_selector = null;
     this._remaining_chars_selector = null;
-    this._backdrop_selector = null;
+    this._split_marks_selector = null;
     this._error_selector = null;
     this._split_tooltip = "Votre message sera scindé ici.";
 
@@ -27,10 +27,10 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         var _this = this;
 
         _this._button_selector = _this.form_selector + " button[type='submit']";
-        _this._input_text_selector = _this.form_selector + " textarea";
-        _this._remaining_chars_selector = _this.form_selector + " .minichat-remainingChars";
-        _this._backdrop_selector = _this.form_selector + " .minichat-input-backdrop";
-        _this._error_selector = _this.form_selector + " .minichat-error";
+        _this._input_text_selector = _this.form_selector + " .input";
+        _this._remaining_chars_selector = _this.form_selector + " .remaining";
+        _this._split_marks_selector = _this.form_selector + " .split-marks";
+        _this._error_selector = "#minichat_error";
 
         $(_this._button_selector).on('click', function(e) {
             e.preventDefault();
@@ -283,35 +283,35 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         var _this = this;
 
         var $input = $(_this._input_text_selector);
-        var $backdrop = $(_this._backdrop_selector);
-        if ($backdrop.length == 0) return;
+        var $marks = $(_this._split_marks_selector);
+        if ($marks.length == 0) return;
 
-        $backdrop.find(".minichat-split").each(function () {
+        $marks.find("span").each(function () {
             var tooltip = bootstrap.Tooltip.getInstance(this);
             if (tooltip) tooltip.dispose();
         });
-        $backdrop.empty();
+        $marks.empty();
 
         var limit = parseInt($input.data("split-length"), 10);
         var chars = Array.from($input.val());
         var positions = limit ? _this.split_positions($input.val(), limit) : [];
         if (positions.length == 0) return;
 
-        // The backdrop must render the text exactly as the textarea does
+        // The marks must be placed in the text the text exactly as the textarea does
         var style = window.getComputedStyle($input[0]);
         ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "wordSpacing",
          "textIndent", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
          "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing"
-        ].forEach(function (property) { $backdrop[0].style[property] = style[property]; });
+        ].forEach(function (property) { $marks[0].style[property] = style[property]; });
 
         var last = 0;
         positions.forEach(function (position) {
-            $backdrop.append(document.createTextNode(chars.slice(last, position).join("")));
-            $("<span>", {"class": "minichat-split", "data-bs-toggle": "tooltip", "title": _this._split_tooltip}).appendTo($backdrop);
+            $marks.append(document.createTextNode(chars.slice(last, position).join("")));
+            $("<span>", {"data-bs-toggle": "tooltip", "title": _this._split_tooltip}).appendTo($marks);
             last = position;
         });
-        $backdrop.append(document.createTextNode(chars.slice(last).join("")));
-        activate_tooltips($backdrop);
+        $marks.append(document.createTextNode(chars.slice(last).join("")));
+        activate_tooltips($marks);
     };
 
     this.update_chars_count = function () {
@@ -321,8 +321,8 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         var plural;
         if (remaining > 1) plural = "s"; else plural = "";
 
-        $(_this._input_text_selector).parent().toggleClass("has-warning", remaining == 0);
-        $(_this._remaining_chars_selector).text(remaining + "  caractère"+plural+" restant"+plural);
+        $(_this._remaining_chars_selector).toggleClass("text-warning", remaining == 0)
+            .text(remaining + "  caractère"+plural+" restant"+plural);
     };
 }
 

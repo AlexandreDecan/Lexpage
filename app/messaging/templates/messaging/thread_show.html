@@ -34,7 +34,6 @@
 
     <h3>{{ box.thread.title }}</h3>
 
-    <div class="msg-message-thread">
     {% for message in message_list %}
         {% if message.date > date_read %}
             {% ifchanged date_read %}
@@ -47,7 +46,6 @@
         {% include "messaging/_message.html" with message=message %}
     {% endfor %}
     <a name="last"></a>
-    </div>
 
 
     <h3>Répondre</h3>

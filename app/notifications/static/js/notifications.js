@@ -24,7 +24,7 @@ function Notifications(container, url) {
 
         container.on('click', 'button[data-url]', function () {
             var notification = $(this).closest('.notification');
-            if ($(this).is('.notification_dismiss') && !notification.is('.confirm')) {
+            if ($(this).is('.dismiss') && !notification.is('.confirm')) {
                 cancel_confirmation();
                 notification.addClass('confirm');
             } else {
@@ -33,11 +33,11 @@ function Notifications(container, url) {
         });
 
         container.on('click', function (e) {
-            if (!$(e.target).closest('.notification_dismiss').length) {
+            if (!$(e.target).closest('.dismiss').length) {
                 cancel_confirmation();
             }
         }).on('focusout hidden.bs.dropdown', cancel_confirmation).on('mouseleave', function () {
-            container.find('.notification_list').css('min-height', '');
+            container.find('.list').css('min-height', '');
             cancel_confirmation();
         });
 
@@ -76,23 +76,25 @@ function Notifications(container, url) {
         var unread = data.filter(function (notification) { return !notification.is_read; }).length;
 
         var toggle = container.find('#notifications_toggle');
-        var list = container.find('.notification_list');
+        var list = container.find('.list');
 
         // The elements are replaced: keep the focus, the scrolling, and the height of a list that is only open because
         // the pointer is over it. If the list became shorter, the pointer could end up outside of it, which closes it.
         var focused = list.find(':focus').attr('id');
-        var scroll = list.find('.notification_items').scrollTop();
+        var scroll = list.find('.items').scrollTop();
         var hovered = container.is(':hover') && !toggle.is('.show');
         list.css('min-height', hovered ? list.outerHeight() : '');
 
+        container.toggleClass('unread', unread > 0)
+            .toggleClass('error', !!content.error)
+            .toggleClass('empty', !data.length && !content.error);
+
         toggle.html(nunjucks.render(_this.bell_template, {unread: unread}))
-            .attr('aria-label', "Notifications (" + unread + " non lue" + (unread > 1 ? "s" : "") + ")")
-            .toggleClass('d-none', !data.length);
-        list.html(nunjucks.render(_this.list_template, {data: data, unread: unread})).toggleClass('d-none', !data.length);
-        container.find('#notifications_error').toggleClass('d-none', !content.error);
+            .attr('aria-label', "Notifications (" + unread + " non lue" + (unread > 1 ? "s" : "") + ")");
+        list.html(nunjucks.render(_this.list_template, {data: data, unread: unread}));
         activate_tooltips(list);
 
-        list.find('.notification_items').scrollTop(scroll);
+        list.find('.items').scrollTop(scroll);
         if (focused) {
             var element = list.find('#' + focused);
             if (element.length) {

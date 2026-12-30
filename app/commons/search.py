@@ -1,6 +1,7 @@
 import datetime
 import re
 
+from django.conf import settings
 from django.db.models import Q
 
 import blog.models
@@ -70,7 +71,7 @@ SEARCH = [
         "display_summary": lambda x: None,
     },
     {
-        "title": "Lexpagiens",
+        "title": settings.SITE_DEMONYM,
         "manager": profile.models.ActiveUser.objects,
         "search_fields": [
             "username",

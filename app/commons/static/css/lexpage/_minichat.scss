@@ -1,0 +1,184 @@
+@use "sass:math";
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
+/*********** Minichat, in the sidebar and in the archives */
+.minichat {
+  .online {
+    text-align: center;
+    margin-bottom: $padding-large-vertical;
+    padding-bottom: 10px;
+    border-bottom: 1px solid $border-color;
+
+    .avatar {
+      margin-bottom: 2px;
+    }
+  }
+
+  .messages {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
+    font-size: $font-size-sm;
+  }
+
+  .day {
+    margin: 6px 0 8px;
+    text-align: center;
+    color: $text-muted;
+  }
+
+  // The avatar of a user, next to the bubble with their consecutive messages
+  .entry {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 12px;
+
+    .avatar {
+      vertical-align: top;
+    }
+
+    &.self-author {
+      flex-direction: row-reverse;
+
+      .group {
+        border-top-right-radius: $border-radius-sm;
+      }
+    }
+
+    &.other-author {
+      .group {
+        border-top-left-radius: $border-radius-sm;
+      }
+
+      .message.new {
+        box-shadow: inset 3px 0 0 $new-message-color;
+      }
+    }
+  }
+
+  .group {
+    position: relative;
+    align-self: flex-start;
+    min-width: 0;
+    overflow: hidden;
+    @include surface;
+    border-radius: $border-radius-lg;
+  }
+
+  .message {
+    padding: 5px 11px;
+    text-wrap: pretty;
+
+    + .message {
+      padding-top: 0;
+    }
+
+    // Linked message, in the archives
+    &:target {
+      background-color: $danger-bg-subtle;
+    }
+
+    .date {
+      display: inline-block;
+      padding-right: math.div($padding-small-horizontal, 2);
+      font-size: 80%;
+      color: $text-muted;
+    }
+
+    .highlight {
+      font-weight: bold;
+    }
+  }
+
+  form .input-group {
+    // The field, and the marks displayed over it
+    > div {
+      position: relative;
+      flex: 1 1 auto;
+      width: 1%;
+      min-width: 0;
+
+      &:focus-within {
+        z-index: 5;
+      }
+    }
+
+    .btn {
+      // Same color as the icons of the titles, instead of the one of .btn-default
+      --icon-button-color: initial;
+      --icon-button-hover-bg: initial;
+      @include icon-button;
+      // Centers the icon whatever the font, as in the markup toolbar
+      display: inline-flex;
+      align-items: center;
+      background-color: $well-bg;
+      border-color: $border-color;
+      border-radius: 0 $border-radius-control $border-radius-control 0;
+
+      &:hover, &:focus-visible {
+        color: $brand-primary-alt;
+        border-color: $border-color;
+      }
+    }
+  }
+
+  // Grows with its content, see minichat.js
+  .input {
+    display: block;
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  // Shows where a long message will be split. As a field only contains text, the marks are in a transparent copy of
+  // the message over it (font, padding and borders are copied in minichat.js)
+  .split-marks {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    color: transparent;
+    border-style: solid;
+    border-color: transparent;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+
+    span {
+      position: relative;
+      pointer-events: auto;
+      cursor: help;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -4px;
+        width: 8px;
+        background: linear-gradient(to right, transparent 3px, $danger 3px, $danger 5px, transparent 5px);
+      }
+    }
+  }
+
+  .remaining {
+    margin-top: 6px;
+    text-align: center;
+    font-size: $font-size-sm;
+    color: $text-muted;
+  }
+}
+
+// In the sidebar, the messages scroll, and spread over the padding of the block to have more room
+.sidebar .messages {
+  max-height: 30 * $font-size-base;
+  overflow: auto;
+  margin: 0 (-$padding-small-horizontal) $padding-large-vertical;
+
+  @include media-breakpoint-down(md) {
+    max-height: 20 * $font-size-base;
+  }
+}

@@ -27,9 +27,9 @@ class NotificationsSeleniumTests(LexpageSeleniumTestCase):
 
     def open_notifications_dropdown(self):
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".notification_list .notification"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".notifications .list .notification"))
         )
-        dropdown = self.selenium.find_element(By.CSS_SELECTOR, "#notifications_container .dropdown-toggle")
+        dropdown = self.selenium.find_element(By.CSS_SELECTOR, ".notifications .dropdown-toggle")
         other_element = self.selenium.find_element(By.CSS_SELECTOR, "h2")
         ActionChains(self.selenium).move_to_element(other_element).move_to_element(dropdown).perform()
 
@@ -69,11 +69,11 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
 
         self.login()
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".notification_list .notification"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".notifications .list .notification"))
         )
         self.open_notifications_dropdown()
 
-        notifications = self.selenium.find_elements(By.CSS_SELECTOR, ".notification_title")
+        notifications = self.selenium.find_elements(By.CSS_SELECTOR, ".notification .title")
         self.assertEqual(len(notifications), 1)
         self.assertEqual(notifications[-1].text, "salut")
 
@@ -92,7 +92,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         )
         self.force_notifications_refresh()
 
-        notifications = self.selenium.find_elements(By.CSS_SELECTOR, ".notification_title")
+        notifications = self.selenium.find_elements(By.CSS_SELECTOR, ".notification .title")
         self.assertEqual([notification.text for notification in notifications], ["salut1", "salut"])
 
     def test_notifications_timeout(self):
@@ -112,7 +112,7 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         notif.delete()
         timeout = self.selenium.execute_script("return app_notifications.timer_delay;")
         WebDriverWait(self.selenium, timeout + self.timeout).until(
-            EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".notification_list"), "salut1")
+            EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".notifications .list"), "salut1")
         )
 
 
@@ -132,17 +132,17 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         self.force_notifications_refresh()
 
     def count(self, selector=".notification"):
-        return len(self.selenium.find_elements(By.CSS_SELECTOR, f".notification_list {selector}"))
+        return len(self.selenium.find_elements(By.CSS_SELECTOR, f".notifications .list {selector}"))
 
     def titles(self):
-        return [element.text for element in self.selenium.find_elements(By.CSS_SELECTOR, ".notification_title")]
+        return [element.text for element in self.selenium.find_elements(By.CSS_SELECTOR, ".notification .title")]
 
     def click(self, selector):
-        self.selenium.find_element(By.CSS_SELECTOR, f".notification_list {selector}").click()
+        self.selenium.find_element(By.CSS_SELECTOR, f".notifications .list {selector}").click()
         self.wait_for_notifications()
 
     def is_open(self):
-        return self.selenium.find_element(By.CSS_SELECTOR, ".notification_list").is_displayed()
+        return self.selenium.find_element(By.CSS_SELECTOR, ".notifications .list").is_displayed()
 
     def bell(self):
         return self.selenium.find_element(By.CSS_SELECTOR, "#notifications_toggle .badge")
@@ -158,11 +158,11 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         """
         The list stays open while it contains notifications, even when the last one is deleted, and then disappears.
         """
-        self.assertEqual(self.count(".notification_dismiss"), 0)  # not read yet
+        self.assertEqual(self.count(".dismiss"), 0)  # not read yet
         self.refresh_with(read_at=now())
         heading = self.selenium.find_element(By.CSS_SELECTOR, "h2")
         for remaining in (2, 1):
-            button = self.selenium.find_element(By.CSS_SELECTOR, ".notification:last-child .notification_dismiss")
+            button = self.selenium.find_element(By.CSS_SELECTOR, ".notification:last-child .dismiss")
             ActionChains(self.selenium).move_to_element(button).click().click().perform()
             self.wait_for_notifications()
             self.assertEqual(self.count(), remaining)
@@ -174,8 +174,8 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
             self.assertFalse(self.is_open())
             self.open_notifications_dropdown()
 
-        self.click(".notification_dismiss")
-        self.click(".notification_dismiss")
+        self.click(".dismiss")
+        self.click(".dismiss")
         self.assertEqual(self.count(), 0)
         self.assertFalse(self.selenium.find_element(By.ID, "notifications_toggle").is_displayed())
         self.assertFalse(Notification.objects.exists())
@@ -187,7 +187,7 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         self.assertIn("Appuyer à nouveau pour supprimer", self.selenium.find_element(By.CSS_SELECTOR, ".confirm").text)
 
         # A click elsewhere cancels it, or asks to confirm another deletion
-        self.click(".notification_footer")
+        self.click("footer")
         self.assertEqual(self.count(".confirm"), 0)
         self.click(self.button("2", "dismiss"))
         self.click(self.button("1", "dismiss"))
@@ -210,7 +210,7 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
 
         # Faded bell without a number, but the list can still be opened
         self.assertEqual(self.bell().text.strip(), "")
-        self.assertIn("faded", self.bell().get_attribute("class"))
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, ".notifications.unread"), [])
         self.assertFalse(self.selenium.title.startswith("("))
         self.assertTrue(self.is_open())
 
@@ -245,7 +245,7 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
         If the notifications cannot be loaded, the bell is faded and explains it in a tooltip, until they are loaded.
         """
         self.selenium.execute_script("app_notifications.refresh_content_with({data: null, error: true});")
-        bell = self.selenium.find_element(By.CSS_SELECTOR, "#notifications_container .badge.faded .fa-bell-slash")
+        bell = self.selenium.find_element(By.CSS_SELECTOR, ".notifications.error .fa-bell-slash")
         ActionChains(self.selenium).move_to_element(bell).perform()
         tooltip = WebDriverWait(self.selenium, self.timeout).until(
             EC.visibility_of_element_located((By.CSS_SELECTOR, ".tooltip"))
@@ -263,13 +263,13 @@ class NotificationsActionsTests(NotificationsSeleniumTests):
             Notification.objects.create(recipient=self.user, app="test", key=f"more-{i}", title=f"more{i}")
         self.force_notifications_refresh()
         # The text is only displayed if there are notifications that were read
-        self.assertEqual(self.count(".notification_footer"), 0)
+        self.assertEqual(self.count("footer"), 0)
         Notification.objects.get(key="1").mark_read()
         self.force_notifications_refresh()
-        items = self.selenium.find_element(By.CSS_SELECTOR, ".notification_items")
+        items = self.selenium.find_element(By.CSS_SELECTOR, ".items")
         self.assertLessEqual(items.size["height"], 600)
         self.assertGreater(items.get_property("scrollHeight"), items.size["height"])
-        footer = self.selenium.find_element(By.CSS_SELECTOR, ".notification_footer")
+        footer = self.selenium.find_element(By.CSS_SELECTOR, ".notifications footer")
         self.assertGreaterEqual(footer.location["y"], items.location["y"] + items.size["height"])
         # The whole list fits in the screen
         bottom = self.selenium.execute_script("return arguments[0].getBoundingClientRect().bottom;", footer)
@@ -387,7 +387,7 @@ class NotificationsErrorTests(NotificationsSeleniumTests):
         self.login()
 
         wait = WebDriverWait(self.selenium, self.timeout)
-        notification = (By.CSS_SELECTOR, ".notification_list .notification")
+        notification = (By.CSS_SELECTOR, ".notifications .list .notification")
         wait.until(EC.presence_of_element_located(notification))
 
         self.selenium.execute_script(
@@ -396,7 +396,7 @@ class NotificationsErrorTests(NotificationsSeleniumTests):
             "app_notifications.content_url = '/missing/';"
             "app_notifications.refresh();"
         )
-        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "#notifications_container .fa-bell-slash")))
+        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, ".notifications.error")))
 
         # Nothing changed on the server in the meantime
         self.selenium.execute_script("app_notifications.content_url = window.valid_url;")

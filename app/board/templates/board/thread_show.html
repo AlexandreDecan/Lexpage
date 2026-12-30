@@ -34,7 +34,7 @@
         <a name="msg{{message.pk}}"></a>
 
         {% if missed and message.pk == missed.message %}
-            <div class="alert alert-warning board-missed-messages">
+            <div class="alert alert-warning missed">
                 <span class="fa-solid fa-triangle-exclamation"></span>
                 {% if missed.count == 1 %}
                     Un message que vous n'aviez pas lu a été posté avant le vôtre.

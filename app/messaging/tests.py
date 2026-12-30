@@ -31,7 +31,7 @@ class PostsTests(TestCase):
         response = self.client.get(reverse("messaging_inbox"))
         self.assertContains(response, "admin : Hello user1!")
         self.assertContains(response, 'title="2 messages"')
-        self.assertContains(response, "messaging-conversation-unread")
+        self.assertContains(response, "messaging-conversation unread")
 
         # The user is not one of the correspondents
         self.assertEqual([user.username for user in response.context["box_list"][0].correspondents], ["admin"])

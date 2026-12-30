@@ -6,7 +6,7 @@
 
 {% block sidebar_minichat %}
     <div style="clearfix"></div>
-    <div id="minichat" class="sidebar-block">
+    <div class="minichat sidebar-block">
         <h2>Minichat
             <div class="float-end">
                 <a class="btn"
@@ -19,46 +19,39 @@
             </div>
         </h2>
 
-        <div id="minichat_wrapper">
-            {% if user.is_authenticated %}
-                {% load online %}
-                {% who_is_online as online_users %}
-                {% if online_users %}
-                    <div class="sidebar-online" data-bs-toggle="tooltip" data-bs-placement="left" title="Actuellement en ligne">
-                        {% for user in online_users %}
-                            <a href="{% url 'profile_show' user %}">
-                                <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar smallavatar"/></a>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+        {% if user.is_authenticated %}
+            {% load online %}
+            {% who_is_online as online_users %}
+            {% if online_users %}
+                <div class="online" data-bs-toggle="tooltip" data-bs-placement="left" title="Actuellement en ligne">
+                    {% for user in online_users %}
+                        <a href="{% url 'profile_show' user %}">
+                            <img src="{{ user.profile.avatar }}" title="{{ user.username }}" class="avatar smallavatar"/></a>
+                    {% endfor %}
+                </div>
             {% endif %}
+        {% endif %}
 
-            <div id="minichat_content">
-                <p class="text-muted text-center">
-                    <span class="fa-solid fa-spinner fa-spin"></span> Chargement...</p>
+        <div class="messages">
+            <p class="text-muted text-center">
+                <span class="fa-solid fa-spinner fa-spin"></span> Chargement...</p>
+        </div>
+
+        <form action="{% url 'minichat_post' %}" class="{% if not user.is_authenticated %}d-none{% endif %}" method="post">
+            {% csrf_token %}
+            {% load minichat %}
+            <div class="input-group">
+                <div>
+                    <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" data-split-length="{% minichat_message_max_length %}" class="form-control input" data-mention-url="{% url 'profile_api_list' %}" placeholder="Nouveau message"></textarea>
+                    <div class="split-marks" aria-hidden="true"></div>
+                </div>
+                <button class="btn btn-default btn-circle" type="submit">
+                    <span class="fa-solid fa-paper-plane"></span>
+                </button>
             </div>
-
-            <form action="{% url 'minichat_post' %}" class="{% if not user.is_authenticated %}d-none{% endif %}" method="post" id="minichat_form">
-                {% csrf_token %}
-                {% load minichat %}
-                <div class="input-group">
-                    <div class="minichat-input">
-                        <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" data-split-length="{% minichat_message_max_length %}" class="form-control mention-input" data-mention-url="{% url 'profile_api_list' %}" placeholder="Nouveau message"></textarea>
-                        <div class="minichat-input-backdrop" aria-hidden="true"></div>
-                    </div>
-                    <button class="btn btn-default btn-circle" type="submit">
-                        <span class="fa-solid fa-paper-plane"></span>
-                    </button>
-                </div>
-                <div class="minichat-error mt-1 text-danger text-center small" role="alert"></div>
-                <div class="minichat-remainingChars">
-                    <span id="remainingChars"></span>
-                </div>
-
-            </form>
-
-
-        </div><!-- minichat_content -->
+            <div id="minichat_error" class="mt-1 text-danger text-center small" role="alert"></div>
+            <div class="remaining"></div>
+        </form>
 
         <script>
             $(document).ready(function() {
@@ -68,7 +61,7 @@
                     var last_visit = "{% now 'c' %}";
                 {% endif %}
 
-                app_minichat = new Minichat("{{ user.username }}", last_visit, "#minichat_content", "#minichat_form", "{% url 'minichat_latest_view' %}");
+                app_minichat = new Minichat("{{ user.username }}", last_visit, ".sidebar .minichat .messages", ".sidebar .minichat form", "{% url 'minichat_latest_view' %}");
                 app_minichat.init();
             });
         </script>
@@ -108,7 +101,7 @@
             {% endif %}
 
             {% if registrations or days %}
-                <ul class="event-list">
+                <ul class="list">
                     {% for member, years in registrations %}
                         <li><a href="{% url 'profile_show' member %}">{{ member.username }}</a>&nbsp;: {{ years }}&nbsp;ans sur {{ SITE_NAME }}&nbsp;!</li>
                     {% endfor %}

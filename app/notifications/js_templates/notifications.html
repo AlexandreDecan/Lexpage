@@ -1,29 +1,29 @@
-      <div class="notification_items">
+      <div class="items">
     {% for notification in data %}
        <div id="notification_{{ notification.id }}" class="notification{% if not notification.is_read %} unread{% endif %}">
-          <div class="notification_icon">
+          <div class="icon">
             <span class="fa-lg {{ notification.icon }}"></span>
           </div>
-          <div class="notification_content">
-            <div class="notification_title">{{ notification.title }}</div>
-            <div class="notification_descr">{{ notification.description | safe }}</div>
-            <div class="notification_date">{{ notification.date | naturalMoment }}</div>
-            <div class="notification_confirm" role="alert">Appuyer à nouveau pour supprimer</div>
+          <div class="content">
+            <div class="title">{{ notification.title }}</div>
+            <div class="text">{{ notification.description | safe }}</div>
+            <div class="date">{{ notification.date | naturalMoment }}</div>
+            <div class="confirmation" role="alert">Appuyer à nouveau pour supprimer</div>
           </div>
-          <div class="notification_buttons">
+          <div class="actions">
             {% if notification.show_url %}
-            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn notification_show" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
+            <a href="{{ notification.show_url }}" id="notification_{{ notification.id }}_show" class="btn open" title="Ouvrir"><span class="fa-solid fa-arrow-right"></span></a>
             {% endif %}
             {% if notification.is_read %}
-            <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme non lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-regular fa-bell"></span></button>
-            <button type="button" id="notification_{{ notification.id }}_dismiss" class="btn notification_dismiss" title="Supprimer" data-method="DELETE" data-url="{{ notification.dismiss_url }}"><span class="fa-regular fa-trash-can"></span></button>
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn toggle-read" title="Marquer comme non lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-regular fa-bell"></span></button>
+            <button type="button" id="notification_{{ notification.id }}_dismiss" class="btn dismiss" title="Supprimer" data-method="DELETE" data-url="{{ notification.dismiss_url }}"><span class="fa-regular fa-trash-can"></span></button>
             {% else %}
-            <button type="button" id="notification_{{ notification.id }}_mark" class="btn" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
+            <button type="button" id="notification_{{ notification.id }}_mark" class="btn toggle-read" title="Marquer comme lue" data-method="POST" data-url="{{ notification.mark_url }}"><span class="fa-solid fa-check"></span></button>
             {% endif %}
           </div>
         </div>
     {% endfor %}
       </div>
       {% if unread < data|length %}
-      <div class="notification_footer">Les notifications lues sont supprimées après 7 jours.</div>
+      <footer>Les notifications lues sont supprimées après 7 jours.</footer>
       {% endif %}

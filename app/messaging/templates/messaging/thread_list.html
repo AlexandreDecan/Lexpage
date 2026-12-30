@@ -25,25 +25,25 @@
     {% csrf_token %}
     {% for box in box_list %}
     {% with message=box.thread.last_message number=box.thread.number %}
-    <div class="messaging-conversation{% if not box.is_read %} messaging-conversation-unread{% endif %}">
-        <a class="messaging-conversation-avatars" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}" data-bs-toggle="tooltip" title="{{ box.correspondents|join:', ' }}">
+    <div class="messaging-conversation{% if not box.is_read %} unread{% endif %}{% if box.is_starred %} starred{% endif %}">
+        <a class="avatars" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}" data-bs-toggle="tooltip" title="{{ box.correspondents|join:', ' }}">
             {% for correspondent in box.correspondents|slice:":3" %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar {% if box.correspondents|length == 1 %}smallavatar{% else %}verysmallavatar{% endif %}"/>{% endfor %}
-            {% if box.correspondents|length > 3 %}<span class="messaging-conversation-others">+{{ box.correspondents|length|add:-3 }}</span>{% endif %}
+            {% if box.correspondents|length > 3 %}<span>+{{ box.correspondents|length|add:-3 }}</span>{% endif %}
         </a>
 
-        <div class="messaging-conversation-main">
-            <a class="messaging-conversation-title stretched-link" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}">{{ box.thread.title }}</a>
-            <div class="messaging-conversation-text">{% if message.author == request.user %}Vous{% else %}{{ message.author.username }}{% endif %} : {{ message.text|truncatechars:150 }}</div>
+        <div>
+            <a class="title stretched-link" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}">{{ box.thread.title }}</a>
+            <div class="text">{% if message.author == request.user %}Vous{% else %}{{ message.author.username }}{% endif %} : {{ message.text|truncatechars:150 }}</div>
         </div>
 
-        <div class="messaging-conversation-metadata">
+        <div class="metadata">
             {{ message.date|naturalday:"j M Y" }}
-            <span class="messaging-conversation-number" title="{{ number }} message{{ number|pluralize }}"><span class="fa-regular fa-comments"></span> {{ number }}</span>
+            <span class="number" title="{{ number }} message{{ number|pluralize }}"><span class="fa-regular fa-comments"></span> {{ number }}</span>
         </div>
 
-        <div class="messaging-conversation-actions">
+        <div class="actions">
             {% if box.is_starred %}
-            <button type="submit" class="btn btn-sm btn-circle messaging-starred" data-bs-toggle="tooltip" title="Retirer l'étoile" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}{{ next }}"><span class="fa-solid fa-star"></span></button>
+            <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Retirer l'étoile" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}{{ next }}"><span class="fa-solid fa-star"></span></button>
             {% else %}
             <button type="submit" class="btn btn-sm btn-circle" data-bs-toggle="tooltip" title="Ajouter une étoile" formaction="{% url 'messaging_mark_starred' box.thread.pk %}{{ next }}"><span class="fa-regular fa-star"></span></button>
             {% endif %}

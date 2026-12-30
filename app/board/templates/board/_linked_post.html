@@ -5,18 +5,18 @@
 {# The post a thread is about, displayed above its messages #}
 
 <div class="board-post">
-    <a class="board-post-icon" href="{% url 'blog_post_show' post.pk post.slug %}" tabindex="-1" aria-hidden="true">
+    <a class="icon" href="{% url 'blog_post_show' post.pk post.slug %}" tabindex="-1" aria-hidden="true">
         <span class="fa-2x {{ post.get_icon }}"></span>
     </a>
 
-    <div class="board-post-content">
-        <a class="board-post-title" href="{% url 'blog_post_show' post.pk post.slug %}">{{ post.title }}</a>
+    <div class="content">
+        <a class="title" href="{% url 'blog_post_show' post.pk post.slug %}">{{ post.title }}</a>
 
-        <div class="board-post-abstract markdown">
+        <div class="abstract markdown">
             {{ post.abstract|markdown|smiley }}
         </div>
 
-        <div class="board-post-metadata">
+        <div class="metadata">
             <span>Billet de <a href="{% url 'profile_show' post.author %}">{{ post.author.username }}</a></span>
             <span>
                 <span class="fa-regular fa-clock"></span>
@@ -29,7 +29,7 @@
                 {% endfor %}
             </span>
             {% if post.text %}
-                <a class="board-post-next" href="{% url 'blog_post_show' post.pk post.slug %}">Lire la suite</a>
+                <a class="next" href="{% url 'blog_post_show' post.pk post.slug %}">Lire la suite</a>
             {% endif %}
         </div>
     </div>

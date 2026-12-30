@@ -17,7 +17,7 @@
   // Hidden when scrolling down, see scripts.js
   transition: top .2s ease-in-out, box-shadow .3s ease-out;
 
-  .navbar-brand {
+  .brand {
     padding-top: 10px;
     padding-bottom: 10px;
     line-height: 20px;
@@ -34,35 +34,35 @@
     }
 
     // The menus are on the baseline of the name of the site, whatever its font
-    .navbar-brand, .navbar-menus {
+    .brand, .menu {
       align-self: baseline;
     }
 
-    .navbar-brand {
+    .brand {
       margin-right: 28px;
     }
 
-    .navbar-menus {
+    .menu {
       order: 1;
       margin-right: auto;
     }
 
-    .navbar-bell {
+    .notifications {
       order: 2;
     }
 
-    .navbar-right {
+    .account {
       order: 3;
     }
   }
 
   @include media-breakpoint-only(md) {
-    .navbar-brand {
+    .brand {
       margin-right: 16px;
     }
 
     // No room for the icons
-    .navbar-menus .nav-link > [class*="fa-"] {
+    .menu .nav-link > [class*="fa-"] {
       display: none;
     }
   }
@@ -70,7 +70,7 @@
   // On small screens, the button of the menu is at the left of the name of the site, and the bell and the account are at
   // its right. A long name does not move them: they would be displayed below it
   @include media-breakpoint-down(md) {
-    .navbar-brand {
+    .brand {
       flex: 1 1 0;
       min-width: 0;
       margin-right: 0;
@@ -105,13 +105,13 @@
 
   @include media-breakpoint-down(md) {
     // As tall as the navbar, so that nothing moves when the menu opens
-    .navbar-brand {
+    .brand {
       padding-top: 15px;
       padding-bottom: 15px;
     }
 
     // Opens below the avatar, instead of making the navbar taller
-    #account_menu > .dropdown-menu {
+    .account .dropdown-menu {
       position: absolute;
       margin-top: 11px;
     }
@@ -137,44 +137,6 @@
 
     &:hover, &:focus-visible, &.show {
       background-color: $navbar-default-link-hover-bg;
-    }
-  }
-
-  // White bell, with the number of notifications in a small disc
-  .badge {
-    position: relative;
-    top: -6px;
-    min-width: 17px;
-    margin-left: 10px;
-    padding: 0 4px;
-    font-size: 11px;
-    line-height: 17px;
-    color: $navbar-counter-color;
-    background-color: $navbar-counter-bg;
-    border-radius: 9px;
-    box-shadow: 0 0 0 2px $navbar-counter-ring;
-
-    > span {
-      position: absolute;
-      top: 4px;
-      right: calc(100% - 9px);
-      z-index: -1;
-      font-size: 18px;
-      color: $navbar-default-color;
-    }
-
-    // Faded bell without a number, centered: every notification was read, or they could not be loaded
-    &.faded {
-      top: 2px;
-      margin-left: 0;
-      background-color: transparent;
-      box-shadow: none;
-      opacity: .55;
-
-      > span {
-        position: static;
-        margin: -1px -2px;  // same size as with the disc
-      }
     }
   }
 
@@ -227,20 +189,9 @@
     }
   }
 
-  // As wide as the screen
-  @include media-breakpoint-down(md) {
-    .notification_list {
-      position: fixed;
-      top: $navbar-height + 6px;
-      right: 10px;
-      left: 10px;
-      width: auto;
-    }
-  }
-
   // Only the avatar on small screens, centered in the navbar
   @include media-breakpoint-down(md) {
-    #account_menu > .nav-link {
+    .account .dropdown-toggle {
       display: flex;
       padding: 5px 8px;
 
@@ -252,7 +203,7 @@
 
   // The avatar stays next to its chevron, even if the name of the site is long
   @include media-breakpoint-only(md) {
-    #account_menu > .nav-link {
+    .account .dropdown-toggle {
       display: flex;
       min-height: 38px;  // as tall as the other links
 
@@ -266,7 +217,7 @@
     }
   }
 
-  .navbar-right .avatar {
+  .account .avatar {
     position: relative;
     z-index: 1001;
 
@@ -294,175 +245,6 @@
     box-shadow: none;
     .avatar {
       opacity: 0;
-    }
-  }
-}
-
-
-
-/*********** Notifications */
-
-.notification_list {
-  width: 380px;
-  background-color: $dropdown-bg !important;
-
-  // The remaining height of the screen, or about 5 notifications on larger screens
-  .notification_items {
-    max-height: calc(100dvh - #{$navbar-height + 178px});  // with 120px to tap below the list, which closes it
-    overflow-y: auto;
-
-    @include media-breakpoint-up(md) {
-      max-height: min(600px, calc(100dvh - #{$navbar-height + 90px}));
-    }
-
-    // The scrollbar is mostly displayed in the padding of the menu
-    margin-right: -8px;
-    padding-right: 8px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba($info, .4) transparent;
-  }
-}
-
-.notification_footer {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid $border-color;
-  font-size: 11px;
-  color: $text-muted;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.notification {
-  display: flex;
-  color: $text-muted;
-  border-radius: $border-radius;
-  overflow: hidden;  // for the corners of the buttons
-  transition: background-color .15s ease-out;
-
-  &:hover {
-    background-color: $well-bg;
-  }
-
-  + .notification {
-    margin-top: 4px;
-  }
-
-  // Same red bar as the new messages of the minichat, and same background as the posts of the home page
-  &.unread {
-    color: $body-color;
-    background-color: $well-bg;
-    box-shadow: inset 3px 0 0 $new-message-color;
-
-    &:hover {
-      background-color: $info-bg-subtle;
-    }
-
-    .notification_icon {
-      color: $info;
-    }
-  }
-
-  .notification_icon {
-    flex: none;
-    width: 42px;
-    padding: 10px 0 0 12px;
-  }
-
-  .notification_content {
-    flex: 1;
-    min-width: 0;
-    padding: 8px 10px 8px 0;
-    font-size: $font-size-sm;
-    overflow-wrap: anywhere;
-  }
-
-  .notification_title {
-    font-size: $font-size-base;
-    font-weight: bold;
-  }
-
-  .notification_descr em:before {
-    content:"\00ab";
-  }
-
-  .notification_descr em:after {
-    content:"\00bb";
-  }
-
-  .notification_date, .notification_confirm {
-    font-size: .9em;
-    color: $text-muted;
-  }
-
-  .notification_confirm {
-    display: none;
-    text-align: right;  // next to the button
-    color: $danger;
-  }
-
-  // Buttons on the whole height, one above the other
-  .notification_buttons {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    width: 46px;
-
-    .btn {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 30px;
-      padding: 0;
-      font-size: 16px;
-      border: 0;
-      border-radius: 0;
-      color: inherit;
-      background-color: $gray-lighter;
-
-      &:hover, &:focus-visible {
-        color: $white;
-        background-color: $info;
-      }
-
-      &:focus-visible {
-        box-shadow: inset 0 0 0 2px $white;
-      }
-    }
-  }
-
-  &.unread .btn:not(:hover, :focus-visible) {
-    color: $info;
-    background-color: $info-bg-subtle;
-  }
-
-  // The action of an unread notification is what is expected from the user
-  &.unread .btn.notification_show {
-    color: $white;
-    background-color: $info;
-
-    &:hover, &:focus-visible {
-      background-color: $brand-primary;
-    }
-  }
-
-  // The first click on the delete button asks for a second one
-  &.confirm {
-    .notification_date {
-      display: none;
-    }
-
-    .notification_confirm {
-      display: block;
-    }
-
-    .notification_dismiss {
-      &, &:hover, &:focus-visible {
-        color: $white;
-        background-color: $danger;
-      }
     }
   }
 }

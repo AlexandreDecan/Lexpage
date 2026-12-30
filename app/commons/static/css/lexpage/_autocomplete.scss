@@ -1,0 +1,43 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
+/*********** Suggestions while typing: authors, tags and mentions (Tribute.js, see autocomplete.js) */
+.tribute-container {
+  @include popup;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  display: block;
+  max-width: 500px;
+  max-height: 300px;
+  overflow: auto;
+  cursor: default;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: $padding-xs-vertical $padding-xs-horizontal;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &.highlight {
+      background: $info-bg-subtle;
+    }
+  }
+
+  strong {
+    font-weight: normal;
+    color: $link-color;
+  }
+
+  // Below a single-line field, instead of over its border
+  &.tribute-container-field {
+    margin-top: 12px;
+  }
+}

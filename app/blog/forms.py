@@ -24,7 +24,7 @@ def clean_tags(tagstr):
     return tags
 
 
-# Suggestions of tags, see suggestions.js
+# Suggestions of tags, see autocomplete.js
 TAGS_ATTRS = {"data-suggest-url": reverse_lazy("blog_api_tags"), "data-suggest-multiple": True}
 
 
