@@ -471,3 +471,10 @@ class Profile(models.Model):
         if self.theme and self.theme in dict(settings.THEMES["ALL"]):
             return self.theme
         return default_theme()
+
+    def get_missed_theme_display(self):
+        """Return the name of the seasonal theme of the day if the user chose another theme, None otherwise."""
+        theme = default_theme()
+        if settings.THEMES["FORCED"] or theme in (settings.THEMES["DEFAULT"], self.get_theme()):
+            return None
+        return dict(settings.THEMES["ALL"])[theme]

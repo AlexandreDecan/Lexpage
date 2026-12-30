@@ -3,6 +3,10 @@ Selenium tests of the behaviours that rely on the frontend libraries (Bootstrap,
 and that the other Selenium tests do not cover.
 """
 
+import datetime
+import time
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
@@ -401,6 +405,43 @@ class ContribMessageTests(FrontendSeleniumTests):
         WebDriverWait(self.selenium, self.timeout).until(
             EC.invisibility_of_element_located((By.CSS_SELECTOR, ".contrib-messages .alert-info"))
         )
+
+
+class SeasonalThemeAnnouncementTests(FrontendSeleniumTests):
+    """Announcement of the seasonal theme, to the members who chose another theme."""
+
+    def setUp(self):
+        super().setUp()
+        self.user.profile.theme = "style"
+        self.user.profile.save()
+
+        patcher = mock.patch("helpers.themes.today", return_value=datetime.date(2026, 10, 31))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # The browser is shared by the tests
+        self.addCleanup(self.selenium.delete_cookie, "seasonal_theme_dismissed")
+
+    def test_announcement_stays_dismissed(self):
+        self.login()
+        announcement = self.wait_for("#seasonal-theme")
+        self.assertIn("Halloween", announcement.text)
+
+        # It comes back as long as it is not dismissed
+        self.go(reverse("board_latests"))
+        self.wait_for("#seasonal-theme .btn-close").click()
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.invisibility_of_element_located((By.CSS_SELECTOR, "#seasonal-theme"))
+        )
+
+        for name in ("board_latests", "homepage", "profile_edit"):
+            with self.subTest(page=name):
+                self.go(reverse(name))
+                self.wait_for("#account_menu")
+                self.assertEqual(self.selenium.find_elements(By.ID, "seasonal-theme"), [])
+
+        # Not a session cookie: it is still there after the browser is closed, until the end of the period
+        cookie = self.selenium.get_cookie("seasonal_theme_dismissed")
+        self.assertGreater(cookie["expiry"], time.time() + datetime.timedelta(days=6).total_seconds())
 
 
 class MarkupToolbarTests(FrontendSeleniumTests):
