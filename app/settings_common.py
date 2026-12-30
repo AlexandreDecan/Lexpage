@@ -166,6 +166,10 @@ RECAPTCHA_PUBLIC_KEY = "6LdAH_ASAAAAACAHEysPBjLekWJX94nYM0hI3hHy"
 EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, instead of the smileys of the site
 
 
+# Events
+WORLD_DAYS_ENABLED = True  # Display the world days, below the birthdays
+
+
 # Themes
 THEMES = {
     "ALL": (

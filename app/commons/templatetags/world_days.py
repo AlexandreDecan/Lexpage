@@ -2,6 +2,7 @@ import csv
 from pathlib import Path
 
 from django import template
+from django.conf import settings
 from django.core.cache import cache
 
 from helpers.dates import today
@@ -25,6 +26,8 @@ def read_world_days(month, day):
 @register.simple_tag
 def world_days():
     """World days of the current date, which are the same every year. The file is read once a day."""
+    if not settings.WORLD_DAYS_ENABLED:
+        return []
     current = today()
     return cache.get_or_set(
         f"cache-world-days-{current.isoformat()}",
