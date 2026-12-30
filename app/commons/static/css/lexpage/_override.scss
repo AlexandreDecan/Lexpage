@@ -41,7 +41,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   }
 
   // The logo takes the place of the first letter, which stays in the text. It overflows from the navbar.
-  .navbar-brand {
+  .brand {
     padding-left: $logo-size + 4px;
 
     &::first-letter {
@@ -64,7 +64,7 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   // On small screens, the logo is the button of the menu, with a chevron in the empty corner of the letter.
   // The navbar is at the top of the screen, and so is the logo.
   @include media-breakpoint-down(md) {
-    .navbar-brand {
+    .brand {
       padding: 14px 0 16px;
 
       &::before {
@@ -105,13 +105,13 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
       padding-top: 10px;
     }
 
-    .notification_list {
+    .notifications .list {
       top: $navbar-height + 12px;
     }
   }
 
   // Hidden with the navbar when scrolling down (see scripts.js), otherwise it would stay at the top of the screen
-  &.navbar-hidden .navbar-brand::before, &.navbar-hidden .navbar-toggler {
+  &.navbar-hidden .brand::before, &.navbar-hidden .navbar-toggler {
     opacity: 0;
   }
 }

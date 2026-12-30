@@ -12,7 +12,7 @@
   // A golden ribbon at the bottom of the navbar, on which the garland hangs
   box-shadow: inset 0 -2px 0 $nowel-gold, $soft-shadow;
 
-  .navbar-brand {
+  .brand {
     &::before {
       content: "\2744\00a0";
       font-weight: normal;

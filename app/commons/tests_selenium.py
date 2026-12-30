@@ -315,12 +315,12 @@ class MobileNavbarTests(FrontendSeleniumTests):
     TOGGLES = {
         "site": ".navbar-toggler",
         "notifications": "#notifications_toggle",
-        "account": "#account_menu > .dropdown-toggle",
+        "account": ".account .dropdown-toggle",
     }
     MENUS = {
         "site": "#navbarA-collapse.show",
-        "notifications": ".notification_list.show",
-        "account": "#account_menu > .dropdown-menu.show",
+        "notifications": ".notifications .list.show",
+        "account": ".account .dropdown-menu.show",
     }
 
     def setUp(self):
@@ -346,7 +346,7 @@ class MobileNavbarTests(FrontendSeleniumTests):
         Notification.objects.create(recipient=self.user, app="test", key="1", title="Bonjour")
         self.login()
         self.wait_for(self.TOGGLES["notifications"])
-        selectors = [self.TOGGLES["site"], ".navbar-brand", self.TOGGLES["notifications"], self.TOGGLES["account"]]
+        selectors = [self.TOGGLES["site"], ".navbar .brand", self.TOGGLES["notifications"], self.TOGGLES["account"]]
         positions = [self.position(selector) for selector in selectors]
         self.assertEqual(positions, sorted(positions))
 
@@ -381,14 +381,14 @@ class MobileNavbarTests(FrontendSeleniumTests):
 
     def test_logged_out(self):
         self.go()
-        self.assertEqual(self.selenium.find_elements(By.ID, "account_menu"), [])
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, self.TOGGLES["account"]), [])
         self.click(self.TOGGLES["site"])
         self.assertIn("Discussions", self.wait_for(self.MENUS["site"]).text)
         with self.wait_for_page_load():
-            self.click(".navbar-right .nav-link")
+            self.click(".account .nav-link")
         self.assertTrue(self.selenium.current_url.endswith(reverse("auth_login")))
         with self.wait_for_page_load():
-            self.click(".navbar-brand")
+            self.click(".navbar .brand")
         self.assertEqual(self.selenium.current_url, self.live_server_url + reverse("homepage"))
 
 
@@ -436,7 +436,7 @@ class SeasonalThemeAnnouncementTests(FrontendSeleniumTests):
         for name in ("board_latests", "homepage", "profile_edit"):
             with self.subTest(page=name):
                 self.go(reverse(name))
-                self.wait_for("#account_menu")
+                self.wait_for(".navbar .account")
                 self.assertEqual(self.selenium.find_elements(By.ID, "seasonal-theme"), [])
 
         # Not a session cookie: it is still there after the browser is closed, until the end of the period

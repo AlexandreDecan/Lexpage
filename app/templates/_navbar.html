@@ -1,10 +1,5 @@
 {% load humanize %}
 
-{% if user.is_authenticated %}
-    {% load notifications %}
-    {% notifications as notifications_list %}
-{% endif %}
-
 <nav class="navbar navbar-expand-md fixed-top" id="navbar">
   <div class="container">
     <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
@@ -13,23 +8,21 @@
       <span class="fa-solid fa-bars"></span>
     </button>
 
-    <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
+    <a href="{% url 'homepage' %}" class="navbar-brand brand">{{SITE_NAME}}</a>
 
     {% if user.is_authenticated %}
-      <div class="navbar-nav navbar-bell">
-        <div class="nav-item dropdown" id="notifications_container">
-          {# The bell and the list are filled by notifications.js #}
-          <a id="notifications_error" href="javascript: app_notifications.refresh();" class="nav-link d-none" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
-            <span class="badge faded"><span class="fa-solid fa-bell-slash"></span></span>
-          </a>
-          <a id="notifications_toggle" href="#" class="nav-link dropdown-toggle d-none" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"></a>
-          <div class="dropdown-menu dropdown-menu-end notification_list d-none"></div>
-        </div>
+      {# Filled by notifications.js, which also sets its state: "empty" until then, "error", or "unread" #}
+      <div class="navbar-nav dropdown notifications empty">
+        <a id="notifications_error" href="javascript: app_notifications.refresh();" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
+          <span class="badge"><span class="fa-solid fa-bell-slash"></span></span>
+        </a>
+        <a id="notifications_toggle" href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"></a>
+        <div class="dropdown-menu dropdown-menu-end list"></div>
       </div>
     {% endif %}
 
     <div class="collapse navbar-collapse" id="navbarA-collapse">
-      <ul class="navbar-nav navbar-menus">
+      <ul class="navbar-nav menu">
 
         <li class="nav-item dropdown">
             <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -130,8 +123,8 @@
     </div><!-- navbar collapse -->
 
     {% if user.is_authenticated %}
-        <ul class="navbar-nav navbar-right">
-            <li class="nav-item dropdown" id="account_menu">
+        <ul class="navbar-nav account">
+            <li class="nav-item dropdown">
                 <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fa-solid fa-chevron-down"></span>
                     <img src="{{ user.profile.avatar }}" class="avatar"/>
@@ -156,7 +149,7 @@
             </li>
         </ul>
     {% else %}
-        <ul class="navbar-nav navbar-right">
+        <ul class="navbar-nav account">
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'auth_login' %}" title="S'identifier"><span class="fa-solid fa-right-to-bracket fa-lg"></span></a>
             </li>
@@ -165,7 +158,7 @@
     {% if user.is_authenticated %}
         <script>
             $(document).ready(function() {
-                app_notifications = new Notifications("#notifications_container", "{% url 'notifications_api_list' %}");
+                app_notifications = new Notifications(".notifications", "{% url 'notifications_api_list' %}");
                 app_notifications.init();
             });
         </script>

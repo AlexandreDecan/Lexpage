@@ -55,7 +55,7 @@ h2 {
   // A pale ribbon at the bottom of the navbar, on which the garland hangs
   box-shadow: inset 0 -2px 0 rgba(white, .7), $soft-shadow;
 
-  .navbar-brand {
+  .brand {
     &::before {
       content: "\2665";
       display: inline-block;
@@ -97,7 +97,7 @@ h2 {
 .avatar.smallavatar:hover,
 .avatar.verysmallavatar:hover,
 .quickshare-list .quickshare-content .post-avatar .avatar:hover,
-.navbar .navbar-right .avatar:hover {
+.navbar .account .avatar:hover {
   border-radius: 0;
 }
 
@@ -195,7 +195,7 @@ h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar .navbar-brand::before, .avatar:hover {
+  .navbar .brand::before, .avatar:hover {
     animation: none;
   }
 }

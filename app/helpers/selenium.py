@@ -58,7 +58,7 @@ class LexpageSeleniumTestCase(LiveServerBase):
         self.selenium.get(self.live_server_url + url)
 
     def logout(self):
-        account_toggle = self.selenium.find_element(By.CSS_SELECTOR, "#account_menu > .dropdown-toggle")
+        account_toggle = self.selenium.find_element(By.CSS_SELECTOR, ".account .dropdown-toggle")
         self.selenium.execute_script("bootstrap.Dropdown.getOrCreateInstance(arguments[0]).show();", account_toggle)
         logout_button = WebDriverWait(self.selenium, self.timeout).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "form.logout-form .confirm-action"))

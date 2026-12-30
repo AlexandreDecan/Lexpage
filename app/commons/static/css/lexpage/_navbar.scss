@@ -17,7 +17,7 @@
   // Hidden when scrolling down, see scripts.js
   transition: top .2s ease-in-out, box-shadow .3s ease-out;
 
-  .navbar-brand {
+  .brand {
     padding-top: 10px;
     padding-bottom: 10px;
     line-height: 20px;
@@ -34,35 +34,35 @@
     }
 
     // The menus are on the baseline of the name of the site, whatever its font
-    .navbar-brand, .navbar-menus {
+    .brand, .menu {
       align-self: baseline;
     }
 
-    .navbar-brand {
+    .brand {
       margin-right: 28px;
     }
 
-    .navbar-menus {
+    .menu {
       order: 1;
       margin-right: auto;
     }
 
-    .navbar-bell {
+    .notifications {
       order: 2;
     }
 
-    .navbar-right {
+    .account {
       order: 3;
     }
   }
 
   @include media-breakpoint-only(md) {
-    .navbar-brand {
+    .brand {
       margin-right: 16px;
     }
 
     // No room for the icons
-    .navbar-menus .nav-link > [class*="fa-"] {
+    .menu .nav-link > [class*="fa-"] {
       display: none;
     }
   }
@@ -70,7 +70,7 @@
   // On small screens, the button of the menu is at the left of the name of the site, and the bell and the account are at
   // its right. A long name does not move them: they would be displayed below it
   @include media-breakpoint-down(md) {
-    .navbar-brand {
+    .brand {
       flex: 1 1 0;
       min-width: 0;
       margin-right: 0;
@@ -105,13 +105,13 @@
 
   @include media-breakpoint-down(md) {
     // As tall as the navbar, so that nothing moves when the menu opens
-    .navbar-brand {
+    .brand {
       padding-top: 15px;
       padding-bottom: 15px;
     }
 
     // Opens below the avatar, instead of making the navbar taller
-    #account_menu > .dropdown-menu {
+    .account .dropdown-menu {
       position: absolute;
       margin-top: 11px;
     }
@@ -137,44 +137,6 @@
 
     &:hover, &:focus-visible, &.show {
       background-color: $navbar-default-link-hover-bg;
-    }
-  }
-
-  // White bell, with the number of notifications in a small disc
-  .badge {
-    position: relative;
-    top: -6px;
-    min-width: 17px;
-    margin-left: 10px;
-    padding: 0 4px;
-    font-size: 11px;
-    line-height: 17px;
-    color: $navbar-counter-color;
-    background-color: $navbar-counter-bg;
-    border-radius: 9px;
-    box-shadow: 0 0 0 2px $navbar-counter-ring;
-
-    > span {
-      position: absolute;
-      top: 4px;
-      right: calc(100% - 9px);
-      z-index: -1;
-      font-size: 18px;
-      color: $navbar-default-color;
-    }
-
-    // Faded bell without a number, centered: every notification was read, or they could not be loaded
-    &.faded {
-      top: 2px;
-      margin-left: 0;
-      background-color: transparent;
-      box-shadow: none;
-      opacity: .55;
-
-      > span {
-        position: static;
-        margin: -1px -2px;  // same size as with the disc
-      }
     }
   }
 
@@ -227,20 +189,9 @@
     }
   }
 
-  // As wide as the screen
-  @include media-breakpoint-down(md) {
-    .notification_list {
-      position: fixed;
-      top: $navbar-height + 6px;
-      right: 10px;
-      left: 10px;
-      width: auto;
-    }
-  }
-
   // Only the avatar on small screens, centered in the navbar
   @include media-breakpoint-down(md) {
-    #account_menu > .nav-link {
+    .account .dropdown-toggle {
       display: flex;
       padding: 5px 8px;
 
@@ -252,7 +203,7 @@
 
   // The avatar stays next to its chevron, even if the name of the site is long
   @include media-breakpoint-only(md) {
-    #account_menu > .nav-link {
+    .account .dropdown-toggle {
       display: flex;
       min-height: 38px;  // as tall as the other links
 
@@ -266,7 +217,7 @@
     }
   }
 
-  .navbar-right .avatar {
+  .account .avatar {
     position: relative;
     z-index: 1001;
 

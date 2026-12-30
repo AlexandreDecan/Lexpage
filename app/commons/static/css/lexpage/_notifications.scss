@@ -2,14 +2,40 @@
 @use "mixins" as *;
 @use "variables" as *;
 
-/*********** Notifications */
+/*********** Notifications: the bell of the navbar, and its list */
+// The states are set by notifications.js. Without any of them, every notification was read
+.notifications {
+  // Faded bell without a number, centered
+  .badge {
+    position: relative;
+    top: 2px;
+    min-width: 17px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 17px;
+    color: $navbar-counter-color;
+    background-color: transparent;
+    border-radius: 9px;
+    opacity: .55;
 
-.notification_list {
-  width: 380px;
-  background-color: $dropdown-bg !important;
+    > span {
+      margin: -1px -2px;  // same size as with the disc
+      font-size: 18px;
+      color: $navbar-default-color;
+    }
+  }
+
+  #notifications_error {
+    display: none;
+  }
+
+  .list {
+    width: 380px;
+    background-color: $dropdown-bg !important;
+  }
 
   // The remaining height of the screen, or about 5 notifications on larger screens
-  .notification_items {
+  .items {
     max-height: calc(100dvh - #{$navbar-height + 178px});  // with 120px to tap below the list, which closes it
     overflow-y: auto;
 
@@ -23,16 +49,59 @@
     scrollbar-width: thin;
     scrollbar-color: rgba($info, .4) transparent;
   }
-}
 
-.notification_footer {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid $border-color;
-  font-size: 11px;
-  color: $text-muted;
-  text-align: center;
-  white-space: nowrap;
+  footer {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid $border-color;
+    font-size: 11px;
+    color: $text-muted;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  // White bell, with the number of unread notifications in a small disc
+  &.unread .badge {
+    top: -6px;
+    margin-left: 10px;
+    background-color: $navbar-counter-bg;
+    box-shadow: 0 0 0 2px $navbar-counter-ring;
+    opacity: 1;
+
+    > span {
+      position: absolute;
+      top: 4px;
+      right: calc(100% - 9px);
+      z-index: -1;
+      margin: 0;
+    }
+  }
+
+  // The crossed out bell, that loads the notifications again, replaces the list
+  &.error {
+    #notifications_error {
+      display: block;
+    }
+
+    .dropdown-toggle, .list {
+      display: none !important;  // also when hovered
+    }
+  }
+
+  &.empty {
+    display: none;
+  }
+
+  // As wide as the screen
+  @include media-breakpoint-down(md) {
+    .list {
+      position: fixed;
+      top: $navbar-height + 6px;
+      right: 10px;
+      left: 10px;
+      width: auto;
+    }
+  }
 }
 
 .notification {
@@ -50,28 +119,13 @@
     margin-top: 4px;
   }
 
-  // Same red bar as the new messages of the minichat, and same background as the posts of the home page
-  &.unread {
-    color: $body-color;
-    background-color: $well-bg;
-    box-shadow: inset 3px 0 0 $new-message-color;
-
-    &:hover {
-      background-color: $info-bg-subtle;
-    }
-
-    .notification_icon {
-      color: $info;
-    }
-  }
-
-  .notification_icon {
+  .icon {
     flex: none;
     width: 42px;
     padding: 10px 0 0 12px;
   }
 
-  .notification_content {
+  .content {
     flex: 1;
     min-width: 0;
     padding: 8px 10px 8px 0;
@@ -79,32 +133,32 @@
     overflow-wrap: anywhere;
   }
 
-  .notification_title {
+  .title {
     font-size: $font-size-base;
     font-weight: bold;
   }
 
-  .notification_descr em:before {
-    content:"\00ab";
+  .text em::before {
+    content: "\00ab";
   }
 
-  .notification_descr em:after {
-    content:"\00bb";
+  .text em::after {
+    content: "\00bb";
   }
 
-  .notification_date, .notification_confirm {
+  .date, .confirmation {
     font-size: .9em;
     color: $text-muted;
   }
 
-  .notification_confirm {
+  .confirmation {
     display: none;
     text-align: right;  // next to the button
     color: $danger;
   }
 
   // Buttons on the whole height, one above the other
-  .notification_buttons {
+  .actions {
     flex: none;
     display: flex;
     flex-direction: column;
@@ -135,32 +189,47 @@
     }
   }
 
-  &.unread .btn:not(:hover, :focus-visible) {
-    color: $info;
-    background-color: $info-bg-subtle;
-  }
+  // Same red bar as the new messages of the minichat, and same background as the posts of the home page
+  &.unread {
+    color: $body-color;
+    background-color: $well-bg;
+    box-shadow: inset 3px 0 0 $new-message-color;
 
-  // The action of an unread notification is what is expected from the user
-  &.unread .btn.notification_show {
-    color: $white;
-    background-color: $info;
+    &:hover {
+      background-color: $info-bg-subtle;
+    }
 
-    &:hover, &:focus-visible {
-      background-color: $brand-primary;
+    .icon {
+      color: $info;
+    }
+
+    .btn {
+      color: $info;
+      background-color: $info-bg-subtle;
+    }
+
+    // What is expected from the user
+    .open {
+      color: $white;
+      background-color: $info;
+
+      &:hover, &:focus-visible {
+        background-color: $brand-primary;
+      }
     }
   }
 
   // The first click on the delete button asks for a second one
   &.confirm {
-    .notification_date {
+    .date {
       display: none;
     }
 
-    .notification_confirm {
+    .confirmation {
       display: block;
     }
 
-    .notification_dismiss {
+    .dismiss {
       &, &:hover, &:focus-visible {
         color: $white;
         background-color: $danger;
