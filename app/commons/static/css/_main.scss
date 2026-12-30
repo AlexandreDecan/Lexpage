@@ -4,6 +4,8 @@
 @use "lexpage/components";
 @use "lexpage/alerts";
 @use "lexpage/avatars";
+@use "lexpage/profile";
+@use "lexpage/autocomplete";
 @use "lexpage/intensity";
 @use "lexpage/blog";
 @use "lexpage/board";
@@ -14,4 +16,6 @@
 @use "lexpage/messaging";
 @use "lexpage/misc";
 @use "lexpage/navbar";
-@use "lexpage/sidebar";
+@use "lexpage/notifications";
+@use "lexpage/minichat";
+@use "lexpage/events";
