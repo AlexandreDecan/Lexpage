@@ -249,13 +249,13 @@ class SendByMailTests(TestCase):
         return mail.outbox
 
     def test_no_mail_for_read_notifications(self):
-        self.create("Ancienne lue", 2.5, read_at=now())
+        self.create("Ancienne lue", 3.5, read_at=now())
         self.create("Récente non lue", 1)
         self.assertEqual(self.send(), [])
 
     def test_mail_only_contains_unread_notifications(self):
-        self.create("Ancienne non lue", 2.5)
-        self.create("Autre lue", 2.5, read_at=now())
+        self.create("Ancienne non lue", 3.5)
+        self.create("Autre lue", 3.5, read_at=now())
         self.create("Récente non lue", 1)
         (message,) = self.send()
         self.assertIn("2 notifications non-lues", message.body)
