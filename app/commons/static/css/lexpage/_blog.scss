@@ -142,7 +142,7 @@
 
 // Cards of the same row have the same height, with the date and the comments at the bottom
 .post-card {
-  --card-avatar-size: 40px;
+  --card-avatar-size: #{$avatar-size-small};
   position: relative;
   display: flex;
   flex-direction: column;
@@ -229,7 +229,7 @@
   }
 
   &.short {
-    --card-avatar-size: 30px;
+    --card-avatar-size: #{$avatar-size-very-small};
     padding: 9px 10px;
     font-size: $font-size-sm;
   }

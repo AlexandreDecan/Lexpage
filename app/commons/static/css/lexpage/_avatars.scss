@@ -6,7 +6,7 @@
 // The size is set with --avatar-size, never with width and height: the themes whose avatars have another shape, or a
 // decoration, compute it from this size.
 .avatar {
-  --avatar-size: 80px;
+  --avatar-size: #{$avatar-size};
   width: var(--avatar-size);
   height: var(--avatar-size);
   border: $avatar-border;
@@ -20,11 +20,11 @@
   }
 
   &.smallavatar {
-    --avatar-size: 40px;
+    --avatar-size: #{$avatar-size-small};
   }
 
   &.verysmallavatar {
-    --avatar-size: 30px;
+    --avatar-size: #{$avatar-size-very-small};
   }
 
   &.smallavatar, &.verysmallavatar {
