@@ -101,6 +101,7 @@ class LoginRequiredTests(TestCase):
         ("board_thread_show_unread", {"thread": 1}),
         ("board_thread_reply", {"thread": 1}),
         ("board_thread_reply", {"thread": 999}),
+        ("board_thread_mark_read", {"thread": 1}),
         ("board_thread_mark_unread", {"thread": 1}),
         ("board_thread_delete", {"thread": 1}),
         ("board_message_edit", {"message": 1}),

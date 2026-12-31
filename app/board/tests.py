@@ -538,6 +538,7 @@ class BoardViewsBehaviourTests(TestCase):
         Flag.objects.read(self.admin, self.messages[-1])
         for url in (
             reverse("board_thread_delete", kwargs={"thread": self.thread.pk}),
+            reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk}),
             reverse("board_thread_mark_unread", kwargs={"thread": self.thread.pk}),
             reverse("board_message_delete", kwargs={"message": self.messages[0].pk}),
             reverse("board_message_mark_unread", kwargs={"message": self.messages[0].pk}),
@@ -596,6 +597,50 @@ class BoardViewsBehaviourTests(TestCase):
         thread = next(thread for thread in response.context["thread_list"] if thread.pk == self.thread.pk)
         self.assertEqual(thread.status, Thread.STATUS_UPDATED)
         self.assertEqual(thread.flag.message, self.messages[3])
+
+    def test_thread_list_actions(self):
+        read = reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        unread = reverse("board_thread_mark_unread", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        delete = reverse("board_thread_delete", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        lists = ["board_latests", "board_archives", "board_followed"]
+
+        for name in lists[:2]:
+            self.assertNotContains(self.client.get(reverse(name)), "board-threadlist-actions")
+
+        for username, can_delete in (("user1", False), ("admin", True)):
+            self.client.login(username=username, password=username)
+            user = User.objects.get(username=username)
+            for index, shown, hidden in ((3, read, unread), (-1, unread, read)):
+                Flag.objects.read(user, self.messages[index], force=True)
+                for name in lists:
+                    with self.subTest(username=username, index=index, name=name):
+                        response = self.client.get(reverse(name))
+                        self.assertContains(response, f'formaction="{shown}"', count=1)
+                        self.assertNotContains(response, f'formaction="{hidden}"')
+                        self.assertContains(response, f'formaction="{delete}"', count=int(can_delete))
+
+        self.assertNotContains(self.client.get(reverse("homepage")), "board-threadlist-actions")
+
+    def test_mark_thread_read(self):
+        Flag.objects.read(self.user1, self.messages[3])
+        self.client.login(username="user1", password="user1")
+        self.client.post(reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk}))
+        self.assertEqual(Flag.objects.get(user=self.user1, thread=self.thread).message, self.messages[-1])
+
+    def test_thread_actions_redirect_to_the_list(self):
+        self.client.login(username="admin", password="admin")
+        latests = reverse("board_latests")
+        followed = reverse("board_followed_unread", kwargs={"page": 2})
+        for name in ("board_thread_mark_read", "board_thread_mark_unread", "board_thread_delete"):
+            url = reverse(name, kwargs={"thread": self.thread.pk})
+            data = {"next": followed}
+            if name != "board_thread_delete":
+                for unsafe in ("https://example.com/", "//example.com/", ""):
+                    response = self.client.post(url, {"next": unsafe})
+                    self.assertRedirects(response, latests, fetch_redirect_response=False)
+            self.assertRedirects(self.client.post(url, data), followed, fetch_redirect_response=False)
+        # The page may no longer exist
+        self.assertEqual(self.client.get(followed).status_code, 200)
 
     def reply(self, text="Ma réponse"):
         return self.client.post(reverse("board_thread_reply", kwargs={"thread": self.thread.pk}), {"text": text})

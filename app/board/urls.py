@@ -15,6 +15,7 @@ from .views import (
     ThreadCreateForPostView,
     ThreadCreateView,
     ThreadDeleteView,
+    ThreadMarkReadView,
     ThreadMarkUnreadView,
     ThreadReplyView,
     ThreadUnreadRedirectView,
@@ -31,6 +32,7 @@ thread_patterns = [
     re_path(r"^last/(#last)?$", ThreadView.as_view(), {"page": "last"}, name="board_thread_show_last"),
     path("unread/", ThreadUnreadRedirectView.as_view(), name="board_thread_show_unread"),
     path("reply/", ThreadReplyView.as_view(), name="board_thread_reply"),
+    path("mark_read/", ThreadMarkReadView.as_view(), name="board_thread_mark_read"),
     path("mark_unread/", ThreadMarkUnreadView.as_view(), name="board_thread_mark_unread"),
     path("delete/", ThreadDeleteView.as_view(), name="board_thread_delete"),
 ]
