@@ -29,6 +29,12 @@ a[name] {
   margin-top: $navbar-height + 20px;
   margin-bottom: 18px;
   text-align: center;
+
+  @include media-breakpoint-down(md) {
+    margin-top: $navbar-height + 11px;
+    margin-bottom: 9px;
+    line-height: 1.35;  // long slogans are on several lines
+  }
 }
 
 #slogan {
