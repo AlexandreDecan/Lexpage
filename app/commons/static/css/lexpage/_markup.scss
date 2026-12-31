@@ -102,6 +102,13 @@ form .markup-toolbar {
       }
     }
 
+    // Small phones: every main button fits, without scrolling
+    @media (max-width: 380px) {
+      &:not(.markup-toolbar-expanded) .btn {
+        padding-inline: 6px;
+      }
+    }
+
     // Smallest phones
     @media (max-width: 340px) {
       &:not(.markup-toolbar-expanded) .btn {

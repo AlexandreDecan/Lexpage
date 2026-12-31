@@ -467,8 +467,8 @@ MARKDOWN_name = 'markdown';
 
 // Buttons that are always displayed on small screens
 COMPACT_TOOLBAR = {
-    'bbcode': ['bold', 'italic', 'quote', 'spoiler', 'smileys', 'preview'],
-    'markdown': ['bold', 'italic', 'url', 'smileys', 'preview']
+    'bbcode': ['bold', 'underline', 'italic', 'strike', 'quote', 'spoiler', 'smileys', 'preview'],
+    'markdown': ['bold', 'underline', 'italic', 'url', 'smileys', 'preview']
 };
 
 MARKUP_URL = {
