@@ -15,7 +15,7 @@
   border: none;
   box-shadow: $soft-shadow;
   // Hidden when scrolling down, see scripts.js
-  transition: top .2s ease-in-out, box-shadow .3s ease-out;
+  transition: top .2s ease-in-out, box-shadow .3s ease-out, border-radius .3s ease-out;
 
   .brand {
     padding-top: 10px;
@@ -80,6 +80,16 @@
     // Below the navbar
     .navbar-collapse {
       order: 1;
+    }
+
+    // Not on .navbar-collapse, whose padding is not animated when it opens
+    .menu {
+      padding-bottom: 10px;
+    }
+
+    // Rounded like the menus, but only when it is open
+    &:has(.navbar-toggler[aria-expanded="true"]) {
+      border-radius: 0 0 $dropdown-border-radius $dropdown-border-radius;
     }
   }
 
