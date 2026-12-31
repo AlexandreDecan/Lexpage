@@ -19,9 +19,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
     this._button_selector = null;
     this._input_text_selector = null;
     this._remaining_chars_selector = null;
-    this._split_marks_selector = null;
     this._error_selector = null;
-    this._split_tooltip = "Votre message sera scindé ici.";
 
     this.init = function() {
         var _this = this;
@@ -29,7 +27,6 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         _this._button_selector = _this.form_selector + " button[type='submit']";
         _this._input_text_selector = _this.form_selector + " .input";
         _this._remaining_chars_selector = _this.form_selector + " .remaining";
-        _this._split_marks_selector = _this.form_selector + " .split-marks";
         _this._error_selector = "#minichat_error";
 
         $(_this._button_selector).on('click', function(e) {
@@ -215,37 +212,6 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         });
     };
 
-    this.split_positions = function (text, limit) {
-        // Return the positions (in code points) where given text will be split by the server.
-        // Must be kept in sync with minichat.models.split_text.
-        var chars = Array.from(text);
-        var start = 0, end = chars.length;
-        var positions = [];
-
-        // Leading and trailing whitespaces are removed by the server
-        while (start < end && /\s/.test(chars[start])) start++;
-        while (end > start && /\s/.test(chars[end - 1])) end--;
-
-        while (end - start > limit) {
-            var cut = -1;
-            for (var i = start + limit; i > start; i--) {
-                if (chars[i] == " ") { cut = i; break; }
-            }
-            if (cut > 0) {
-                // Mark the split right after the last kept character
-                var mark = cut;
-                while (mark > start && chars[mark - 1] == " ") mark--;
-                positions.push(mark);
-                start = cut + 1;
-            } else {
-                positions.push(start + limit);
-                start = start + limit;
-            }
-            while (start < end && chars[start] == " ") start++;
-        }
-        return positions;
-    };
-
     this.update_input = function () {
         var _this = this;
 
@@ -261,7 +227,6 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         }
 
         _this.update_height();
-        _this.update_split_marks();
         _this.update_chars_count();
     };
 
@@ -277,41 +242,6 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         if (input.value === "") return;
         input.style.height = "auto";
         input.style.height = (input.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)) + "px";
-    };
-
-    this.update_split_marks = function () {
-        var _this = this;
-
-        var $input = $(_this._input_text_selector);
-        var $marks = $(_this._split_marks_selector);
-        if ($marks.length == 0) return;
-
-        $marks.find("span").each(function () {
-            var tooltip = bootstrap.Tooltip.getInstance(this);
-            if (tooltip) tooltip.dispose();
-        });
-        $marks.empty();
-
-        var limit = parseInt($input.data("split-length"), 10);
-        var chars = Array.from($input.val());
-        var positions = limit ? _this.split_positions($input.val(), limit) : [];
-        if (positions.length == 0) return;
-
-        // The marks must be placed in the text the text exactly as the textarea does
-        var style = window.getComputedStyle($input[0]);
-        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "wordSpacing",
-         "textIndent", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-         "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing"
-        ].forEach(function (property) { $marks[0].style[property] = style[property]; });
-
-        var last = 0;
-        positions.forEach(function (position) {
-            $marks.append(document.createTextNode(chars.slice(last, position).join("")));
-            $("<span>", {"data-bs-toggle": "tooltip", "title": _this._split_tooltip}).appendTo($marks);
-            last = position;
-        });
-        $marks.append(document.createTextNode(chars.slice(last).join("")));
-        activate_tooltips($marks);
     };
 
     this.update_chars_count = function () {

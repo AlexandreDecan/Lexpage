@@ -26,7 +26,6 @@ from helpers.dates import today
 from messaging.models import Message as PrivateMessage
 from messaging.models import MessageBox
 from messaging.models import Thread as PrivateThread
-from minichat.models import MESSAGE_MAX_LENGTH
 from minichat.models import Message as MinichatMessage
 from notifications.models import Notification
 from slogan.models import Slogan
@@ -642,7 +641,7 @@ class Command(BaseCommand):
         for author, hours, text in MINICHAT:
             date = self.ago(hours)
             MinichatMessage.objects.create(
-                user=self.users[author], text=self.text(text)[:MESSAGE_MAX_LENGTH], date=date
+                user=self.users[author], text=self.text(text)[: MinichatMessage.MAX_LENGTH], date=date
             )
             self.backdate_notifications(date)
 

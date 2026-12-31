@@ -41,10 +41,7 @@
             {% csrf_token %}
             {% load minichat %}
             <div class="input-group">
-                <div>
-                    <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" data-split-length="{% minichat_message_max_length %}" class="form-control input" data-mention-url="{% url 'profile_api_list' %}" placeholder="Nouveau message"></textarea>
-                    <div class="split-marks" aria-hidden="true"></div>
-                </div>
+                <textarea name="text" rows="1" maxlength="{% minichat_input_max_length %}" class="form-control input" data-mention-url="{% url 'profile_api_list' %}" placeholder="Nouveau message"></textarea>
                 <button class="btn btn-default btn-circle" type="submit">
                     <span class="fa-solid fa-paper-plane"></span>
                 </button>

@@ -46,6 +46,12 @@ def remove_notifications_on_message_deletion(sender, instance, **kwargs):
 
 @receiver(pre_save, sender=Message)
 @signal_ignore_fixture
+def check_message(sender, instance, **kwargs):
+    instance.clean()
+
+
+@receiver(pre_save, sender=Message)
+@signal_ignore_fixture
 def change_notifications_on_message_edition(sender, instance, **kwargs):
     """
     If message has changed, remove the old uneeded notifications, update the other ones and add the new ones.
