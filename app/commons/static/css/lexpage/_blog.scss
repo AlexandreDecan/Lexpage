@@ -241,18 +241,20 @@
     font-size: $font-size-sm;
   }
 
-  // On small screens, all the cards are short, but with the avatar of the large ones
+  // Less room around the text on small screens, where the short cards only show their metadata
+  // when they are hovered (or touched)
   @include media-breakpoint-down(md) {
-    &, &.short {
-      --card-avatar-size: #{$avatar-size-small};
-      --card-avatar-top: 6px;
-      padding: 9px 10px;
-      font-size: $font-size-sm;
-    }
+    --card-avatar-top: 6px;
+    padding: 9px 10px;
 
     .abstract {
       min-height: 32px;  // with a single line, the avatar would be on the number of comments
-      padding-right: 22px;  // the avatar covers more of the card
+      padding-right: calc(var(--card-avatar-size) - 18px);  // the avatar covers more of the card
+    }
+
+    &.short {
+      .abstract { min-height: 0; }
+      &:not(:hover, :focus-within) .metadata { display: none; }
     }
   }
 }
