@@ -1,6 +1,7 @@
 {% extends "board/__base_thread.html" %}
 {% load humanize %}
 {% load misc %}
+{% load widget_tweaks %}
 
 
 {% block title %}{{ thread.title }} | {{ block.super }}{% endblock %}
@@ -64,9 +65,11 @@
         <form method="post" class="form" action="{% url 'board_thread_reply' thread.pk %}">
         {% csrf_token %}
         {% include "_form_errors.html" %}
-        {% for field in form %}
-            {% include "_form_field.html" with field=field %}
-        {% endfor %}
+        {# Without its label, which would repeat the title #}
+        <div class="mb-3">
+            {{ form.text|add_class:"form-control"|attr:"aria-label:Message" }}
+            <p class="form-text" id="id_text_helptext">{{ form.text.help_text }}</p>
+        </div>
         {% with "Envoyer;Publier;Poster;Z'y va;Yes!;Troller;Wesh;+1;Plusun!;Ping;Flooder;Ça c'est sûr !;Détourner"|split:';' as txt %}
             <button class="btn btn-primary" type="submit">{{ txt|random }}</button>
         {% endwith %}

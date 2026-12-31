@@ -1,5 +1,6 @@
 {% extends "messaging/__base_messaging.html" %}
 
+{% load widget_tweaks %}
 {% load markup_bbcode %}
 {% load humanize %}
 
@@ -53,9 +54,10 @@
     <form method="post" class="form" action="{% url 'messaging_reply' box.thread.pk %}">
     {% csrf_token %}
     {% include "_form_errors.html" %}
-    {% for field in form %}
-        {% include "_form_field.html" with field=field %}
-    {% endfor %}
+    {# Without its label, which would repeat the title #}
+    <div class="mb-3">
+        {{ form.text|add_class:"form-control"|attr:"aria-label:Message" }}
+    </div>
     <button class="btn btn-primary" type="submit">Enregistrer</button>
     </form>
 
