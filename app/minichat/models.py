@@ -1,47 +1,19 @@
 import re
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 
 from helpers.mentions import find_mentioned_users
 
-# Maximal length of a message, as stored in the database
-MESSAGE_MAX_LENGTH = 180
-
-# Maximal length of a message submitted in the minichat. Longer messages than
-# MESSAGE_MAX_LENGTH are automatically split into several messages.
-INPUT_MAX_LENGTH = 300
-
-
-def split_text(text, limit=MESSAGE_MAX_LENGTH):
-    """
-    Split given text into a list of parts whose length does not exceed given limit.
-    Text is split on spaces (that are not kept). If a part cannot be split on a space,
-    it is split at the limit.
-
-    :param text: text to split
-    :param limit: maximal length of each part
-    :return: list of non-empty parts
-    """
-    parts = []
-    text = text.strip(" ")
-    while len(text) > limit:
-        cut = text.rfind(" ", 0, limit + 1)
-        if cut > 0:
-            parts.append(text[:cut].rstrip(" "))
-            text = text[cut + 1 :].lstrip(" ")
-        else:
-            parts.append(text[:limit])
-            text = text[limit:].lstrip(" ")
-    if text:
-        parts.append(text)
-    return parts
-
 
 class Message(models.Model):
+    # Maximal length of a submitted message
+    MAX_LENGTH = 250
+
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
-    text = models.CharField(max_length=MESSAGE_MAX_LENGTH, verbose_name="Message")
+    text = models.TextField(verbose_name="Message")
     date = models.DateTimeField(verbose_name="Heure", auto_now_add=True)
 
     class Meta:
@@ -53,6 +25,12 @@ class Message(models.Model):
 
     def get_absolute_url(self):
         return reverse("minichat_archives", kwargs={"year": self.date.year, "month": self.date.month}) + f"#m{self.pk}"
+
+    def clean(self):
+        # Called before each save (see signals.py). The margin of 10% allows a substitution to lengthen a message.
+        limit = self.MAX_LENGTH + self.MAX_LENGTH // 10
+        if len(self.text) > limit:
+            raise ValidationError({"text": f"Le message ne peut dépasser {limit} caractères."})
 
     def parse_anchors(self):
         """

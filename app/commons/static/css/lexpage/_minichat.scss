@@ -91,18 +91,6 @@
   }
 
   form .input-group {
-    // The field, and the marks displayed over it
-    > div {
-      position: relative;
-      flex: 1 1 auto;
-      width: 1%;
-      min-width: 0;
-
-      &:focus-within {
-        z-index: 5;
-      }
-    }
-
     .btn {
       // Same color as the icons of the titles, instead of the one of .btn-default
       --icon-button-color: initial;
@@ -129,39 +117,6 @@
     overflow: hidden;
     white-space: pre-wrap;
     overflow-wrap: break-word;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  // Shows where a long message will be split. As a field only contains text, the marks are in a transparent copy of
-  // the message over it (font, padding and borders are copied in minichat.js)
-  .split-marks {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    overflow: hidden;
-    pointer-events: none;
-    color: transparent;
-    border-style: solid;
-    border-color: transparent;
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-
-    span {
-      position: relative;
-      pointer-events: auto;
-      cursor: help;
-
-      &::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: -4px;
-        width: 8px;
-        background: linear-gradient(to right, transparent 3px, $danger 3px, $danger 5px, transparent 5px);
-      }
-    }
   }
 
   .remaining {
