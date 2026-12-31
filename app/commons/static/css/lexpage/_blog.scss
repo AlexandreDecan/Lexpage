@@ -207,10 +207,19 @@
     }
   }
 
+  // Below the avatar, out of the flow: it takes no room in the card
   .edit {
-    margin-left: 8px;
+    position: absolute;
+    top: calc(12px + var(--card-avatar-size) + 4px);
+    right: calc(var(--card-avatar-size) / -2);
+    width: var(--card-avatar-size);
+    text-align: center;
     visibility: hidden;
     opacity: 0;
+
+    @include media-breakpoint-down(md) {
+      right: -14px;  // as the avatar
+    }
   }
 
   &:hover .edit { visibility: visible; opacity: 1; }
