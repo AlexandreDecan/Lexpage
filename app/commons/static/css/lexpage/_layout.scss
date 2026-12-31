@@ -135,7 +135,7 @@ h2 {
 }
 
 h3 {
-  margin: 18px 0 14px;
+  margin: 28px 0 14px;
   line-height: 1.3;
   text-wrap: balance;
 
@@ -143,6 +143,11 @@ h3 {
     color: $text-muted;
     font-size: $font-size-sm;
   }
+}
+
+// First title of a page, just below the title of its section
+h2 + h3 {
+  margin-top: 18px;
 }
 
 form.form {
