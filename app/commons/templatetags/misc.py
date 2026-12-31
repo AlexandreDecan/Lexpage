@@ -31,6 +31,27 @@ def shorttimesince(date, other_date=None):
     return _date(date, "b Y")
 
 
+@register.filter(name="pluriel", is_safe=False)
+def pluriel(value, arg="s"):
+    """
+    Same as Django's `pluralize`, with the French rule: the plural starts at 2 ("0 message", "1,5 message").
+
+    The value is a number, or an object whose length is used. The argument is the plural suffix ("s" by default), or
+    both suffixes, separated by a comma: journ{{ number|pluriel:"al,aux" }}.
+    """
+    singular, _, plural = arg.rpartition(",")
+    try:
+        number = float(value)
+    except ValueError:
+        return ""
+    except TypeError:
+        try:
+            number = len(value)
+        except TypeError:
+            return ""
+    return plural if abs(number) >= 2 else singular
+
+
 @register.filter(name="scaled")
 def scaled(value, max=100):
     return int(min(value, max) / max * 100)

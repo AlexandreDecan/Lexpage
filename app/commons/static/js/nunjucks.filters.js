@@ -11,6 +11,11 @@ env.addFilter('isAfter', function (value, reference) {
     return dayjs(value).isAfter(reference);
 });
 
+// Same as Django's pluriel: in French, the plural starts at 2
+env.addFilter('pluriel', function (value) {
+    return Math.abs(value) >= 2 ? 's' : '';
+});
+
 env.addFilter('highlightAnchor', function (value, user) {
     if (user === '') {
         return value;

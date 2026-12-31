@@ -13,7 +13,7 @@ from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.template import Context, Template, TemplateSyntaxError
 from django.templatetags.static import static
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -363,6 +363,32 @@ class ShortTimeSinceTests(TestCase):
             with self.subTest():
                 result = misc.shorttimesince(self.date - datetime.timedelta(seconds=value), self.date)
                 self.assertEqual(result, expected, msg=f"Testing {value} seconds")
+
+
+class PlurielTests(SimpleTestCase):
+    def test_plural_starts_at_two(self):
+        for value, expected in (
+            (0, ""),
+            (1, ""),
+            (1.5, ""),
+            (-1, ""),
+            (2, "s"),
+            (-2, "s"),
+            ("1", ""),
+            ("2", "s"),
+            ([], ""),
+            (["a"], ""),
+            (["a", "b"], "s"),
+            (None, ""),
+            ("abc", ""),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(misc.pluriel(value), expected)
+
+    def test_suffixes(self):
+        template = Template('{% load misc %}{{ n }} journ{{ n|pluriel:"al,aux" }} et {{ n }} jeu{{ n|pluriel:"x" }}')
+        self.assertEqual(template.render(Context({"n": 0})), "0 journal et 0 jeu")
+        self.assertEqual(template.render(Context({"n": 2})), "2 journaux et 2 jeux")
 
 
 class DateInputTests(TestCase):

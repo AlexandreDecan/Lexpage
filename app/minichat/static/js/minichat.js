@@ -318,8 +318,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         var _this = this;
 
         var remaining = $(_this._input_text_selector).attr("maxlength") - $(_this._input_text_selector).val().length;
-        var plural;
-        if (remaining > 1) plural = "s"; else plural = "";
+        var plural = env.getFilter('pluriel')(remaining);
 
         $(_this._remaining_chars_selector).toggleClass("text-warning", remaining == 0)
             .text(remaining + "  caractère"+plural+" restant"+plural);

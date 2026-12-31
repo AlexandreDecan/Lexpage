@@ -90,7 +90,7 @@ function Notifications(container, url) {
             .toggleClass('empty', !data.length && !content.error);
 
         toggle.html(nunjucks.render(_this.bell_template, {unread: unread}))
-            .attr('aria-label', "Notifications (" + unread + " non lue" + (unread > 1 ? "s" : "") + ")");
+            .attr('aria-label', "Notifications (" + unread + " non lue" + env.getFilter('pluriel')(unread) + ")");
         list.html(nunjucks.render(_this.list_template, {data: data, unread: unread}));
         activate_tooltips(list);
 

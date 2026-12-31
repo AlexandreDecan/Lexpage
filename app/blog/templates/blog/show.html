@@ -9,6 +9,7 @@
     {% load markup_markdown %}
     {% load smiley %}
     {% load humanize %}
+    {% load misc %}
 
     <div class="post-show">
         <a class="author" href="{% url 'profile_show' post.author %}">
@@ -32,7 +33,7 @@
             <div class="comments">
                 <i class="fa-regular fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
                     {% with post.blogboardlink.thread.number as count %}
-                        {{ count|default:0 }} commentaire{{ count|pluralize }}</a>
+                        {{ count|default:0 }} commentaire{{ count|pluriel }}</a>
                     {% endwith %}
             </div>
         </div>
@@ -63,7 +64,7 @@
     <p class="well">
         {% if post.blogboardlink.thread %}
             Ce billet a suscité {{ post.blogboardlink.thread.number }}
-            commentaire{{ post.blogboardlink.thread.number|pluralize }} dans la
+            commentaire{{ post.blogboardlink.thread.number|pluriel }} dans la
             discussion suivante :<br/>
             <a href="{% url 'board_thread_show' post.blogboardlink.thread.pk %}">{{ post.blogboardlink.thread.title }}</a>.
         {% else %}

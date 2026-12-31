@@ -1,6 +1,7 @@
 {% extends "messaging/__base_messaging.html" %}
 
     {% load humanize %}
+    {% load misc %}
 
     {% block title %}
     {% if archived %}
@@ -38,7 +39,7 @@
 
         <div class="metadata">
             {{ message.date|naturalday:"j M Y" }}
-            <span class="number" title="{{ number }} message{{ number|pluralize }}"><span class="fa-regular fa-comments"></span> {{ number }}</span>
+            <span class="number" title="{{ number }} message{{ number|pluriel }}"><span class="fa-regular fa-comments"></span> {{ number }}</span>
         </div>
 
         <div class="actions">
