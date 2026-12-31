@@ -235,9 +235,9 @@
     }
 
     @include media-breakpoint-down(md) {
-      --avatar-size: 30px;
+      --avatar-size: #{$avatar-size-small};
       float: none;
-      margin: 0;
+      margin: -5px 0;  // does not make the navbar taller, even if it is not round
     }
   }
 
