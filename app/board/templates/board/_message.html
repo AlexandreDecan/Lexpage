@@ -62,7 +62,7 @@
     <div class="message-content" id="board-message-{{ message.pk }}">
         <div class="message-date">
             <span>
-                <a href="{% url 'board_message_show' message.pk %}">{{ message.date|naturalday }} à {{ message.date|time:'H:i' }}</a>
+                <a href="{% url 'board_message_show' message.pk %}"><span class="d-none d-md-inline">{{ message.date|naturalday }}</span><span class="d-md-none">{{ message.date|naturalday:'j M Y' }}</span> à {{ message.date|time:'H:i' }}</a>
             </span>
         </div>
         <div class="message-flag">

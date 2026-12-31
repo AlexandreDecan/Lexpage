@@ -4,6 +4,10 @@
 
 /* ********** Board ***/
 
+// Messages on small screens
+$message-header-height:  30px;  // author, date and flag
+$message-header-overlap: 4px;   // over the bubble
+
 // Only display the $n first avatars of a thread, followed by the number of hidden ones, if any.
 // --total is the number of authors, set by the template.
 @mixin visible-avatars($n) {
@@ -186,20 +190,6 @@
       background-color: $info-bg-subtle;
     }
 
-    @include media-breakpoint-down(md) {
-      text-align: left;
-      width: 100%;
-      margin-bottom: 3px;
-
-      .avatar {
-        --avatar-size: 30px;
-      }
-
-      .message-number, .message-level {
-        display: none;
-      }
-    }
-
     @include media-breakpoint-up(md) {
       .avatar {
         display: block;
@@ -234,10 +224,6 @@
 
     .message-actions {
       grid-column: 1 / -1;
-    }
-
-    @include media-breakpoint-down(md) {
-      clear: both;
     }
   }
 
@@ -278,6 +264,94 @@
   // The corner of the bubble next to its author
   .message-content {
     border-top-left-radius: $border-radius-sm;
+  }
+
+  // On small screens, the author, the date and the flag are on the same line, above the bubble. The text is close to the
+  // bubble, whose corner is overlapped by the avatar
+  @include media-breakpoint-down(md) {
+    .message-side {
+      width: 100%;
+      margin-bottom: -$message-header-overlap;
+      text-align: left;
+
+      a {
+        position: relative;
+        z-index: 1;  // above the bubble
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: fit-content;
+        max-width: calc(100% - 160px);  // room for the date and the flag
+        height: $message-header-height;  // the avatar is taller, and overflows from it
+        margin-left: -11px;
+      }
+
+      .avatar {
+        --avatar-size: #{$avatar-size-small};
+        flex: none;
+      }
+
+      .message-author {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .message-number, .message-level {
+        display: none;
+      }
+    }
+
+    // The text is inline, so that the actions float at the end of its last line, or below it if this one is too long
+    .message-content {
+      display: flow-root;
+      clear: both;
+      padding-block: 16px;
+    }
+
+    .message-text, .bbcode, .message-text > p {
+      display: inline;
+    }
+
+    .message-actions {
+      display: flex;
+      float: right;
+      align-items: center;
+      height: 26px;  // the buttons are taller, and overflow from it
+      // A bit lower than the last line, away from the text above. They go down in the padding of the bubble, which is
+      // not taller
+      margin-top: 6px;
+      margin-bottom: -10px;
+
+      // Square: the main one is larger than the other ones
+      .btn {
+        min-width: 37px;
+        padding-inline: 0;
+      }
+
+      .btn-sm {
+        min-width: 32px;
+      }
+    }
+
+    .message-date, .message-flag {
+      position: absolute;
+      right: 0;
+      bottom: 100%;
+      display: flex;
+      align-items: center;
+      height: $message-header-height;
+      margin: 0 0 (1px - $message-header-overlap);  // border of the bubble
+      white-space: nowrap;
+    }
+
+    .message-date {
+      right: 18px;  // padding of the bubble
+    }
+
+    .message-content:has(> .message-flag .btn) .message-date {
+      right: 35px;  // width of the flag
+    }
   }
 
   // On large screens, bubble effect: the bubble takes all the width next to its author, and is at least as tall as

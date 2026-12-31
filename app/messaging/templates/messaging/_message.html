@@ -13,7 +13,7 @@
     <div class="message-content" id="board-message-{{ message.pk }}">
         <div class="message-date">
             <span>
-                {{ message.date|naturalday }} à {{ message.date|time:'H:i' }}
+                <span class="d-none d-md-inline">{{ message.date|naturalday }}</span><span class="d-md-none">{{ message.date|naturalday:'j M Y' }}</span> à {{ message.date|time:'H:i' }}
             </span>
         </div>
         <div class="message-text">
