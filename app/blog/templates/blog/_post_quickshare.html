@@ -27,14 +27,17 @@
         {% with post.blogboardlink.thread.number|default:0 as number %}
         <div class="comments{% if number == 0 %} empty{% endif %}">
             <a href="{% url 'blog_post_comments' post.pk %}">
-                <span class="fa-regular fa-comments"></span>
+                <span class="fa-solid fa-comments"></span>
                 {{ number }}
             </a>
         </div>
         {% endwith %}
 
         <div class="date">
-            <a href="{% url 'profile_show' post.author %}">{{ post.author.username }}</a>, {{ post.date_published|naturalday:'l' }} {{ post.date_published|time:'G' }}h
+            <a href="{% url 'profile_show' post.author %}">{{ post.author.username }}</a>,
+            {% with day=post.date_published|naturalday:'l d/m' %}
+                {{ day }}{% if '/' not in day %} à {{ post.date_published|time:'G' }}h{% endif %}
+            {% endwith %}
         </div>
 
         {% comment %}Remind that `and` has higher priority{% endcomment %}

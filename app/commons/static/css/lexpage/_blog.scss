@@ -125,10 +125,15 @@
   }
 }
 
-// Room for the avatars, that overlap the right border of the cards
+// Room between the cards for the avatars, that overlap their right border. Those of the last column overflow in the
+// padding of the page, so that the cards are aligned with the content on both sides.
 .post-cards .row {
   --#{$prefix}gutter-x: 34px;
-  margin-right: 3px;  // half of the avatar of a large card, minus half of the gutter
+
+  // Smaller avatars, and less room for the text
+  &:has(.short) {
+    --#{$prefix}gutter-x: 24px;
+  }
 
   > [class*="col-"] {
     display: flex;
@@ -157,6 +162,10 @@
     position: absolute;
     top: 12px;
     right: calc(var(--card-avatar-size) / -2);
+
+    @include media-breakpoint-down(md) {
+      right: -14px;  // stays in the padding of the page, which is smaller
+    }
   }
 
   .avatar {
@@ -212,7 +221,7 @@
 
   &.short {
     --card-avatar-size: 30px;
-    padding: 13px 15px;
+    padding: 9px 10px;
     font-size: $font-size-sm;
   }
 }
