@@ -19,7 +19,7 @@
         <form method="post" class="quickshare-form" action="{% url 'blog_quickshare_create' %}">
         {% csrf_token %}
             <a href="{% url 'profile_show' user %}" tabindex="-1">
-                <img title="{{ user.username }}" src="{{ user.profile.avatar }}" class="avatar verysmallavatar"/>
+                <img title="{{ user.username }}" src="{{ user.profile.avatar }}" class="avatar smallavatar"/>
             </a>
             <textarea id="quickshare-content" name="content" rows="1" class="form-control input" placeholder="Partagez vos bonnes adresses !"></textarea>
             {# Displayed when the form has the focus or a content, see _blog.scss #}
@@ -51,7 +51,8 @@
                     title="Le billet sera publié automatiquement plus tard, en fonction des billets publiés récemment et des autres billets en attente.">
                     <span class="fa-solid fa-hourglass-half"></span> Plus tard
                 </button>
-                <button class="btn publish" type="submit" title="Publier maintenant">
+                <button class="btn publish" type="submit" data-bs-toggle="tooltip" data-bs-placement="bottom"
+                    title="Le billet sera publié immédiatement.">
                     <span class="fa-solid fa-check"></span> Publier
                 </button>
             </div>

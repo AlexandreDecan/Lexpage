@@ -39,9 +39,13 @@
   margin-bottom: -6px;
 }
 
-// As tall as the round avatars of the other themes, so that the field stays on one line
-.quickshare-form .avatar {
-  --avatar-size: 24px;
+.quickshare-form {
+  padding-left: 12px;  // the corners of the tombstone do not overflow from the rounded border
+
+  // As tall as the round avatars of the other themes, so that the field stays on one line
+  .avatar {
+    --avatar-size: 32px;
+  }
 }
 
 /*********** Pumpkins behind the buttons that only have an icon */
