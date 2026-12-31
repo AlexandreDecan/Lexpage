@@ -50,7 +50,7 @@ class PostListView(MonthArchiveView):
     Provide a monthly-based archive view.
     """
 
-    queryset = BlogPost.objects.published()
+    queryset = BlogPost.objects.published().select_related("author__profile", "blogboardlink__thread")
     date_field = "date_published"
     make_object_list = True
     allow_empty = True
@@ -344,7 +344,7 @@ class TagListView(ListView):
     queryset = None
 
     def get_queryset(self):
-        queryset = BlogPost.objects.published()
+        queryset = BlogPost.objects.published().select_related("author__profile", "blogboardlink__thread")
         for tag in self.searched_tags:
             # Will fail with SQLite!!
             queryset = queryset.filter(tags__iregex=f"[[:<:]]{tag.lower()}[[:>:]]")

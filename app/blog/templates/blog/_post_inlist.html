@@ -1,6 +1,7 @@
 {% load markup_markdown %}
 {% load smiley %}
 {% load humanize %}
+{% load misc %}
 
 {% if post.title %}
 <div class="post-list">
@@ -38,6 +39,15 @@
                     <a href="{% url 'blog_tags' tag %}">{{ tag }}</a>{% if not forloop.last %}, {% endif %}
                 {% endfor %}
             </div>
+
+            {% with post.blogboardlink.thread.number|default:0 as number %}
+            <div class="comments{% if number == 0 %} empty{% endif %}">
+                <a href="{% url 'blog_post_comments' post.pk %}" data-bs-toggle="tooltip" title="{{ number }} commentaire{{ number|pluriel }}">
+                    <span class="fa-solid fa-comments"></span>
+                    {{ number }}
+                </a>
+            </div>
+            {% endwith %}
         </div>
 
     </div>

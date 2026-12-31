@@ -25,6 +25,22 @@
     margin-left: 10px;
     white-space: nowrap;
   }
+
+  // Number of comments, with a link to the thread
+  .comments {
+    a {
+      @extend .badge;
+      padding: .4em .7em;
+      color: $white;
+      background-color: $info;
+      &, &:hover { text-decoration: none; }
+    }
+
+    &.empty a {
+      color: $text-muted;
+      background-color: transparent;
+    }
+  }
 }
 
 .post-list, .post-show {
@@ -193,19 +209,6 @@
   .comments {
     order: 3;
     margin-left: auto;
-
-    a {
-      @extend .badge;
-      padding: .4em .7em;
-      color: $white;
-      background-color: $info;
-      &, &:hover { text-decoration: none; }
-    }
-
-    &.empty a {
-      color: $text-muted;
-      background-color: transparent;
-    }
   }
 
   // Below the avatar, out of the flow: it takes no room in the card

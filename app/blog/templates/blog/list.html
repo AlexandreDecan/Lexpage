@@ -30,9 +30,6 @@
     </p>
 
     {% for post in post_list %}
-        {% ifchanged post.date_published|date %}
-            <h3>{{ post.date_published|date:"l j F"|capfirst }}</h3>
-        {% endifchanged %}
         {% include "blog/_post_inlist.html" with post=post %}
     {% empty %}
         <em>Aucun billet pour la période choisie.</em>

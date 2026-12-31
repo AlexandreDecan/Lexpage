@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
 from blog.models import BlogPost
+from board.models import BlogBoardLink, Message, Thread
 from notifications.models import Notification
 from profile.models import ActiveUser
 
@@ -23,6 +24,28 @@ class PostsTests(TestCase):
     def test_list(self):
         response = self.client.get(reverse("blog_archives"), follow=True)
         self.assertEqual(response.status_code, 200)
+
+    def test_archives_link_to_the_comments(self):
+        post = self.posts.latest()
+        BlogBoardLink.objects.filter(post=post).delete()
+        date = post.date_published
+        url = reverse("blog_archives", kwargs={"year": date.year, "month": date.month})
+        comments = reverse("blog_post_comments", kwargs={"pk": post.pk})
+        for number, title in ((0, "0 commentaire"), (2, "2 commentaires")):
+            if number:
+                thread = Thread.objects.create(title="Commentaires")
+                for _ in range(number):
+                    Message.objects.create(author=post.author, thread=thread, text="Hello")
+                BlogBoardLink.objects.create(thread=thread, post=post)
+            with self.subTest(number=number):
+                response = self.client.get(url)
+                self.assertContains(response, f'href="{comments}"', count=1)
+                self.assertContains(
+                    response,
+                    f'<a href="{comments}" data-bs-toggle="tooltip" title="{title}">'
+                    f'<span class="fa-solid fa-comments"></span> {number}</a>',
+                    html=True,
+                )
 
     def test_archives_redirect_to_current_month(self):
         # The month is computed for each request, not when the URLconf is loaded
