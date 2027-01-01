@@ -1,8 +1,8 @@
-{% load events world_days %}
+{% load events %}
 {% birthdays user.is_authenticated as birthday_list %}
 {% registration_anniversaries as registrations %}
-{% world_days as days %}
-{% if birthday_list or registrations or days %}
+{% almanac as event_list %}
+{% if birthday_list or registrations or event_list %}
     <div class="events sidebar-block">
         <h2>Événements</h2>
 
@@ -27,13 +27,13 @@
             </div>
         {% endif %}
 
-        {% if registrations or days %}
+        {% if registrations or event_list %}
             <ul class="list">
                 {% for member, years in registrations %}
                     <li><a href="{% url 'profile_show' member %}">{{ member.username }}</a>&nbsp;: {{ years }}&nbsp;ans sur {{ SITE_NAME }}&nbsp;!</li>
                 {% endfor %}
-                {% for day in days %}
-                    <li><a href="{{ day.url }}">{{ day.title }}</a></li>
+                {% for event in event_list %}
+                    <li>{% if event.url %}<a href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</li>
                 {% endfor %}
             </ul>
         {% endif %}

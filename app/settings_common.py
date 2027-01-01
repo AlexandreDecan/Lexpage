@@ -37,6 +37,7 @@ INSTALLED_APPS = (
     "django.contrib.admin",
     "django.contrib.humanize",
     "django.contrib.flatpages",
+    "django.contrib.postgres",
     "rest_framework",
     "django_recaptcha",
     "widget_tweaks",
@@ -170,7 +171,10 @@ EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, ins
 
 
 # Events
-WORLD_DAYS_ENABLED = True  # Display the world days, in the events of the day
+# What the block "Événements" displays
+BIRTHDAYS_ENABLED = True  # Birthdays of the site and of the members
+REGISTRATION_ANNIVERSARIES_ENABLED = True  # Registration anniversaries of the members, every 5 years
+ALMANAC_ENABLED = True  # Feasts, seasons, world days... stored in the database
 
 
 # Themes
