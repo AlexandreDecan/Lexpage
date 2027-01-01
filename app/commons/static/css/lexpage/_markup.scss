@@ -4,9 +4,18 @@
 
 /* ************* Markup **/
 
-form textarea.markup-input {
-  @include media-breakpoint-down(md) {
-    height: 8em;
+// Messages of the forum and private ones, posts and quickshares: the fields grow with their content, up to half of the
+// screen to stay above the keyboard of phones. See also _blog.scss (home page) and _minichat.scss.
+.form textarea:is([name="text"], [name="abstract"], [name="content"]) {
+  min-height: 8em;
+  max-height: 50svh;
+  field-sizing: content;
+
+  // Messages of the forum and content of the posts
+  @include media-breakpoint-up(md) {
+    &.markup-input[name="text"] {
+      min-height: 16em;
+    }
   }
 }
 
@@ -28,15 +37,31 @@ form .markup-toolbar {
   margin-bottom:10px;
 
   overflow-x: auto;
-  max-width: 100%;
   white-space: nowrap;
 
+  // Room for the focus ring of the buttons, which are aligned with the textarea
   padding: 4px;
+  margin-inline: -4px;
 
   // On one line that scrolls, with a space between the groups (as with Bootstrap 3, whose .btn-toolbar
   // spaced its groups by 5px; Bootstrap 5 makes it a flexbox without spacing)
   flex-wrap: nowrap;
   gap: 5px;
+
+  // The border is drawn over the buttons: around them, it would make the toolbar wider than the textarea
+  .btn-group {
+    border-radius: $markup-toolbar-radius;
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      border: 1px solid $border-color;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
 
   .btn {
     // The icons and the labels have the same vertical center
@@ -45,7 +70,7 @@ form .markup-toolbar {
     justify-content: center;
     min-height: 28px;
     color: $info;
-    background-color: $info-bg-subtle;
+    background-color: $well-bg;
     border: none;
 
     // The browsers draw the icons on a whole pixel, the one above: half a pixel makes it the nearest one
@@ -61,7 +86,7 @@ form .markup-toolbar {
 
     &:hover {
       color: $brand-primary-alt;
-      background-color: $info-border-subtle;
+      background-color: $info-bg-subtle;
     }
   }
 
@@ -84,7 +109,6 @@ form .markup-toolbar {
       // The first or the last button of a group may be hidden
       .btn-group {
         overflow: hidden;
-        border-radius: $markup-toolbar-radius;
       }
     }
 
@@ -98,7 +122,7 @@ form .markup-toolbar {
       // A touch screen keeps the hover after a tap
       .btn:hover {
         color: $info;
-        background-color: $info-bg-subtle;
+        background-color: $well-bg;
       }
     }
 

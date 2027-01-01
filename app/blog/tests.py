@@ -370,7 +370,6 @@ class FormsTests(TestCase):
     def test_widgets(self):
         form = UserCreatePostForm()
         self.assertEqual(form.fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
-        self.assertEqual(form.fields["abstract"].widget.attrs["rows"], 2)
         self.assertEqual(form.fields["abstract"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(form.fields["text"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))

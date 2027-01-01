@@ -2,6 +2,7 @@
 
 {% load markup_bbcode %}
 {% load humanize %}
+{% load widget_tweaks %}
 
 {% block title %}Modifier un message | {{ block.super }}{% endblock %}
 
@@ -12,9 +13,14 @@
     <form method="post" class="form" action="">
     {% csrf_token %}
     {% include "_form_errors.html" %}
-    {% for field in form %}
-        {% include "_form_field.html" with field=field %}
-    {% endfor %}
+    {# Without its label, which would repeat the title #}
+    <div class="mb-3">
+        {{ form.text|add_class:"form-control"|attr:"aria-label:Message" }}
+        <p class="form-text" id="id_text_helptext">{{ form.text.help_text }}</p>
+    </div>
+    {% if form.moderated %}
+        {% include "_form_field.html" with field=form.moderated %}
+    {% endif %}
 
     <button class="btn btn-primary" type="submit">Enregistrer</button>
     <a class="btn btn-default" href="{% url 'board_message_show' message.pk %}">Annuler</a>

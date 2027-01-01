@@ -19,10 +19,10 @@
     overflow: hidden;
     @include popup($border-radius-lg);
 
-    // Aligned with the buttons of the toolbar, which has a padding
+    // Aligned with the buttons of the toolbar
     @include media-breakpoint-up(md) {
-      right: 4px;
-      left: 4px;
+      right: 0;
+      left: 0;
     }
   }
 

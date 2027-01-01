@@ -69,6 +69,11 @@ h2 .btn, .markup-toolbar .btn-group .btn, .minichat form .input-group .btn {
   }
 }
 
+// The pumpkins replace the groups
+form .markup-toolbar .btn-group::after {
+  content: none;
+}
+
 // The pumpkins are wider than the buttons of the other themes: they are closer to each other on phones, and even more
 // on the smallest ones (see _markup.scss)
 @media (min-width: 341px) and (max-width: 420px) {
