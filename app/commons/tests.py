@@ -707,7 +707,7 @@ class WorldDaysTests(TestCase):
         today = datetime.date(2027, month, day)
         with (
             mock.patch("commons.templatetags.world_days.today", return_value=today),
-            mock.patch("profile.templatetags.birthday.current_date", return_value=today),
+            mock.patch("events.templatetags.events.current_date", return_value=today),
         ):
             return self.client.get(reverse("homepage"))
 
