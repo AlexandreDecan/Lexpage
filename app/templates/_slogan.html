@@ -5,5 +5,5 @@
     &nbsp; <em>{{ slogan.slogan }}</em> &nbsp;
     <span class="fa-solid fa-quote-right"></span>
     &nbsp;&mdash;&nbsp;
-    <cite>{{ slogan.author }}</cite>
+    <a href="{% url 'slogan_random' %}">slogan</a> par <cite>{{ slogan.author }}</cite>
 </div>

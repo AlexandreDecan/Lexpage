@@ -44,6 +44,10 @@ class SlogansTests(TestCase):
             self.assertEqual(len(set(page)), 30)
             self.assertNotIn("Masqué", page)
 
+    def test_header_links_to_the_random_slogans(self):
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, f'<a href="{reverse("slogan_random")}">slogan</a> par <cite>')
+
     def test_no_slogan(self):
         Slogan.objects.all().delete()
         self.assertEqual(Slogan.visible.get_random(), {"slogan": "aucun", "author": "aucun"})
