@@ -1,3 +1,5 @@
+from math import log
+
 from django import template
 from django.template.defaultfilters import date as _date
 from django.utils.timezone import now
@@ -53,5 +55,8 @@ def pluriel(value, arg="s"):
 
 
 @register.filter(name="scaled")
-def scaled(value, max=100):
-    return int(min(value, max) / max * 100)
+def scaled(value, maximum=100):
+    """
+    Return the value on a logarithmic scale, from 0 (for 1 or less) to 100 (for the maximum or more).
+    """
+    return round(log(min(max(value, 1), maximum), maximum) * 100)

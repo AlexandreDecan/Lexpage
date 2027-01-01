@@ -688,3 +688,10 @@ class SearchFormTests(TestCase):
 
     def test_author_widget(self):
         self.assertEqual(SearchForm().fields["author"].widget.attrs["data-suggest-url"], reverse("profile_api_list"))
+
+
+class ScaledTests(SimpleTestCase):
+    def test_scaled(self):
+        for value, expected in ((0, 0), (1, 0), (10, 50), (100, 100), (5000, 100)):
+            with self.subTest(value=value):
+                self.assertEqual(misc.scaled(value, 100), expected)
