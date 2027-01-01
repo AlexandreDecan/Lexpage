@@ -159,7 +159,7 @@ jobs:
       - name: Version de Firefox (préinstallé)
         run: firefox --version
       - uses: ./.github/actions/setup-python-env
-      - run: uv run --no-sync python app/manage.py test -v 2 -p 'tests_selenium*.py'
+      - run: uv run --no-sync python app/manage.py test --parallel -v 2 -p 'tests_selenium*.py'
       - name: Sauvegarder le journal geckodriver
         if: failure()
         uses: actions/upload-artifact@v7

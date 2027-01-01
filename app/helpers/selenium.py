@@ -5,7 +5,7 @@ from unittest import skipIf
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
-from django.test import LiveServerTestCase
+from django.test import LiveServerTestCase, override_settings
 from django.urls import reverse
 from django.utils.module_loading import import_string
 from selenium.common import exceptions
@@ -19,6 +19,12 @@ __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 LiveServerBase = LiveServerTestCase if settings.STATIC_MANIFEST else StaticLiveServerTestCase
 
 
+@override_settings(
+    # Redis would be shared by the processes of "test --parallel", unlike the local memory
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+    # Users are created and logged in by almost every test: the default algorithm is slow on purpose
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher", *settings.PASSWORD_HASHERS],
+)
 @skipIf(not getattr(settings, "SELENIUM_WEBDRIVER", None), "Selenium webdriver is not defined")
 class LexpageSeleniumTestCase(LiveServerBase):
     @classmethod
