@@ -262,6 +262,16 @@ class ImportExportTests(TestCase):
             call_command("import_events", "-", stdout=StringIO())
         self.assertEqual(list(Event.objects.values("title", "type", "dates", "url", "source", "status")), expected)
 
+    def test_base_file(self):
+        call_command("import_events", stdout=StringIO())
+        self.assertEqual(Event.objects.get(title="Noël").dates, ["25/12"])
+        self.assertIn("28/03/2027", Event.objects.get(title="Pâques").dates)
+        # An event hidden in the administration remains hidden
+        self.assertEqual(Event.objects.get(title="Pâques").status, Event.STATUS_HIDDEN)
+        output = StringIO()
+        call_command("import_events", stdout=output)
+        self.assertIn("0 created, 0 updated", output.getvalue())
+
     def test_admin_form(self):
         self.client.login(username="admin", password="admin")
         url = reverse("admin:events_event_add")

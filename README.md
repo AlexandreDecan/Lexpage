@@ -52,10 +52,10 @@ connectez au site et à l'administration ([http://127.0.0.1:8000/admin/](http://
 déjà des billets, des discussions, des messages et les pages statiques (édito, aide) de démonstration.
 
 `populate` ajoute un contenu plus vivant autour de ce compte : une douzaine d'utilisateurs (avec ou sans avatar), des
-billets publiés, en brouillon ou à valider, des discussions lues ou non, des conversations, le minichat, des slogans et
-les notifications qui en découlent. Le compte est retrouvé automatiquement (le superutilisateur le plus récent) ;
-`--user NOM` en désigne un autre. Il est ajouté aux groupes *BlogTeam* et *SloganTeam*, qui reçoivent les notifications
-de validation. Le mot de passe des utilisateurs fictifs est `populate`.
+billets publiés, en brouillon ou à valider, des discussions lues ou non, des conversations, le minichat, des slogans, les
+fêtes et journées du bloc « Événements » et les notifications qui en découlent. Le compte est retrouvé automatiquement
+(le superutilisateur le plus récent) ; `--user NOM` en désigne un autre. Il est ajouté aux groupes *BlogTeam* et
+*SloganTeam*, qui reçoivent les notifications de validation. Le mot de passe des utilisateurs fictifs est `populate`.
 
 ### 3. Lancer les tests
 

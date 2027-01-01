@@ -8,10 +8,12 @@ the same notifications as the site.
 """
 
 import datetime
+from io import StringIO
 
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, User
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.urls import reverse
@@ -428,6 +430,7 @@ class Command(BaseCommand):
             self.create_conversations()
             self.create_minichat()
             self.create_slogans()
+            call_command("import_events", stdout=StringIO())
             self.read_old_notifications()
 
         self.stdout.write(

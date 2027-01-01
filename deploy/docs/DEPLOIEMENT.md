@@ -404,6 +404,22 @@ ExecStart=/usr/bin/bash /opt/lexpage/deploy/task.sh %i
 directement `deploy/task.sh clean` en tant qu'`alexandre`. Pour suspendre une tâche : `systemctl disable --now
 lexpage-<tâche>.timer`.
 
+## Événements du jour
+
+Les fêtes, saisons et journées du bloc « Événements » sont en base et se modifient dans l'administration. Le fichier de
+base du site (`app/events/events.csv`) n'est pas importé automatiquement : à faire une fois après le premier déploiement,
+puis seulement pour reprendre une nouvelle version du fichier.
+
+```bash
+deploy/task.sh import_events --dry-run   # aperçu, rien n'est enregistré
+deploy/task.sh import_events             # fichier de base
+deploy/task.sh import_events - < mes-evenements.csv   # autre fichier, par exemple un export de l'administration modifié
+```
+
+L'import ajoute et met à jour, sans rien supprimer. Un événement est reconnu par son titre : s'il a été renommé dans
+l'administration, importer un fichier qui contient l'ancien titre le recrée. Une colonne absente du fichier n'est pas
+modifiée. Le fichier de base n'a pas de colonne « état » : un événement masqué le reste.
+
 ## Variables d'environnement (`lexpage.env`)
 
 Lues par `app/settings_production.py` et `app/settings_common.py`. **Modèle commenté : `deploy/lexpage.env.example`** (valeurs
