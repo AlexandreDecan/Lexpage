@@ -55,7 +55,6 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
         $(_this._input_text_selector).on('input', function() {
             if (!_this.is_sending) _this.show_state('fa-paper-plane');
         });
-        $(window).on('resize', function() { _this.update_input(); });
         _this.update_input();
 
         _this.refresh();
@@ -226,22 +225,7 @@ function Minichat(username, last_visit, container_selector, form_selector, conte
             input.setSelectionRange(caret, caret);
         }
 
-        _this.update_height();
         _this.update_chars_count();
-    };
-
-    this.update_height = function () {
-        var _this = this;
-
-        var input = $(_this._input_text_selector)[0];
-        var style = window.getComputedStyle(input);
-        input.style.height = "";
-        // An empty textarea keeps the height given by the CSS (one line): Firefox includes the placeholder in
-        // scrollHeight, so a narrow textarea would otherwise grow to fit the wrapped placeholder, and to a
-        // height that differs by 1px between page load and later updates.
-        if (input.value === "") return;
-        input.style.height = "auto";
-        input.style.height = (input.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)) + "px";
     };
 
     this.update_chars_count = function () {

@@ -11,7 +11,10 @@
     <h3>{{ thread.title }}</h3>
 
     {% if thread.blogboardlink %}
-        {% include "board/_linked_post.html" with post=thread.blogboardlink.post %}
+        <div class="board-post">
+            <p class="text-muted">Cette discussion est liée au billet suivant :</p>
+            {% include "blog/_post_quickshare.html" with post=thread.blogboardlink.post %}
+        </div>
     {% endif %}
 
     <div align="center">

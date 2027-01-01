@@ -4,8 +4,8 @@
 @use "mixins" as *;
 @use "variables" as *;
 
-/*********** Posts: cards of the home page, list, page of a post, and post above its thread (see _board.scss) */
-.post-card, .post-list, .post-show, .board-post {
+/*********** Posts: cards of the home page (also above the thread of a post), list, and page of a post */
+.post-card, .post-list, .post-show {
   .metadata {
     color: $text-muted;
 
@@ -171,7 +171,7 @@
   transition: background-color .15s ease-out;
 
   &:hover {
-    background-color: $info-bg-subtle;
+    background-color: white;
   }
 
   // Avatar of the author
@@ -241,8 +241,8 @@
     font-size: $font-size-sm;
   }
 
-  // Less room around the text on small screens, where the short cards only show their metadata
-  // when they are hovered (or touched)
+  // Less room around the text on small screens, where the short cards only show the first line of their text
+  // until they are hovered (or touched)
   @include media-breakpoint-down(md) {
     --card-avatar-top: 6px;
     padding: 9px 10px;
@@ -253,8 +253,39 @@
     }
 
     &.short {
-      .abstract { min-height: 0; }
-      &:not(:hover, :focus-within) .metadata { display: none; }
+      --card-avatar-top: 1px;  // centered on a single line
+      padding-block: 6px;
+
+      > a { right: -8px; }  // over the rounded corners of the card
+
+      .abstract {
+        min-height: 0;
+        padding-right: 22px;
+      }
+
+      &:not(:hover, :focus-within) {
+        .metadata { display: none; }
+
+        .abstract {
+          display: flex;
+          justify-content: space-between;
+          gap: 6px;
+
+          &::after {
+            content: "\f078";  // fa-chevron-down
+            font: var(--fa-font-solid);
+            line-height: inherit;
+            color: $info;
+          }
+        }
+
+        .markdown {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 1;
+          overflow: hidden;
+        }
+      }
     }
   }
 }

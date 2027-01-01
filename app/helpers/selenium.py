@@ -51,6 +51,9 @@ class LexpageSeleniumTestCase(LiveServerBase):
         moving when it is clicked, which Chrome reports as an intercepted click.
         """
         self.selenium.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
+        self.wait_for_scroll_end()
+
+    def wait_for_scroll_end(self):
         positions = [None]
 
         def is_still(driver):

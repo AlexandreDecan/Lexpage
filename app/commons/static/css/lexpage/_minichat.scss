@@ -114,7 +114,7 @@
   .input {
     display: block;
     resize: none;
-    overflow: hidden;
+    field-sizing: content;  // grows with its content
     white-space: pre-wrap;
     overflow-wrap: break-word;
   }

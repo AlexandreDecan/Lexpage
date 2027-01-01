@@ -48,7 +48,6 @@ class QuickShareForm(forms.Form):
         widget=forms.Textarea(
             attrs={
                 "class": "quickshare-input markup-input markup-input-markdown",
-                "rows": 2,
             }
         ),
     )
@@ -102,7 +101,7 @@ class UserCreatePostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["tags"].widget.attrs.update(TAGS_ATTRS)
-        self.fields["abstract"].widget.attrs.update({"rows": 2, "class": "markup-input markup-input-markdown"})
+        self.fields["abstract"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
 
     def clean_tags(self):

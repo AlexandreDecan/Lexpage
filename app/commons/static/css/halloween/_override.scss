@@ -35,6 +35,13 @@
   top: 4px;
 }
 
+// Centered on the short cards, that only have one line
+@include media-breakpoint-down(md) {
+  .post-card.short > a {
+    top: -3px;
+  }
+}
+
 .minichat .entry .avatar {
   margin-bottom: -6px;
 }
@@ -67,6 +74,11 @@ h2 .btn, .markup-toolbar .btn-group .btn, .minichat form .input-group .btn {
     background-image: url("/static/images/halloween/icon-lit.png");
     background-color: transparent;
   }
+}
+
+// The pumpkins replace the groups
+form .markup-toolbar .btn-group::after {
+  content: none;
 }
 
 // The pumpkins are wider than the buttons of the other themes: they are closer to each other on phones, and even more

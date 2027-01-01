@@ -11,7 +11,7 @@
     <div class="abstract">
         <div class="markdown">
             {% if not post.is_quickshare %}
-                {{ post.title }} &ndash;
+                <a href="{% url 'blog_post_show' post.pk post.slug %}">{{ post.title }}</a> &ndash;
             {% endif %}
             {{ post.abstract|markdown|smiley }}
 
@@ -27,7 +27,7 @@
         {% with post.blogboardlink.thread.number|default:0 as number %}
         <div class="comments{% if number == 0 %} empty{% endif %}">
             <a href="{% url 'blog_post_comments' post.pk %}">
-                <span class="fa-solid fa-comments"></span>
+                <span class="fa-{% if number == 0 %}regular{% else %}solid{% endif %} fa-comments"></span>
                 {{ number }}
             </a>
         </div>

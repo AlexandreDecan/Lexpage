@@ -31,7 +31,7 @@ class PostsTests(TestCase):
         date = post.date_published
         url = reverse("blog_archives", kwargs={"year": date.year, "month": date.month})
         comments = reverse("blog_post_comments", kwargs={"pk": post.pk})
-        for number, title in ((0, "0 commentaire"), (2, "2 commentaires")):
+        for number, title, style in ((0, "0 commentaire", "regular"), (2, "2 commentaires", "solid")):
             if number:
                 thread = Thread.objects.create(title="Commentaires")
                 for _ in range(number):
@@ -43,9 +43,39 @@ class PostsTests(TestCase):
                 self.assertContains(
                     response,
                     f'<a href="{comments}" data-bs-toggle="tooltip" title="{title}">'
-                    f'<span class="fa-solid fa-comments"></span> {number}</a>',
+                    f'<span class="fa-{style} fa-comments"></span> {number}</a>',
                     html=True,
                 )
+                # Same icon on the page of the post
+                response = self.client.get(reverse("blog_post_show", kwargs={"pk": post.pk}), follow=True)
+                self.assertContains(response, f"fa-{style} fa-comments")
+
+    def test_archives_navigation(self):
+        post = self.posts.latest()
+        self.posts.delete()
+        for date in (datetime(2020, 5, 1), datetime(2021, 1, 31), datetime(2021, 3, 1), datetime(2021, 12, 1)):
+            post.pk = None
+            post.date_published = date
+            post.save()
+        response = self.client.get(reverse("blog_archives", kwargs={"year": 2021, "month": 3}))
+
+        def link(year, month):
+            return f'href="{reverse("blog_archives", kwargs={"year": year, "month": month})}"'
+
+        self.assertEqual([date.year for date in response.context["year_list"]], [2020, 2021])
+        self.assertContains(response, f'<a class="page-link" {link(2020, 5)}>2020</a>', html=True)
+        self.assertContains(response, f'<a class="page-link" {link(2021, 1)}>jan.</a>', html=True)
+        self.assertContains(response, '<a class="page-link">fév.</a>', html=True)
+
+        # The years link to the same month, or to the closest one that has contents
+        for month, expected in ((2, 1), (5, 3), (9, 12), (12, 12)):
+            with self.subTest(month=month):
+                response = self.client.get(reverse("blog_archives", kwargs={"year": 2020, "month": month}))
+                self.assertContains(response, f'<a class="page-link" {link(2021, expected)}>2021</a>', html=True)
+
+        # A month without any post, in a year that has none
+        response = self.client.get(reverse("blog_archives", kwargs={"year": 2022, "month": 7}))
+        self.assertEqual([date.year for date in response.context["year_list"]], [2020, 2021, 2022])
 
     def test_archives_redirect_to_current_month(self):
         # The month is computed for each request, not when the URLconf is loaded
@@ -370,7 +400,6 @@ class FormsTests(TestCase):
     def test_widgets(self):
         form = UserCreatePostForm()
         self.assertEqual(form.fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
-        self.assertEqual(form.fields["abstract"].widget.attrs["rows"], 2)
         self.assertEqual(form.fields["abstract"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(form.fields["text"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))

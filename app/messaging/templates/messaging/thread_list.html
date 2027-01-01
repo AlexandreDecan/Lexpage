@@ -27,13 +27,13 @@
     {% for box in box_list %}
     {% with message=box.thread.last_message number=box.thread.number %}
     <div class="messaging-conversation{% if not box.is_read %} unread{% endif %}{% if box.is_starred %} starred{% endif %}">
-        <a class="avatars" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}" data-bs-toggle="tooltip" title="{{ box.correspondents|join:', ' }}">
-            {% for correspondent in box.correspondents|slice:":3" %}<img src="{{ correspondent.profile.avatar }}" alt="" class="avatar {% if box.correspondents|length == 1 %}smallavatar{% else %}verysmallavatar{% endif %}"/>{% endfor %}
-            {% if box.correspondents|length > 3 %}<span>+{{ box.correspondents|length|add:-3 }}</span>{% endif %}
-        </a>
+        <div class="avatars">
+            {% for correspondent in box.correspondents|slice:":3" %}<a href="{% url 'profile_show' correspondent.username %}" data-bs-toggle="tooltip" title="{{ correspondent.username }}"><img src="{{ correspondent.profile.avatar }}" alt="{{ correspondent.username }}" class="avatar {% if box.correspondents|length == 1 %}smallavatar{% else %}verysmallavatar{% endif %}"/></a>{% endfor %}
+            {% if box.correspondents|length > 3 %}<span data-bs-toggle="tooltip" title="{{ box.correspondents|slice:"3:"|join:', ' }}">+{{ box.correspondents|length|add:-3 }}</span>{% endif %}
+        </div>
 
         <div>
-            <a class="title stretched-link" href="{% url 'messaging_show' box.thread.pk %}{% if box.is_read %}#last{% else %}#unread{% endif %}">{{ box.thread.title }}</a>
+            <a class="title stretched-link" href="{% url 'messaging_show' box.thread.pk %}{% if not box.is_read %}#unread{% endif %}">{{ box.thread.title }}</a>
             <div class="text">{% if message.author == request.user %}Vous{% else %}{{ message.author.username }}{% endif %} : {{ message.text|truncatechars:150 }}</div>
         </div>
 

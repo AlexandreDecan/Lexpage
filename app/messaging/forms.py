@@ -7,10 +7,6 @@ from .models import Message
 
 
 class ReplyForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs.update({"rows": 5})
-
     class Meta:
         model = Message
         fields = ("text",)
@@ -30,7 +26,7 @@ class NewThreadForm(forms.Form):
         label="Destinataires",
         help_text=f"Vous pouvez choisir jusqu'à {MAX_RECIPIENTS} destinataires, séparés par un espace.",
     )
-    text = forms.CharField(label="Message", required=True, widget=forms.Textarea({"rows": 5}))
+    text = forms.CharField(label="Message", required=True, widget=forms.Textarea)
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")

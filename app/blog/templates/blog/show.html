@@ -30,12 +30,12 @@
                 {{ post.date_published|naturalday:'l j F'|capfirst }} à {{ post.date_published|time }}
             </div>
 
+            {% with post.blogboardlink.thread.number|default:0 as number %}
             <div class="comments">
-                <i class="fa-regular fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
-                    {% with post.blogboardlink.thread.number as count %}
-                        {{ count|default:0 }} commentaire{{ count|pluriel }}</a>
-                    {% endwith %}
+                <i class="fa-{% if number == 0 %}regular{% else %}solid{% endif %} fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
+                    {{ number }} commentaire{{ number|pluriel }}</a>
             </div>
+            {% endwith %}
         </div>
 
         <h3>

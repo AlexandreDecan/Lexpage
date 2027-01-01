@@ -1,0 +1,18 @@
+{# Receive page_url, and year_list and month_list from MonthlyArchiveView #}
+
+<nav class="archives-nav" aria-label="Autres périodes">
+    <ul class="pagination pagination-sm">
+        {% for date in year_list %}
+            <li class="page-item {% if date.year == date_current.year %}active{% endif %}"><a class="page-link" href="{% url page_url date.year date.month %}">{{ date.year }}</a></li>
+        {% endfor %}
+    </ul>
+    <ul class="pagination pagination-sm">
+        {% for date, has_content in month_list %}
+            {% if has_content or date == date_current %}
+                <li class="page-item {% if date == date_current %}active{% endif %}"><a class="page-link" href="{% url page_url date.year date.month %}">{{ date|date:"N" }}</a></li>
+            {% else %}
+                <li class="page-item disabled"><a class="page-link">{{ date|date:"N" }}</a></li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</nav>
