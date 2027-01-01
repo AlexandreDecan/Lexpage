@@ -73,16 +73,16 @@
   // 3 correspondents at most, and the number of the other ones. Same width for every conversation, so that the titles
   // are aligned
   .avatars {
-    position: relative;
-    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0 4px;  // same space as in the lists of threads
     width: 122px;
 
-    &:hover {
-      text-decoration: none;
+    // Above the link, which covers the whole conversation
+    a, span {
+      position: relative;
+      z-index: 2;
     }
 
     span {

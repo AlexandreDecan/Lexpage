@@ -33,6 +33,12 @@ class PostsTests(TestCase):
         self.assertContains(response, 'title="2 messages"')
         self.assertContains(response, "messaging-conversation unread")
 
+        # Only an unread conversation is opened at a given message
+        url = reverse("messaging_show", kwargs={"thread": self.thread.pk})
+        self.assertContains(response, f'href="{url}#unread"')
+        self.mbox.mark_read()
+        self.assertContains(self.client.get(reverse("messaging_inbox")), f'href="{url}"')
+
         # The user is not one of the correspondents
         self.assertEqual([user.username for user in response.context["box_list"][0].correspondents], ["admin"])
 
@@ -46,7 +52,9 @@ class PostsTests(TestCase):
         self.assertContains(response, "Vous : Hello!")
         # Three avatars, and the number of the other correspondents
         self.assertContains(response, 'class="avatar verysmallavatar"', count=3)
-        self.assertContains(response, ">+2</span>")
+        self.assertContains(response, 'title="d, e">+2</span>')
+        # The avatars are links to the profiles
+        self.assertContains(response, f'href="{reverse("profile_show", kwargs={"username": "a"})}"')
 
     def test_create(self):
         response = self.client.get(reverse("messaging_create"))

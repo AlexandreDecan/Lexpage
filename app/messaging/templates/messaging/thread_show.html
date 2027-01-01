@@ -18,6 +18,7 @@
 
     <form class="messaging-toolbar" method="post">
         {% csrf_token %}
+        <a class="btn btn-sm btn-primary" href="#last"><span class="fa-solid fa-reply"></span> Répondre</a>
         {% if box.is_starred %}
             <button type="submit" class="btn btn-sm btn-warning" formaction="{% url 'messaging_mark_unstarred' box.thread.pk %}?next=thread"><span class="fa-solid fa-star"></span> Retirer l'étoile</button>
         {% else %}
