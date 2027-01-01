@@ -114,7 +114,8 @@ case "$command" in
     up
     # Firefox passe en mode sans interface dès que MOZ_HEADLESS est non vide, même « 0 » :
     # MOZ_HEADLESS=0 retire donc la variable pour afficher la fenêtre.
-    if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; fi
+    # Un Firefox par processeur (« --parallel N » pour en changer), mais un seul s'il est affiché.
+    if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; set -- --parallel auto "$@"; fi
     DJANGO_SETTINGS_MODULE=settings_dev \
       SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver \
       manage test -p 'tests_selenium*.py' "$@"

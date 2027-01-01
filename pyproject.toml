@@ -18,6 +18,7 @@ dev = [
     "coverage>=7.18,<8",
     "ruff>=0.17.8,<0.18",
     "selenium>=4.54,<5",
+    "tblib>=3.2.2,<4",
 ]
 prod = [
     "gunicorn>=27.0.1,<28",

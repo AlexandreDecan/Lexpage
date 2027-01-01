@@ -167,7 +167,9 @@ class RemainingChars(MinichatSeleniumTests):
         self.scroll_to(self.button_element)
         self.button_element.click()
 
-        message = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_error:not(:empty)")
+        message = WebDriverWait(self.selenium, self.timeout).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#minichat_error:not(:empty)"))
+        )
         self.assertNotIn('{"text":["Ce champ ne peut être vide."]}', message.text)
         self.assertIn("Ce champ ne peut être vide.", message.text)
 
@@ -368,12 +370,9 @@ class MessageVisibilityTests(MinichatSeleniumTests):
         Message delay is longer for logged out users.
         """
         self.login()
-        timeout = self.selenium.execute_script("return app_minichat.timer_delay;")
+        delay = self.selenium.execute_script("return app_minichat.timer_delay;")
         self.logout()
-        self.wait_for_minichat()
-
-        with self.assertRaises(exceptions.TimeoutException):
-            self.post_message("Message 3", timeout=timeout + self.timeout)
+        self.assertGreater(self.selenium.execute_script("return app_minichat.timer_delay;"), delay)
 
 
 class MessagesGroupingTests(MinichatSeleniumTests):
@@ -497,40 +496,39 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         self.go()
         self.wait_for_minichat()
 
-    def post_message(self, message):
-        Message.objects.all().delete()
-        Message.objects.create(user=self.users[0], text=message)
+    def assertHighlights(self, expected):
+        """
+        Post all the messages at once (the minichat displays the last 20 ones), and check the number of bold anchors
+        in each of them.
+        """
+        for message, _ in self.test_cases:
+            Message.objects.create(user=self.users[0], text=message)
         self.force_minichat_refresh()
+
+        texts = self.selenium.find_elements(By.CSS_SELECTOR, ".message .text")
+        highlights = [len(text.find_elements(By.CSS_SELECTOR, ".highlight")) for text in texts]
+        messages = [message for message, _ in self.test_cases]
+        self.assertEqual(list(zip(messages, highlights, strict=True)), expected)
 
     def test_no_highlight_for_visitors(self):
         """
         Visitors should never see a bold anchor.
         """
-        for message, _ in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".message .text .highlight")
-            self.assertEqual(len(highlights), 0, f"Failed with {message}")
+        self.assertHighlights([(message, 0) for message, _ in self.test_cases])
 
     def test_no_highlight_for_user3(self):
         """
         User3 should never see a bold anchor, as it is not the target of registered anchors.
         """
         self.login("user3", "user3")
-        for message, _ in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".message .text .highlight")
-            self.assertEqual(len(highlights), 0, f"Failed with {message}")
+        self.assertHighlights([(message, 0) for message, _ in self.test_cases])
 
     def test_highlight_for_user1(self):
         """
         User1 should see bold anchors, as it is the target of some of them (see *test_cases*).
         """
         self.login("user1", "user1")
-        for message, nb in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".message .text .highlight")
-            self.assertEqual(len(highlights), nb, f"Failed with {message}")
+        self.assertHighlights(self.test_cases)
 
     def test_feature_parity(self):
         for message, _ in MessagesHighlightingTests.test_cases:

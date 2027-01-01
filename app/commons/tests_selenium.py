@@ -341,6 +341,10 @@ class MobileNavbarTests(FrontendSeleniumTests):
                 condition = EC.visibility_of_element_located((By.CSS_SELECTOR, css_selector))
                 wait = WebDriverWait(self.selenium, self.timeout)
                 (wait.until if name in names else wait.until_not)(condition)
+        # Bootstrap ignores the clicks during the animation of the menu of the site
+        WebDriverWait(self.selenium, self.timeout).until_not(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#navbar .collapsing"))
+        )
 
     def test_menus(self):
         Notification.objects.create(recipient=self.user, app="test", key="1", title="Bonjour")
@@ -356,7 +360,7 @@ class MobileNavbarTests(FrontendSeleniumTests):
             self.assertOpened(name)
 
         # They stay open when the pointer moves, until a click on their button or elsewhere, or Escape
-        outside = self.selenium.find_element(By.CSS_SELECTOR, ".footer")
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
         self.click(self.TOGGLES["site"])
         self.assertOpened()
         for name in self.TOGGLES:

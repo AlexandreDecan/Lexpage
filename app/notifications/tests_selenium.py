@@ -4,7 +4,7 @@ from django.utils.timezone import now
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.keys import Keys
 
-from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 from notifications.models import Notification
 
 
@@ -55,8 +55,11 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
 
     def test_no_notification(self):
         self.login()
-        with self.assertRaises(exceptions.TimeoutException):
-            self.force_notifications_refresh()
+        # The bell is drawn once the notifications are loaded
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#notifications_toggle .badge"))
+        )
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, ".notifications .list .notification"), [])
 
     def test_notification_displayed(self):
         """
@@ -105,14 +108,14 @@ class NotificationsDisplayTests(NotificationsSeleniumTests):
         )
 
         self.login()
+        self.selenium.execute_script("app_notifications.timer_delay = 0.2;")
         # Force refresh such that the notification list appears
         self.force_notifications_refresh()
 
         # Remove the notification and wait for refresh
         notif.delete()
-        timeout = self.selenium.execute_script("return app_notifications.timer_delay;")
-        WebDriverWait(self.selenium, timeout + self.timeout).until(
-            EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".notifications .list"), "salut1")
+        WebDriverWait(self.selenium, self.timeout).until_not(
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".notifications .list .notification"))
         )
 
 
