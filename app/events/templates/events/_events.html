@@ -4,7 +4,19 @@
 {% almanac as event_list %}
 {% if birthday_list or registrations or event_list %}
     <div class="events sidebar-block">
-        <h2>Événements</h2>
+        <h2>Événements
+            {% if ALMANAC_ENABLED %}
+                <div class="float-end">
+                    <a class="btn"
+                       href="{% url 'event_list' %}"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="top"
+                       title="Voir plus d'événements">
+                        <span class="fa-regular fa-calendar-plus"></span>
+                    </a>
+                </div>
+            {% endif %}
+        </h2>
 
         {% if birthday_list %}
             <div class="birthdays">
@@ -33,7 +45,7 @@
                     <li><a href="{% url 'profile_show' member %}">{{ member.username }}</a>&nbsp;: {{ years }}&nbsp;ans sur {{ SITE_NAME }}&nbsp;!</li>
                 {% endfor %}
                 {% for event in event_list %}
-                    <li>{% if event.url %}<a href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</li>
+                    <li>{% include "events/_event.html" %}</li>
                 {% endfor %}
             </ul>
         {% endif %}

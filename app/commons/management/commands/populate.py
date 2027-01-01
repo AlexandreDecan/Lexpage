@@ -24,6 +24,7 @@ from board.models import BlogBoardLink, Flag, MessageHistory
 from board.models import Message as BoardMessage
 from board.models import Thread as BoardThread
 from board.signals import moderation_notification_key
+from events.models import Event
 from helpers.dates import today
 from messaging.models import Message as PrivateMessage
 from messaging.models import MessageBox
@@ -430,7 +431,7 @@ class Command(BaseCommand):
             self.create_conversations()
             self.create_minichat()
             self.create_slogans()
-            call_command("import_events", stdout=StringIO())
+            self.create_events()
             self.read_old_notifications()
 
         self.stdout.write(
@@ -492,8 +493,12 @@ class Command(BaseCommand):
             self.users[username] = user
 
     def join_teams(self):
-        """Only the members of these groups are notified of the posts and slogans to approve."""
-        for name, permission in (("BlogTeam", "blog.can_approve"), ("SloganTeam", "slogan.can_set_visible")):
+        """Only the members of these groups are notified of the posts, slogans and events to approve."""
+        for name, permission in (
+            ("BlogTeam", "blog.can_approve"),
+            ("SloganTeam", "slogan.can_set_visible"),
+            ("EventTeam", "events.change_event"),
+        ):
             if self.me.has_perm(permission):
                 self.me.groups.add(Group.objects.get_or_create(name=name)[0])
 
@@ -653,6 +658,18 @@ class Command(BaseCommand):
             date = self.ago((len(SLOGANS) - i) * DAY)
             Slogan.objects.create(author=author, slogan=slogan, is_visible=is_visible, date=date.date())
             self.backdate_notifications(date)
+
+    def create_events(self):
+        call_command("import_events", stdout=StringIO())
+        author = self.users["Mirabelle"]
+        event = Event.objects.create(
+            title="Journée mondiale de la mirabelle",
+            dates=["20/08"],
+            source=f"Proposé par {author} : ma grand-mère",
+            status=Event.STATUS_PROPOSED,
+        )
+        event.notify_proposal(author)
+        self.backdate_notifications(self.ago(7 * HOUR))
 
     def read_old_notifications(self):
         """Keep the recent notifications of the tester unread, and mark the other ones as read."""
