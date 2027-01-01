@@ -31,7 +31,7 @@ class PostsTests(TestCase):
         date = post.date_published
         url = reverse("blog_archives", kwargs={"year": date.year, "month": date.month})
         comments = reverse("blog_post_comments", kwargs={"pk": post.pk})
-        for number, title in ((0, "0 commentaire"), (2, "2 commentaires")):
+        for number, title, style in ((0, "0 commentaire", "regular"), (2, "2 commentaires", "solid")):
             if number:
                 thread = Thread.objects.create(title="Commentaires")
                 for _ in range(number):
@@ -43,9 +43,12 @@ class PostsTests(TestCase):
                 self.assertContains(
                     response,
                     f'<a href="{comments}" data-bs-toggle="tooltip" title="{title}">'
-                    f'<span class="fa-solid fa-comments"></span> {number}</a>',
+                    f'<span class="fa-{style} fa-comments"></span> {number}</a>',
                     html=True,
                 )
+                # Same icon on the page of the post
+                response = self.client.get(reverse("blog_post_show", kwargs={"pk": post.pk}), follow=True)
+                self.assertContains(response, f"fa-{style} fa-comments")
 
     def test_archives_redirect_to_current_month(self):
         # The month is computed for each request, not when the URLconf is loaded

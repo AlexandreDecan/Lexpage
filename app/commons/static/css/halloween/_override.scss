@@ -35,6 +35,13 @@
   top: 4px;
 }
 
+// Centered on the short cards, that only have one line
+@include media-breakpoint-down(md) {
+  .post-card.short > a {
+    top: -3px;
+  }
+}
+
 .minichat .entry .avatar {
   margin-bottom: -6px;
 }
