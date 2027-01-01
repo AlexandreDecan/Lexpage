@@ -4,8 +4,8 @@
 @use "mixins" as *;
 @use "variables" as *;
 
-/*********** Posts: cards of the home page, list, page of a post, and post above its thread (see _board.scss) */
-.post-card, .post-list, .post-show, .board-post {
+/*********** Posts: cards of the home page (also above the thread of a post), list, and page of a post */
+.post-card, .post-list, .post-show {
   .metadata {
     color: $text-muted;
 

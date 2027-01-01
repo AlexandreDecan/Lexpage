@@ -102,8 +102,8 @@
             </div>
             {% with last_modified=message.last_modified %}
             {% if last_modified %}
-                <p class="text-muted small">
-                    <br/><em>Ce message a été modifié {{ message.number_modified }} fois.
+                <p class="modified text-muted small">
+                    <em>Ce message a été modifié {{ message.number_modified }} fois.
                     Dernière modification : {{ last_modified.date|naturalday }}
                     à {{ last_modified.date|time:"H:i" }} par
                     <a href="{% url 'profile_show' last_modified.edited_by %}">

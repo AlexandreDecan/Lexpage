@@ -74,8 +74,19 @@ $message-header-overlap: 4px;   // over the bubble
       color: $text-muted;
     }
 
+    // The avatar is aligned with the first line of the title, and the number of the other ones is below
     @include media-breakpoint-down(md) {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -4px;
       @include visible-avatars(1);
+
+      .board-threadlist-avatar-extra {
+        margin-top: 4px;
+        font-size: $font-size-sm;
+        line-height: 1.3;
+      }
     }
 
     @include media-breakpoint-up(md) {
@@ -90,74 +101,23 @@ $message-header-overlap: 4px;   // over the bubble
     margin-right: 5px;
     max-width: 40%;
 
+    // One below the other: the first icon is aligned with the avatar
+    @include media-breakpoint-down(md) {
+      display: flex;
+      flex-direction: column;
+      margin-top: -1px;
+      margin-right: 0;
+    }
+
     .btn {
       @include icon-button;
     }
   }
 }
 
-// Post the thread is about: its icon is above the avatars, and its text is aligned with the text of the messages
+// Post the thread is about: twice the space between two messages
 .board-post {
-  display: flex;
-  margin: 18px 0;
-  overflow: hidden;
-  @include surface;
-  border-radius: $border-radius-lg;
-
-  .icon {
-    display: flex;
-    flex: 0 0 99px;
-    align-items: center;
-    justify-content: center;
-    color: $info;
-    background-color: $info-bg-subtle;
-
-    &:hover {
-      text-decoration: none;
-    }
-
-    @include media-breakpoint-down(md) {
-      flex-basis: 52px;
-      font-size: $font-size-sm;
-    }
-  }
-
-  .content {
-    flex: 1;
-    min-width: 0;
-    padding: 14px 18px 14px 19px;  // padding and border of the messages
-    overflow-wrap: break-word;
-
-    @include media-breakpoint-down(md) {
-      padding: 12px 14px;
-    }
-  }
-
-  .title {
-    font-size: $h4-font-size;
-    font-weight: 600;
-    line-height: 1.3;
-    color: $brand-primary;
-  }
-
-  .abstract {
-    margin: 4px 0 8px;
-
-    > :last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  .metadata {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 14px;
-  }
-
-  .next {
-    margin-left: auto;
-    font-weight: 600;
-  }
+  margin-bottom: 36px;
 }
 
 .board-messagelist .missed {
@@ -250,6 +210,11 @@ $message-header-overlap: 4px;   // over the bubble
   // Same bar as the new messages of the minichat
   &.message-unread .message-content {
     @include new-bar;
+  }
+
+  .message-text .modified {
+    display: block;  // also on small screens, where the text is inline
+    margin: 25px 0 0;
   }
 
   // Mentions of the current user, except in quotes and code (that do not notify the user) and in links

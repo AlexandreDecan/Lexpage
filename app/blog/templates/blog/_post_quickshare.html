@@ -11,7 +11,7 @@
     <div class="abstract">
         <div class="markdown">
             {% if not post.is_quickshare %}
-                {{ post.title }} &ndash;
+                <a href="{% url 'blog_post_show' post.pk post.slug %}">{{ post.title }}</a> &ndash;
             {% endif %}
             {{ post.abstract|markdown|smiley }}
 

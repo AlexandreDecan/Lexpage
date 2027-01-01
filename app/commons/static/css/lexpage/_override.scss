@@ -128,6 +128,18 @@ $logo-overflow: 5px;   // on each side of the navbar (50px)
   margin-left: -11px;
 }
 
+.board-threadlist .board-threadlist-avatar a,
+.messaging-conversation .avatars a {
+  position: relative;
+
+  // The first one is in front of the other ones, except the one that is hovered
+  @for $i from 1 through $threadlist-avatars {
+    &:nth-child(#{$i}) { z-index: $threadlist-avatars + 2 - $i; }
+  }
+
+  &:hover { z-index: $threadlist-avatars + 2; }
+}
+
 .messaging-conversation .avatars {
   width: 100px;
 
