@@ -1,0 +1,57 @@
+{% extends "__base.html" %}
+{% load widget_tweaks %}
+
+{% block title %}Événements | {{ block.super }}{% endblock title %}
+
+{% block page %}
+    <h2>Événements</h2>
+
+    <h3>{{ date_current|date:"F Y"|capfirst }}</h3>
+
+    {% include "_archives_nav.html" with page_url="event_list" %}
+
+    <ul class="event-list">
+        {% for date, events in day_list %}
+            <li>
+                <span class="date">{{ date.day }}</span>
+                <ul>
+                    {% for event in events %}
+                        <li>{% include "events/_event.html" %}</li>
+                    {% endfor %}
+                </ul>
+            </li>
+        {% empty %}
+            <li><em>Aucun événement ce mois-ci.</em></li>
+        {% endfor %}
+    </ul>
+
+    {% if user.is_authenticated %}
+        <h3 id="propose">Proposer un événement</h3>
+
+        <p>Il manque une fête ou une journée ? Proposez-la : elle sera affichée une fois validée.</p>
+
+        {# The anchor shows the errors, which would otherwise be below the list #}
+        <form class="form event-form" method="post" action="#propose">
+            {% csrf_token %}
+            <div class="input-group">
+                {% render_field form.dates class+="form-control" %}
+                {% render_field form.title class+="form-control" %}
+            </div>
+            {% render_field form.source class+="form-control" %}
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            {% endfor %}
+            <p class="form-text">
+                JJ/MM pour un événement annuel à date fixe, JJ/MM/AAAA pour un événement unique.
+                {% if event_team %}
+                    Pour un événement répété plus complexe, envoyez un message à
+                    {% for member in event_team %}{% if not forloop.first %}{% if forloop.last %} ou {% else %}, {% endif %}{% endif %}<a href="{% url 'messaging_create' member.username %}">{{ member.username }}</a>{% endfor %}.
+                {% endif %}
+            </p>
+
+            <button class="btn btn-primary" type="submit">Proposer</button>
+        </form>
+    {% endif %}
+{% endblock page %}

@@ -13,6 +13,7 @@ urlpatterns = [
     path("registration/", include("profile.register_urls")),
     path("profile/", include("profile.urls")),
     path("slogan/", include("slogan.urls")),
+    path("events/", include("events.urls")),
     path("minichat/", include("minichat.urls")),
     path("posts/", include("blog.urls")),
     path("messaging/", include("messaging.urls")),

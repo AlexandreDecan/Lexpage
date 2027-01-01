@@ -109,6 +109,9 @@
             <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-circle-info"></span> À propos/contact</a></li>
             <li><a class="dropdown-item" href="https://www.github.com/AlexandreDecan/Lexpage"><span class="fa-solid fa-fw fa-code"></span> Code source</a></li>
             <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-bullhorn"></span> Liste des slogans</a></li>
+            {% if ALMANAC_ENABLED %}
+              <li><a class="dropdown-item" href="{% url 'event_list' %}"><span class="fa-solid fa-fw fa-calendar-days"></span> Liste des événements</a></li>
+            {% endif %}
 
             {% if user.is_staff %}
               <li><h6 class="dropdown-header">Administrer</h6></li>

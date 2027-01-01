@@ -55,7 +55,7 @@ class PopulateTests(TestCase):
             {BlogPost.STATUS_DRAFT, BlogPost.STATUS_APPROVED, BlogPost.STATUS_PUBLISHED},
         )
         apps = set(Notification.objects.filter(recipient=self.tester).values_list("app", flat=True))
-        self.assertEqual(apps, {"blog", "board", "messaging", "minichat", "profile", "slogan"})
+        self.assertEqual(apps, {"blog", "board", "events", "messaging", "minichat", "profile", "slogan"})
         self.assertFalse(Notification.objects.filter(recipient__username="admin").exists())
 
     def test_user_option(self):

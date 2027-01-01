@@ -18,4 +18,5 @@ def global_settings(request=None):
         "SITE_DOMAIN": settings.SITE_DOMAIN,
         "THEMES": {**settings.THEMES, "DEFAULT": default_theme()},
         "ANALYTICS": settings.ANALYTICS,
+        "ALMANAC_ENABLED": settings.ALMANAC_ENABLED,
     }

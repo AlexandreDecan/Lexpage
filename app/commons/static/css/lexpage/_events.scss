@@ -51,3 +51,44 @@
     border-top: 1px solid $border-color;
   }
 }
+
+/*********** Proposal form */
+.event-form {
+  .input-group {
+    margin-bottom: $padding-small-horizontal;
+  }
+
+  [name="dates"] {
+    flex: 0 0 8.5em;
+  }
+}
+
+/*********** Events of a month */
+.event-list {
+  padding-left: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    gap: $padding-large-horizontal;
+    padding: $padding-large-vertical 0;
+
+    + li {
+      border-top: 1px solid $border-color;
+    }
+  }
+
+  .date {
+    flex: 0 0 1.5em;
+    font-size: $font-size-lg;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+    color: $brand-primary;
+  }
+
+  ul {
+    padding-left: 0;
+    list-style: none;
+  }
+}

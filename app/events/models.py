@@ -1,10 +1,14 @@
 import datetime
 
+from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.urls import reverse
+from django.utils.html import format_html
 
 from helpers.dates import today
+from notifications.models import Notification
 
 LEAP_YEAR = 2028
 
@@ -31,12 +35,22 @@ def validate_dates(dates):
             ) from error
 
 
+def date_texts(date):
+    """Return the two ways to write this date in Event.dates: every year, and this year only."""
+    return [date.strftime("%d/%m"), date.strftime("%d/%m/%Y")]
+
+
+def event_team():
+    """Return the members who review the proposed events, from the oldest account to the most recent one."""
+    return User.objects.filter(groups__name="EventTeam").order_by("pk")
+
+
 class EventQuerySet(models.QuerySet):
     def visible(self):
         return self.filter(status=Event.STATUS_VISIBLE)
 
-    def on(self, date):
-        return self.filter(dates__overlap=[date.strftime("%d/%m"), date.strftime("%d/%m/%Y")])
+    def on(self, *dates):
+        return self.filter(dates__overlap=[text for date in dates for text in date_texts(date)])
 
 
 class Event(models.Model):
@@ -86,6 +100,25 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+    def is_on(self, date):
+        return any(text in self.dates for text in date_texts(date))
+
+    def notify_proposal(self, author):
+        """
+        Send a notification to every user in EventTeam.
+        """
+        for recipient in event_team():
+            Notification.objects.get_or_create(
+                recipient=recipient,
+                title="Événement à valider",
+                description=format_html(
+                    "L'événement <em>{}</em> proposé par {} est en attente de validation.", self.title, author
+                ),
+                action=reverse("admin:events_event_change", args=[self.pk]),
+                app="events",
+                key=self.pk,
+            )
 
     def next_date(self):
         """Return the next date of this event, today included, or None if all its dates are in the past."""

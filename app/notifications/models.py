@@ -62,6 +62,7 @@ class Notification(models.Model):
         "profile": "fa-solid fa-user",
         "slogan": "fa-solid fa-bullhorn",
         "minichat": "fa-solid fa-at",
+        "events": "fa-solid fa-calendar-days",
         "game": "fa-solid fa-gamepad",
         "info": "fa-solid fa-info",
         "warning": "fa-solid fa-triangle-exclamation",

@@ -5,16 +5,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 
 from events.csv_format import dump_events
 from events.models import Event, validate_dates
 from events.templatetags.events import almanac, birthdays, registration_anniversaries
+from notifications.models import Notification
 from profile.models import Profile
 
 
@@ -180,7 +182,7 @@ class AlmanacTests(TestCase):
 
     def test_sidebar_is_public(self):
         response = self.sidebar_at(2027, 5, 25)
-        self.assertContains(response, "<h2>Événements</h2>", html=True)
+        self.assertContains(response, "<h2>Événements")
         self.assertContains(response, "<li>Pâques</li>", html=True)
         link = '<li><a href="https://example.org/serviette">Journée de la serviette</a></li>'
         self.assertContains(response, link, html=True)
@@ -280,3 +282,151 @@ class ImportExportTests(TestCase):
         self.assertContains(response, "« 31/02 » n&#x27;est pas une date")
         self.client.post(url, data | {"dates": "06/05/2027, 25/05/2028"})
         self.assertEqual(Event.objects.get(title="Ascension").dates, ["06/05/2027", "25/05/2028"])
+
+
+class EventListTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        Event.objects.create(title="Journée du thé", dates=["21/05"], url="https://example.org/the")
+        Event.objects.create(title="Ascension", type=Event.TYPE_FEAST, dates=["06/05/2027", "25/05/2028"])
+        Event.objects.create(title="Solstice", type=Event.TYPE_CALENDAR, dates=["21/05"])
+        Event.objects.create(title="Masqué", dates=["21/05"], status=Event.STATUS_HIDDEN)
+        Event.objects.create(title="29 février", dates=["29/02"])
+
+    def days_of(self, year, month):
+        days = self.client.get(reverse("event_list", args=[year, month])).context["day_list"]
+        return [(date, [event.title for event in events]) for date, events in days]
+
+    def test_visible_events_by_day(self):
+        self.assertEqual(
+            self.days_of(2027, 5),
+            [
+                (datetime.date(2027, 5, 6), ["Ascension"]),
+                (datetime.date(2027, 5, 21), ["Solstice", "Journée du thé"]),
+            ],
+        )
+        self.assertEqual(
+            self.days_of(2028, 5),
+            [(datetime.date(2028, 5, 21), ["Solstice", "Journée du thé"]), (datetime.date(2028, 5, 25), ["Ascension"])],
+        )
+        self.assertEqual(self.days_of(2027, 2), [])
+        self.assertEqual(self.days_of(2028, 2), [(datetime.date(2028, 2, 29), ["29 février"])])
+
+    def test_page(self):
+        url = reverse("event_list", args=[2027, 5])
+        response = self.client.get(url)
+        self.assertContains(response, "<h3>Mai 2027</h3>", html=True)
+        self.assertContains(response, '<a href="https://example.org/the">Journée du thé</a>', html=True)
+        for year, month in ((2026, 5), (2028, 5), (2027, 1), (2027, 12)):
+            self.assertContains(response, f'href="{reverse("event_list", args=[year, month])}"')
+        self.assertNotContains(response, "event-form")
+        self.client.login(username="user1", password="user1")
+        self.assertContains(self.client.get(url), "event-form")
+
+    def test_current_month_by_default(self):
+        today = timezone.now().date()
+        self.assertRedirects(
+            self.client.get(reverse("event_list")), reverse("event_list", args=[today.year, today.month])
+        )
+
+    def test_invalid_month(self):
+        for year, month in ((2027, 0), (2027, 13), (0, 1), (10000, 1)):
+            with self.subTest(year=year, month=month):
+                self.assertEqual(self.client.get(reverse("event_list", args=[year, month])).status_code, 404)
+
+    def test_links(self):
+        # In the menu and in the block of the sidebar, including for visitors
+        with patch("events.templatetags.events.current_date", return_value=datetime.date(2027, 5, 21)):
+            response = self.client.get(reverse("homepage"))
+        self.assertContains(response, f'href="{reverse("event_list")}"', count=2)
+
+    @override_settings(ALMANAC_ENABLED=False)
+    def test_disabled(self):
+        url = reverse("event_list")
+        self.assertEqual(self.client.get(reverse("event_list", args=[2027, 5])).status_code, 404)
+        self.client.login(username="user1", password="user1")
+        self.assertNotContains(self.client.get(reverse("homepage")), f'href="{url}"')
+
+
+class EventProposalTests(TestCase):
+    fixtures = ["devel"]
+
+    url = reverse_lazy("event_list", args=[2027, 5])
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.admin.groups.add(Group.objects.create(name="EventTeam"))
+        Notification.objects.all().delete()
+        self.client.login(username="user1", password="user1")
+
+    def propose(self, **fields):
+        fields = {"dates": "15/10", "title": "Journée <b>test</b>", "source": "https://example.org/", **fields}
+        return self.client.post(self.url, fields)
+
+    def test_login_required(self):
+        self.client.logout()
+        self.assertRedirects(self.propose(), f"{reverse('auth_login')}?next={self.url}")
+        self.assertFalse(Event.objects.exists())
+
+    def test_proposal(self):
+        self.assertRedirects(self.propose(), f"{self.url}#top")
+        event = Event.objects.get()
+        self.assertEqual((event.status, event.type), (Event.STATUS_PROPOSED, Event.TYPE_DAY))
+        self.assertEqual(event.source, "Proposé par user1 : https://example.org/")
+
+        notification = Notification.objects.get()
+        self.assertEqual(notification.recipient, self.admin)
+        self.assertIn("<em>Journée &lt;b&gt;test&lt;/b&gt;</em> proposé par user1", notification.description)
+        self.client.login(username="admin", password="admin")
+        self.assertEqual(self.client.get(notification.action).context["original"], event)
+
+    def test_help_links_to_the_team_by_seniority(self):
+        self.assertContains(self.client.get(self.url), "envoyez un message à")
+        older, newer = (User.objects.create_user(name) for name in ("zoe", "abel"))
+        team = Group.objects.get(name="EventTeam")
+        team.user_set.set([newer, older])
+        response = self.client.get(self.url)
+        self.assertEqual(list(response.context["event_team"]), [older, newer])
+        self.assertContains(response, reverse("messaging_create", args=["zoe"]))
+        team.user_set.clear()
+        self.assertNotContains(self.client.get(self.url), "envoyez un message à")
+
+    def test_source_is_optional(self):
+        self.propose(source="")
+        self.assertEqual(Event.objects.get().source, "Proposé par user1")
+
+    def test_members_cannot_choose_the_status(self):
+        self.propose(status=Event.STATUS_VISIBLE, type=Event.TYPE_FEAST)
+        self.assertEqual(Event.objects.visible().count(), 0)
+
+    def test_invalid_proposals_keep_the_input(self):
+        Event.objects.create(title="Déjà là", dates=["01/01"], status=Event.STATUS_HIDDEN)
+        cases = [
+            ({"dates": "31/02"}, "« 31/02 » n&#x27;est pas une date"),
+            ({"dates": ""}, "Ce champ est obligatoire"),
+            ({"title": "déjà là"}, "« déjà là » existe déjà, ou a déjà été proposé"),
+            ({"source": "x" * 255}, "au plus 255 caractères"),
+        ]
+        for fields, error in cases:
+            with self.subTest(fields=fields):
+                response = self.propose(**fields)
+                self.assertContains(response, error)
+                self.assertContains(response, fields.get("source", 'value="https://example.org/"'))
+        self.assertEqual(Event.objects.count(), 1)
+        self.assertFalse(Notification.objects.exists())
+
+    def test_notification_read_when_reviewed(self):
+        self.propose()
+        event = Event.objects.get()
+        event.type = Event.TYPE_FEAST
+        event.save()
+        self.assertFalse(Notification.objects.get().is_read)
+        event.status = Event.STATUS_VISIBLE
+        event.save()
+        self.assertTrue(Notification.objects.get().is_read)
+
+    def test_notification_deleted_when_deleted(self):
+        self.propose()
+        Event.objects.get().delete()
+        self.assertFalse(Notification.objects.exists())
