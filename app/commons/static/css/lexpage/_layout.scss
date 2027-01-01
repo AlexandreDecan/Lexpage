@@ -216,6 +216,21 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
   }
 }
 
+// Years and months of the archives, in the same columns
+.archives-nav {
+  margin-bottom: 20px;
+
+  .pagination {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    margin: 8px 0;
+
+    @include media-breakpoint-up(md) {
+      grid-template-columns: repeat(12, 1fr);
+    }
+  }
+}
+
 h2 .btn {
   @extend .btn-default;
   // Neutral icons, without the color of .btn-default

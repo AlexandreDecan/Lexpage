@@ -1,5 +1,3 @@
-import datetime
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ObjectDoesNotExist
@@ -10,9 +8,9 @@ from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
-from django.views.generic.dates import MonthArchiveView
 from django.views.generic.edit import FormView
 
+from helpers.views import MonthlyArchiveView
 from notifications.models import Notification
 
 from .forms import (
@@ -45,23 +43,15 @@ def notify_refusal(user, post):
 # ################# VIEWS
 
 
-class PostListView(MonthArchiveView):
+class PostListView(MonthlyArchiveView):
     """
     Provide a monthly-based archive view.
     """
 
     queryset = BlogPost.objects.published().select_related("author__profile", "blogboardlink__thread")
     date_field = "date_published"
-    make_object_list = True
-    allow_empty = True
     template_name = "blog/list.html"
     context_object_name = "post_list"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["date_list"] = self.queryset.dates("date_published", "month")
-        context["date_current"] = datetime.date(int(self.get_year()), int(self.get_month()), 1)
-        return context
 
 
 class PostShowView(TemplateView):
