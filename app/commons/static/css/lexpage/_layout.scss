@@ -13,10 +13,9 @@ a, .btn, button, .navbar .badge {
 }
 
 /*********** General layout */
-/* Decal anchors because of the fixed navbar */
-a[name] {
-  padding-top:70px;
-  margin-top:-70px;
+// The target of an anchor is displayed below the fixed navbar, not behind it
+html {
+  scroll-padding-top: $navbar-height + 20px;
 }
 
 .tooltip-inner {
@@ -186,10 +185,17 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
 }
 
 .pagination {
+  --page-size: 34px;
   gap: 4px;
 
+  // Squares, only wider for the numbers that do not fit in
   .page-link {
-    min-width: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--page-size);
+    height: var(--page-size);
+    padding: 0 1px;
     border: none;
     font-variant-numeric: tabular-nums;
   }
@@ -205,12 +211,8 @@ form:not(.messaging-toolbar), :is(.float-start, .float-end):not(h2 > *) {
 
   // All the pages on a single line on phones
   @include media-breakpoint-down(md) {
+    --page-size: min(30px, 7.4vw);
     gap: 2px;
-
-    .page-link {
-      min-width: min(28px, 6.6vw);
-      padding: 7px 2px;
-    }
   }
 }
 

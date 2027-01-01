@@ -464,8 +464,12 @@ class SlicedPaginationTests(TestCase):
             (1, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 … 24"),
             (12, 24, "1 … 8 9 10 11 12 13 14 15 16 … 24", "1 … 10 11 12 13 14 … 24"),
             (24, 24, "1 … 16 17 18 19 20 21 22 23 24", "1 … 20 21 22 23 24"),
-            # An ellipsis never replaces a single page
-            (5, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 6 7 … 24"),
+            # An ellipsis never replaces a single page on large screens, and there are at most 5 consecutive pages on
+            # small ones
+            (4, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 … 24"),
+            (5, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 … 3 4 5 6 7 … 24"),
+            (21, 24, "1 … 16 17 18 19 20 21 22 23 24", "1 … 20 21 22 23 24"),
+            (4, 7, "1 2 3 4 5 6 7", "1 2 3 4 5 … 7"),
             (6, 11, "1 2 3 4 5 6 7 8 9 10 11", "1 … 4 5 6 7 8 … 11"),
         ]
         for current, total, large, small in cases:
