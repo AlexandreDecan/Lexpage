@@ -1,0 +1,409 @@
+titre,type,dates,lien,source
+Nouvel An,Fête,01/01,,Liste de base
+Épiphanie,Fête,06/01,,Liste de base
+Chandeleur,Fête,02/02,,Liste de base
+Mardi gras,Fête,"09/02/2027, 29/02/2028, 13/02/2029, 05/03/2030, 25/02/2031, 10/02/2032, 01/03/2033, 21/02/2034, 06/02/2035, 26/02/2036, 17/02/2037, 09/03/2038, 22/02/2039, 14/02/2040, 05/03/2041, 18/02/2042, 10/02/2043, 01/03/2044, 21/02/2045, 06/02/2046, 26/02/2047, 18/02/2048, 02/03/2049, 22/02/2050",,Calcul : 47 jours avant Pâques
+Saint-Valentin,Fête,14/02,,Liste de base
+Fête des grands-mères (France),Fête,"07/03/2027, 05/03/2028, 04/03/2029, 03/03/2030, 02/03/2031, 07/03/2032, 06/03/2033, 05/03/2034, 04/03/2035, 02/03/2036, 01/03/2037, 07/03/2038, 06/03/2039, 04/03/2040, 03/03/2041, 02/03/2042, 01/03/2043, 06/03/2044, 05/03/2045, 04/03/2046, 03/03/2047, 01/03/2048, 07/03/2049, 06/03/2050",,Calcul : 1er dimanche de mars
+Saint-Patrick,Fête,17/03,,Liste de base
+Vendredi saint,Fête,"26/03/2027, 14/04/2028, 30/03/2029, 19/04/2030, 11/04/2031, 26/03/2032, 15/04/2033, 07/04/2034, 23/03/2035, 11/04/2036, 03/04/2037, 23/04/2038, 08/04/2039, 30/03/2040, 19/04/2041, 04/04/2042, 27/03/2043, 15/04/2044, 07/04/2045, 23/03/2046, 12/04/2047, 03/04/2048, 16/04/2049, 08/04/2050",,Calcul : 2 jours avant Pâques
+Pâques,Fête,"28/03/2027, 16/04/2028, 01/04/2029, 21/04/2030, 13/04/2031, 28/03/2032, 17/04/2033, 09/04/2034, 25/03/2035, 13/04/2036, 05/04/2037, 25/04/2038, 10/04/2039, 01/04/2040, 21/04/2041, 06/04/2042, 29/03/2043, 17/04/2044, 09/04/2045, 25/03/2046, 14/04/2047, 05/04/2048, 18/04/2049, 10/04/2050",,Calcul : date de Pâques
+Lundi de Pâques,Fête,"29/03/2027, 17/04/2028, 02/04/2029, 22/04/2030, 14/04/2031, 29/03/2032, 18/04/2033, 10/04/2034, 26/03/2035, 14/04/2036, 06/04/2037, 26/04/2038, 11/04/2039, 02/04/2040, 22/04/2041, 07/04/2042, 30/03/2043, 18/04/2044, 10/04/2045, 26/03/2046, 15/04/2047, 06/04/2048, 19/04/2049, 11/04/2050",,Calcul : date de Pâques
+Poisson d'avril,Fête,01/04,,Liste de base
+Fête du Travail,Fête,01/05,,Liste de base
+Ascension,Fête,"06/05/2027, 25/05/2028, 10/05/2029, 30/05/2030, 22/05/2031, 06/05/2032, 26/05/2033, 18/05/2034, 03/05/2035, 22/05/2036, 14/05/2037, 03/06/2038, 19/05/2039, 10/05/2040, 30/05/2041, 15/05/2042, 07/05/2043, 26/05/2044, 18/05/2045, 03/05/2046, 23/05/2047, 14/05/2048, 27/05/2049, 19/05/2050",,Calcul : 39 jours après Pâques
+Fin de la Seconde Guerre mondiale en Europe,Fête,08/05,,Liste de base
+Fête de l'Iris (Bruxelles),Fête,08/05,,Liste de base
+Fête des mères (Belgique),Fête,"09/05/2027, 14/05/2028, 13/05/2029, 12/05/2030, 11/05/2031, 09/05/2032, 08/05/2033, 14/05/2034, 13/05/2035, 11/05/2036, 10/05/2037, 09/05/2038, 08/05/2039, 13/05/2040, 12/05/2041, 11/05/2042, 10/05/2043, 08/05/2044, 14/05/2045, 13/05/2046, 12/05/2047, 10/05/2048, 09/05/2049, 08/05/2050",,Calcul : 2e dimanche de mai
+Pentecôte,Fête,"16/05/2027, 04/06/2028, 20/05/2029, 09/06/2030, 01/06/2031, 16/05/2032, 05/06/2033, 28/05/2034, 13/05/2035, 01/06/2036, 24/05/2037, 13/06/2038, 29/05/2039, 20/05/2040, 09/06/2041, 25/05/2042, 17/05/2043, 05/06/2044, 28/05/2045, 13/05/2046, 02/06/2047, 24/05/2048, 06/06/2049, 29/05/2050",,Calcul : 49 jours après Pâques
+Lundi de Pentecôte,Fête,"17/05/2027, 05/06/2028, 21/05/2029, 10/06/2030, 02/06/2031, 17/05/2032, 06/06/2033, 29/05/2034, 14/05/2035, 02/06/2036, 25/05/2037, 14/06/2038, 30/05/2039, 21/05/2040, 10/06/2041, 26/05/2042, 18/05/2043, 06/06/2044, 29/05/2045, 14/05/2046, 03/06/2047, 25/05/2048, 07/06/2049, 30/05/2050",,Calcul : date de Pâques
+Fête des mères (France),Fête,"30/05/2027, 28/05/2028, 27/05/2029, 26/05/2030, 25/05/2031, 30/05/2032, 29/05/2033, 04/06/2034, 27/05/2035, 25/05/2036, 31/05/2037, 30/05/2038, 05/06/2039, 27/05/2040, 26/05/2041, 01/06/2042, 31/05/2043, 29/05/2044, 04/06/2045, 27/05/2046, 26/05/2047, 31/05/2048, 30/05/2049, 05/06/2050",,"Calcul : dernier dimanche de mai, ou 1er de juin si Pentecôte"
+Fête des pères (Belgique),Fête,"13/06/2027, 11/06/2028, 10/06/2029, 09/06/2030, 08/06/2031, 13/06/2032, 12/06/2033, 11/06/2034, 10/06/2035, 08/06/2036, 14/06/2037, 13/06/2038, 12/06/2039, 10/06/2040, 09/06/2041, 08/06/2042, 14/06/2043, 12/06/2044, 11/06/2045, 10/06/2046, 09/06/2047, 14/06/2048, 13/06/2049, 12/06/2050",,Calcul : 2e dimanche de juin
+Fête des pères (France),Fête,"20/06/2027, 18/06/2028, 17/06/2029, 16/06/2030, 15/06/2031, 20/06/2032, 19/06/2033, 18/06/2034, 17/06/2035, 15/06/2036, 21/06/2037, 20/06/2038, 19/06/2039, 17/06/2040, 16/06/2041, 15/06/2042, 21/06/2043, 19/06/2044, 18/06/2045, 17/06/2046, 16/06/2047, 21/06/2048, 20/06/2049, 19/06/2050",,Calcul : 3e dimanche de juin
+Fête de la musique,Fête,21/06,,Liste de base
+Saint-Jean,Fête,24/06,,Liste de base
+Fête de la Communauté flamande (Belgique),Fête,11/07,,Liste de base
+Fête nationale française,Fête,14/07,,Liste de base
+Fête nationale belge,Fête,21/07,,Liste de base
+Assomption,Fête,15/08,,Liste de base
+Fête de la Wallonie (Belgique),Fête,"19/09/2027, 17/09/2028, 16/09/2029, 15/09/2030, 21/09/2031, 19/09/2032, 18/09/2033, 17/09/2034, 16/09/2035, 21/09/2036, 20/09/2037, 19/09/2038, 18/09/2039, 16/09/2040, 15/09/2041, 21/09/2042, 20/09/2043, 18/09/2044, 17/09/2045, 16/09/2046, 15/09/2047, 20/09/2048, 19/09/2049, 18/09/2050",,Calcul : 3e dimanche de septembre
+Fête de la Fédération Wallonie-Bruxelles,Fête,27/09,,Liste de base
+Halloween,Fête,31/10,,Liste de base
+Toussaint,Fête,01/11,,Liste de base
+Jour des morts,Fête,02/11,,Liste de base
+Armistice de 1918,Fête,11/11,,Liste de base
+Fête de la Communauté germanophone (Belgique),Fête,15/11,,Liste de base
+Fête du Roi (Belgique),Fête,15/11,,Liste de base
+Beaujolais nouveau,Fête,"18/11/2027, 16/11/2028, 15/11/2029, 21/11/2030, 20/11/2031, 18/11/2032, 17/11/2033, 16/11/2034, 15/11/2035, 20/11/2036, 19/11/2037, 18/11/2038, 17/11/2039, 15/11/2040, 21/11/2041, 20/11/2042, 19/11/2043, 17/11/2044, 16/11/2045, 15/11/2046, 21/11/2047, 19/11/2048, 18/11/2049, 17/11/2050",,Calcul : 3e jeudi de novembre
+Sainte-Catherine,Fête,25/11,,Liste de base
+Premier dimanche de l'Avent,Fête,"28/11/2027, 03/12/2028, 02/12/2029, 01/12/2030, 30/11/2031, 28/11/2032, 27/11/2033, 03/12/2034, 02/12/2035, 30/11/2036, 29/11/2037, 28/11/2038, 27/11/2039, 02/12/2040, 01/12/2041, 30/11/2042, 29/11/2043, 27/11/2044, 03/12/2045, 02/12/2046, 01/12/2047, 29/11/2048, 28/11/2049, 27/11/2050",,Calcul : 4e dimanche avant Noël
+Saint-Nicolas,Fête,06/12,,Liste de base
+Réveillon de Noël,Fête,24/12,,Liste de base
+Noël,Fête,25/12,,Liste de base
+Saint-Sylvestre,Fête,31/12,,Liste de base
+29 février,Calendrier,29/02,,Liste de base
+Début du printemps,Calendrier,"20/03/2027, 20/03/2028, 20/03/2029, 20/03/2030, 20/03/2031, 20/03/2032, 20/03/2033, 20/03/2034, 20/03/2035, 20/03/2036, 20/03/2037, 20/03/2038, 20/03/2039, 20/03/2040, 20/03/2041, 20/03/2042, 20/03/2043, 20/03/2044, 20/03/2045, 20/03/2046, 20/03/2047, 19/03/2048, 20/03/2049, 20/03/2050",,Calcul : équinoxe
+Passage à l'heure d'été,Calendrier,"28/03/2027, 26/03/2028, 25/03/2029, 31/03/2030, 30/03/2031, 28/03/2032, 27/03/2033, 26/03/2034, 25/03/2035, 30/03/2036, 29/03/2037, 28/03/2038, 27/03/2039, 25/03/2040, 31/03/2041, 30/03/2042, 29/03/2043, 27/03/2044, 26/03/2045, 25/03/2046, 31/03/2047, 29/03/2048, 28/03/2049, 27/03/2050",,Calcul : dernier dimanche de mars
+Début de l'été,Calendrier,"21/06/2027, 20/06/2028, 21/06/2029, 21/06/2030, 21/06/2031, 20/06/2032, 21/06/2033, 21/06/2034, 21/06/2035, 20/06/2036, 21/06/2037, 21/06/2038, 21/06/2039, 20/06/2040, 21/06/2041, 21/06/2042, 21/06/2043, 20/06/2044, 21/06/2045, 21/06/2046, 21/06/2047, 20/06/2048, 20/06/2049, 21/06/2050",,Calcul : solstice
+Début de l'automne,Calendrier,"23/09/2027, 22/09/2028, 22/09/2029, 23/09/2030, 23/09/2031, 22/09/2032, 22/09/2033, 23/09/2034, 23/09/2035, 22/09/2036, 22/09/2037, 23/09/2038, 23/09/2039, 22/09/2040, 22/09/2041, 22/09/2042, 23/09/2043, 22/09/2044, 22/09/2045, 22/09/2046, 23/09/2047, 22/09/2048, 22/09/2049, 22/09/2050",,Calcul : équinoxe
+Passage à l'heure d'hiver,Calendrier,"31/10/2027, 29/10/2028, 28/10/2029, 27/10/2030, 26/10/2031, 31/10/2032, 30/10/2033, 29/10/2034, 28/10/2035, 26/10/2036, 25/10/2037, 31/10/2038, 30/10/2039, 28/10/2040, 27/10/2041, 26/10/2042, 25/10/2043, 30/10/2044, 29/10/2045, 28/10/2046, 27/10/2047, 25/10/2048, 31/10/2049, 30/10/2050",,Calcul : dernier dimanche d'octobre
+Début de l'hiver,Calendrier,"22/12/2027, 21/12/2028, 21/12/2029, 21/12/2030, 22/12/2031, 21/12/2032, 21/12/2033, 21/12/2034, 22/12/2035, 21/12/2036, 21/12/2037, 21/12/2038, 22/12/2039, 21/12/2040, 21/12/2041, 21/12/2042, 22/12/2043, 21/12/2044, 21/12/2045, 21/12/2046, 22/12/2047, 21/12/2048, 21/12/2049, 21/12/2050",,Calcul : solstice
+Journée du domaine public,Journée,01/01,https://www.journee-mondiale.com/303/journee-du-domaine-public.htm,journee-mondiale.com
+Journée mondiale de la Science-fiction,Journée,02/01,https://www.journee-mondiale.com/724/journee-mondiale-de-la-science-fiction.htm,journee-mondiale.com
+Journée mondiale du braille,Journée,04/01,https://www.journee-mondiale.com/165/journee-mondiale-du-braille.htm,journee-mondiale.com
+Journée mondiale des orphelins de guerre,Journée,06/01,https://www.journee-mondiale.com/380/journee-mondiale-des-orphelins-de-guerre.htm,journee-mondiale.com
+Journée internationale du bain moussant,Journée,08/01,https://www.journee-mondiale.com/633/journee-internationale-du-bain-moussant.htm,journee-mondiale.com
+Journée mondiale Tintin,Journée,10/01,https://www.journee-mondiale.com/549/journee-mondiale-tintin.htm,journee-mondiale.com
+"Journée mondiale ""merci""",Journée,11/01,https://www.journee-mondiale.com/634/journee-mondiale--merci-.htm,journee-mondiale.com
+Kiss a Ginger day,Journée,12/01,https://www.journee-mondiale.com/367/kiss-a-ginger-day.htm,journee-mondiale.com
+Journée mondiale de la logique,Journée,14/01,https://www.journee-mondiale.com/670/journee-mondiale-de-la-logique.htm,journee-mondiale.com
+Journée internationale de la cuisine italienne,Journée,17/01,https://www.journee-mondiale.com/368/journee-internationale-de-la-cuisine-italienne.htm,journee-mondiale.com
+Journée internationale du Pop Corn,Journée,19/01,https://www.journee-mondiale.com/470/journee-internationale-du-pop-corn.htm,journee-mondiale.com
+Journée internationale des câlins,Journée,21/01,https://www.journee-mondiale.com/304/journee-internationale-des-calins.htm,journee-mondiale.com
+Journée mondiale de l'écriture manuscrite,Journée,23/01,https://www.journee-mondiale.com/719/journee-mondiale-de-l-ecriture-manuscrite.htm,journee-mondiale.com
+Journée internationale de l'éducation,Journée,24/01,https://www.journee-mondiale.com/178/journee-internationale-de-l-education.htm,journee-mondiale.com
+Journée internationale du sport féminin,Journée,24/01,https://www.journee-mondiale.com/369/journee-internationale-du-sport-feminin.htm,journee-mondiale.com
+Journée mondiale de la culture africaine et afro-descendante,Journée,24/01,https://www.journee-mondiale.com/671/journee-mondiale-de-la-culture-africaine-et-afro-descendante.htm,journee-mondiale.com
+Journée de la mémoire de l'Holocauste et de la prévention des crimes contre l'humanité,Journée,27/01,https://www.journee-mondiale.com/143/journee-de-la-memoire-de-l-holocauste-et-de-la-prevention-des-crimes-contre-l-humanite.htm,journee-mondiale.com
+Journée mondiale de la protection des données,Journée,28/01,https://www.journee-mondiale.com/309/journee-mondiale-de-la-protection-des-donnees.htm,journee-mondiale.com
+Journée de la marmotte,Journée,02/02,https://www.journee-mondiale.com/508/journee-de-la-marmotte.htm,journee-mondiale.com
+Journée mondiale des Zones Humides,Journée,02/02,https://www.journee-mondiale.com/90/journee-mondiale-des-zones-humides.htm,journee-mondiale.com
+Journée internationale de la fraternité humaine,Journée,04/02,https://www.journee-mondiale.com/652/journee-internationale-de-la-fraternite-humaine.htm,journee-mondiale.com
+Journée mondiale contre le cancer,Journée,04/02,https://www.journee-mondiale.com/218/journee-mondiale-contre-le-cancer.htm,journee-mondiale.com
+La journée mondiale des intelligences animales,Journée,04/02,https://www.journee-mondiale.com/523/la-journee-mondiale-des-intelligences-animales.htm,journee-mondiale.com
+Journée internationale contre les mutilations génitales féminines,Journée,06/02,https://www.journee-mondiale.com/175/journee-internationale-contre-les-mutilations-genitales-feminines.htm,journee-mondiale.com
+Journées mondiales sans téléphone mobile,Journée,06/02,https://www.journee-mondiale.com/174/journees-mondiales-sans-telephone-mobile.htm,journee-mondiale.com
+Journée internationale des légumineuses,Journée,10/02,https://www.journee-mondiale.com/628/journee-internationale-des-legumineuses.htm,journee-mondiale.com
+Journée européenne du 112,Journée,11/02,https://www.journee-mondiale.com/318/journee-europeenne-du-112.htm,journee-mondiale.com
+Journée internationale des femmes et des filles de science,Journée,11/02,https://www.journee-mondiale.com/557/journee-internationale-des-femmes-et-des-filles-de-science.htm,journee-mondiale.com
+Journée internationale Darwin,Journée,12/02,https://www.journee-mondiale.com/536/journee-internationale-darwin.htm,journee-mondiale.com
+Journée internationale des enfants soldats,Journée,12/02,https://www.journee-mondiale.com/25/journee-internationale-des-enfants-soldats.htm,journee-mondiale.com
+Journée mondiale de la radio,Journée,13/02,https://www.journee-mondiale.com/301/journee-mondiale-de-la-radio.htm,journee-mondiale.com
+Journée internationale du cancer de l’enfant,Journée,15/02,https://www.journee-mondiale.com/483/journee-internationale-du-cancer-de-l-enfant.htm,journee-mondiale.com
+Journée mondiale d'action en faveur du droit de grève,Journée,18/02,https://www.journee-mondiale.com/426/journee-mondiale-d-action-en-faveur-du-droit-de-greve.htm,journee-mondiale.com
+Journée mondiale de la justice sociale,Journée,20/02,https://www.journee-mondiale.com/315/journee-mondiale-de-la-justice-sociale.htm,journee-mondiale.com
+Journée internationale de la langue maternelle,Journée,21/02,https://www.journee-mondiale.com/101/journee-internationale-de-la-langue-maternelle.htm,journee-mondiale.com
+Journée mondiale pour sauver les ours,Journée,21/02,https://www.journee-mondiale.com/567/journee-mondiale-pour-sauver-les-ours.htm,journee-mondiale.com
+Journée mondiale du Scoutisme,Journée,22/02,https://www.journee-mondiale.com/113/journee-mondiale-du-scoutisme.htm,journee-mondiale.com
+Journée internationale de l'ours polaire,Journée,27/02,https://www.journee-mondiale.com/476/journee-internationale-de-l-ours-polaire.htm,journee-mondiale.com
+Journée mondiale des ONG,Journée,27/02,https://www.journee-mondiale.com/537/journee-mondiale-des-ong.htm,journee-mondiale.com
+Journée mondiale sans Facebook,Journée,28/02,https://www.journee-mondiale.com/221/journee-mondiale-sans-facebook.htm,journee-mondiale.com
+Journée mondiale de la protection civile,Journée,01/03,https://www.journee-mondiale.com/403/journee-mondiale-de-la-protection-civile.htm,journee-mondiale.com
+Journée mondiale du compliment,Journée,01/03,https://www.journee-mondiale.com/319/journee-mondiale-du-compliment.htm,journee-mondiale.com
+Journée mondiale de la vie sauvage,Journée,03/03,https://www.journee-mondiale.com/371/journee-mondiale-de-la-vie-sauvage.htm,journee-mondiale.com
+Journée mondiale de l'obésité,Journée,04/03,https://www.journee-mondiale.com/341/journee-mondiale-de-l-obesite.htm,journee-mondiale.com
+Journée mondiale de lutte contre l'exploitation sexuelle,Journée,04/03,https://www.journee-mondiale.com/167/journee-mondiale-de-lutte-contre-l-exploitation-sexuelle.htm,journee-mondiale.com
+Journée internationale des femmes,Journée,08/03,https://www.journee-mondiale.com/192/journee-internationale-des-femmes.htm,journee-mondiale.com
+Journée nationale d'hommage aux victimes du terrorisme (France),Journée,11/03,,Liste de base
+Journée mondiale contre la censure sur internet,Journée,12/03,https://www.journee-mondiale.com/219/journee-mondiale-contre-la-censure-sur-internet.htm,journee-mondiale.com
+Journée internationale d'action pour les rivières,Journée,14/03,https://www.journee-mondiale.com/447/journee-internationale-d-action-pour-les-rivieres.htm,journee-mondiale.com
+Journée mondiale du Pi et Journée internationale des mathématiques,Journée,14/03,https://www.journee-mondiale.com/375/journee-mondiale-du-pi-et-journee-internationale-des-mathematiques.htm,journee-mondiale.com
+Journée internationale des droits des consommateurs,Journée,15/03,https://www.journee-mondiale.com/51/journee-internationale-des-droits-des-consommateurs.htm,journee-mondiale.com
+Journée mondiale du recyclage,Journée,18/03,https://www.journee-mondiale.com/310/journee-mondiale-du-recyclage.htm,journee-mondiale.com
+Journée internationale de la francophonie,Journée,20/03,https://www.journee-mondiale.com/96/journee-internationale-de-la-francophonie.htm,journee-mondiale.com
+Journée internationale du macaron,Journée,20/03,https://www.journee-mondiale.com/399/journee-internationale-du-macaron.htm,journee-mondiale.com
+Journée mondiale de la santé bucco-dentaire,Journée,20/03,https://www.journee-mondiale.com/83/journee-mondiale-de-la-sante-bucco-dentaire.htm,journee-mondiale.com
+Journée mondiale du Conte,Journée,20/03,https://www.journee-mondiale.com/95/journee--mondiale-du-conte.htm,journee-mondiale.com
+Journée mondiale du bonheur,Journée,20/03,https://www.journee-mondiale.com/306/journee-mondiale-du-bonheur.htm,journee-mondiale.com
+Journée mondiale du moineau,Journée,20/03,https://www.journee-mondiale.com/373/journee-mondiale-du-moineau.htm,journee-mondiale.com
+Journée internationale de Nowruz,Journée,21/03,https://www.journee-mondiale.com/558/journee-internationale-de-nowruz.htm,journee-mondiale.com
+Journée internationale des forêts,Journée,21/03,https://www.journee-mondiale.com/104/journee-internationale-des-forets.htm,journee-mondiale.com
+Journée internationale pour l'élimination de la discrimination raciale,Journée,21/03,https://www.journee-mondiale.com/103/journee-internationale-pour-l-elimination-de-la-discrimination-raciale.htm,journee-mondiale.com
+Journée mondiale de la Poésie,Journée,21/03,https://www.journee-mondiale.com/105/journee-mondiale-de-la-poesie.htm,journee-mondiale.com
+Journée mondiale de la Trisomie 21,Journée,21/03,https://www.journee-mondiale.com/106/journee-mondiale-de-la-trisomie-21.htm,journee-mondiale.com
+Journée mondiale de la marionnette,Journée,21/03,https://www.journee-mondiale.com/326/journee-mondiale-de-la-marionnette.htm,journee-mondiale.com
+Journée mondiale de l'eau,Journée,22/03,https://www.journee-mondiale.com/116/journee-mondiale-de-l-eau.htm,journee-mondiale.com
+Journée mondiale de la Météorologie,Journée,23/03,https://www.journee-mondiale.com/121/journee-mondiale-de-la-meteorologie.htm,journee-mondiale.com
+Journée européenne de la glace artisanale,Journée,24/03,https://www.journee-mondiale.com/320/journee-europeenne-de-la-glace-artisanale.htm,journee-mondiale.com
+Journée internationale pour le droit à la vérité,Journée,24/03,https://www.journee-mondiale.com/514/journee-internationale-pour-le-droit-a-la-verite.htm,journee-mondiale.com
+Journée mondiale de lutte contre la tuberculose,Journée,24/03,https://www.journee-mondiale.com/124/journee-mondiale-de-lutte-contre-la-tuberculose.htm,journee-mondiale.com
+Journée de la procrastination,Journée,25/03,https://www.journee-mondiale.com/223/journee-de-la-procrastination.htm,journee-mondiale.com
+Journée mondiale contre la publicité,Journée,25/03,https://www.journee-mondiale.com/510/journee-mondiale-contre-la-publicite.htm,journee-mondiale.com
+Tolkien reading day,Journée,25/03,https://www.journee-mondiale.com/479/tolkien-reading-day.htm,journee-mondiale.com
+Journée mondiale du théâtre,Journée,27/03,https://www.journee-mondiale.com/144/journee-mondiale-du-theatre.htm,journee-mondiale.com
+Journée mondiale du Big Bang,Journée,28/03,https://www.journee-mondiale.com/692/journee-mondiale-du-big-bang.htm,journee-mondiale.com
+Journée internationale des nuages,Journée,29/03,https://www.journee-mondiale.com/721/journee-internationale-des-nuages.htm,journee-mondiale.com
+Journée mondiale des troubles bipolaires,Journée,30/03,https://www.journee-mondiale.com/430/journee-mondiale-des-troubles-bipolaires.htm,journee-mondiale.com
+Journée internationale de la Visibilité Trans,Journée,31/03,https://www.journee-mondiale.com/376/journee-internationale-de-la-visibilite-trans.htm,journee-mondiale.com
+Journée mondiale de la sauvegarde des données informatiques,Journée,31/03,https://www.journee-mondiale.com/482/journee-mondiale-de-la-sauvegarde-des-donnees-informatiques.htm,journee-mondiale.com
+Journée internationale du livre pour enfants,Journée,02/04,https://www.journee-mondiale.com/492/journee-internaionale-du-livre-pour-enfants.htm,journee-mondiale.com
+Journée mondiale de sensibilisation à l'autisme,Journée,02/04,https://www.journee-mondiale.com/88/journee-mondiale-de-sensibilisation-a-l-autisme.htm,journee-mondiale.com
+Journée internationale de la sensibilisation au problème des mines et de l'assistance à la lutte antimines,Journée,04/04,https://www.journee-mondiale.com/366/journee-internationale-de-la-sensibilisation-au-probleme-des-mines-et-de-l-assistance-a-la-lutte-antimines.htm,journee-mondiale.com
+Journée internationale de la conscience,Journée,05/04,https://www.journee-mondiale.com/638/journee-internationale-de-la-conscience.htm,journee-mondiale.com
+Journée mondiale du sport pour le développement et la paix,Journée,06/04,https://www.journee-mondiale.com/383/journee-mondiale-du-sport-pour-le-developpement-et-la-paix.htm,journee-mondiale.com
+Journée des vétérans (Belgique),Journée,07/04,,Liste de base
+Journée internationale de réflexion sur le génocide de 1994 au Rwanda,Journée,07/04,https://www.journee-mondiale.com/179/journee-internationale-de-reflexion-sur-le-genocide-de-1994-au-rwanda.htm,journee-mondiale.com
+Journée mondiale de la santé,Journée,07/04,https://www.journee-mondiale.com/180/journee-mondiale-de-la-sante.htm,journee-mondiale.com
+Journée internationale des Roms,Journée,08/04,https://www.journee-mondiale.com/186/journee-internationale-des-roms.htm,journee-mondiale.com
+Journée mondiale de la licorne,Journée,09/04,https://www.journee-mondiale.com/603/journee-mondiale-de-la-licorne.htm,journee-mondiale.com
+Journée internationale des frères et sœurs,Journée,10/04,https://www.journee-mondiale.com/614/journee-internationale-des-freres-et-surs.htm,journee-mondiale.com
+Journée mondiale de la maladie de Parkinson,Journée,11/04,https://www.journee-mondiale.com/185/journee-mondiale-de-la-maladie-de-parkinson.htm,journee-mondiale.com
+Journée des enfants des rues,Journée,12/04,https://www.journee-mondiale.com/214/journee-des-enfants-des-rues.htm,journee-mondiale.com
+Journée internationale du vol spatial habité,Journée,12/04,https://www.journee-mondiale.com/480/journee-internationale-du-vol-spatial-habite.htm,journee-mondiale.com
+Journée mondiale du scrabble,Journée,13/04,https://www.journee-mondiale.com/640/journee-mondiale-du-scrabble.htm,journee-mondiale.com
+Journée mondiale de l'Art,Journée,15/04,https://www.journee-mondiale.com/308/journee-mondiale-de-l-art.htm,journee-mondiale.com
+Journée mondiale de la voix,Journée,16/04,https://www.journee-mondiale.com/263/journee-mondiale-de-la-voix.htm,journee-mondiale.com
+Journée mondiale des luttes paysannes,Journée,17/04,https://www.journee-mondiale.com/69/journee-mondiale-des-luttes-paysannes.htm,journee-mondiale.com
+Journée internationale des monuments et des sites,Journée,18/04,https://www.journee-mondiale.com/269/journee-internationale-des-monuments-et-des-sites.htm,journee-mondiale.com
+Journée mondiale des radio amateurs,Journée,18/04,https://www.journee-mondiale.com/411/journee-mondiale-des-radio-amateurs.htm,journee-mondiale.com
+Journée mondiale de la créativité et de l’innovation,Journée,21/04,https://www.journee-mondiale.com/641/journee-mondiale-de-la-creativite-et-de-l-innovation.htm,journee-mondiale.com
+Journée mondiale de la Terre,Journée,22/04,https://www.journee-mondiale.com/112/journee-mondiale-de-la-terre.htm,journee-mondiale.com
+Journée mondiale du livre et du droit d'auteur,Journée,23/04,https://www.journee-mondiale.com/120/journee-mondiale-du-livre-et-du-droit-d-auteur.htm,journee-mondiale.com
+Journée mondiale des animaux dans les laboratoires,Journée,24/04,https://www.journee-mondiale.com/328/journee-mondiale-des-animaux-dans-les-laboratoires.htm,journee-mondiale.com
+Journée mondiale des Manchots,Journée,25/04,https://www.journee-mondiale.com/518/journee-mondiale-des-manchots.htm,journee-mondiale.com
+Journée mondiale du paludisme,Journée,25/04,https://www.journee-mondiale.com/126/journee-mondiale-du-paludisme.htm,journee-mondiale.com
+Journée nationale du souvenir de la Déportation (France),Journée,"25/04/2027, 30/04/2028, 29/04/2029, 28/04/2030, 27/04/2031, 25/04/2032, 24/04/2033, 30/04/2034, 29/04/2035, 27/04/2036, 26/04/2037, 25/04/2038, 24/04/2039, 29/04/2040, 28/04/2041, 27/04/2042, 26/04/2043, 24/04/2044, 30/04/2045, 29/04/2046, 28/04/2047, 26/04/2048, 25/04/2049, 24/04/2050",,Calcul : dernier dimanche d'avril
+Journée mondiale de la propriété intellectuelle,Journée,26/04,https://www.journee-mondiale.com/134/journee-mondiale-de-la-propriete-intellectuelle.htm,journee-mondiale.com
+Journée mondiale de la visibilité lesbienne,Journée,26/04,https://www.journee-mondiale.com/730/journee-mondiale-de-la-visibilite-lesbienne.htm,journee-mondiale.com
+Journée mondiale sur la sécurité et la santé au travail,Journée,28/04,https://www.journee-mondiale.com/145/journee-mondiale-sur-la-securite-et-la-sante-au-travail.htm,journee-mondiale.com
+Journée internationale de la danse,Journée,29/04,https://www.journee-mondiale.com/149/journee-internationale-de-la-danse.htm,journee-mondiale.com
+Journée de la non-violence éducative,Journée,30/04,https://www.journee-mondiale.com/377/journee-de-la-non-violence-educative.htm,journee-mondiale.com
+Journée internationale du Jazz,Journée,30/04,https://www.journee-mondiale.com/316/journee-internationale-du-jazz.htm,journee-mondiale.com
+Journée mondiale des Mobilités et de l'Accessibilité,Journée,30/04,https://www.journee-mondiale.com/266/journee-mondiale-des-mobilites-et-de-l-accessibilite.htm,journee-mondiale.com
+Journée mondiale du thon,Journée,02/05,https://www.journee-mondiale.com/693/journee-mondiale-du-thon.htm,journee-mondiale.com
+Journée du soleil,Journée,03/05,https://www.journee-mondiale.com/50/journee-du-soleil.htm,journee-mondiale.com
+Journée mondiale de la liberté de la presse,Journée,03/05,https://www.journee-mondiale.com/160/journee-mondiale-de-la-liberte-de-la-presse.htm,journee-mondiale.com
+Journée Star Wars,Journée,04/05,https://www.journee-mondiale.com/325/journee-star-wars.htm,journee-mondiale.com
+Journée internationale des pompiers,Journée,04/05,https://www.journee-mondiale.com/427/journee-internationale-des-pompiers.htm,journee-mondiale.com
+Journée mondiale de la Sage-Femme,Journée,05/05,https://www.journee-mondiale.com/49/journee-mondiale-de-la-sage-femme.htm,journee-mondiale.com
+Journée internationale sans régime,Journée,06/05,https://www.journee-mondiale.com/336/journee-internationale-sans-regime.htm,journee-mondiale.com
+Journée mondiale du coloriage,Journée,06/05,https://www.journee-mondiale.com/337/journee-mondiale-du-coloriage.htm,journee-mondiale.com
+Journée mondiale de La Croix Rouge,Journée,08/05,https://www.journee-mondiale.com/191/journee-mondiale-de-la-croix-rouge.htm,journee-mondiale.com
+Journée de l'Europe,Journée,09/05,https://www.journee-mondiale.com/199/journee-de-l-europe.htm,journee-mondiale.com
+"Journée nationale des mémoires de la traite, de l'esclavage et de leurs abolitions (France)",Journée,10/05,,Liste de base
+Journée internationale de l'infirmière,Journée,12/05,https://www.journee-mondiale.com/28/journee-internationale-de-l-infirmiere.htm,journee-mondiale.com
+Journée internationale de la santé des végétaux,Journée,12/05,https://www.journee-mondiale.com/697/journee-internationale-de-la-sante-des-vegetaux.htm,journee-mondiale.com
+Journée internationale des femmes en mathématiques,Journée,12/05,https://www.journee-mondiale.com/679/journee-internationale-des-femmes-en-mathematiques.htm,journee-mondiale.com
+Journée internationale des familles,Journée,15/05,https://www.journee-mondiale.com/48/journee-internationale-des-familles.htm,journee-mondiale.com
+Journée internationale des objecteurs de conscience,Journée,15/05,https://www.journee-mondiale.com/705/journee-internationale-des-objecteurs-de-conscience.htm,journee-mondiale.com
+Journée internationale de la lumière,Journée,16/05,https://www.journee-mondiale.com/560/journee-internationale-de-la-lumiere.htm,journee-mondiale.com
+Journée internationale du vivre ensemble,Journée,16/05,https://www.journee-mondiale.com/521/journee-internationale-du-vivre-ensemble.htm,journee-mondiale.com
+Journée internationale contre l'homophobie,Journée,17/05,https://www.journee-mondiale.com/71/journee-internationale-contre-l-homophobie.htm,journee-mondiale.com
+Journée mondiale contre l'hypertension,Journée,17/05,https://www.journee-mondiale.com/41/journee-mondiale-contre-l-hypertension.htm,journee-mondiale.com
+Journée mondiale des Télécommunications,Journée,17/05,https://www.journee-mondiale.com/72/journee-mondiale-des-telecommunications.htm,journee-mondiale.com
+Journée internationale des musées,Journée,18/05,https://www.journee-mondiale.com/78/journee-internationale-des-musees.htm,journee-mondiale.com
+Journée européenne de la mer,Journée,20/05,https://www.journee-mondiale.com/417/journee-europeenne-de-la-mer.htm,journee-mondiale.com
+Journée mondiale de la métrologie,Journée,20/05,https://www.journee-mondiale.com/505/journee-mondiale-de-la-metrologie.htm,journee-mondiale.com
+Journée mondiale des abeilles,Journée,20/05,https://www.journee-mondiale.com/554/journee-mondiale-des-abeilles.htm,journee-mondiale.com
+Journée internationale du thé,Journée,21/05,https://www.journee-mondiale.com/465/journee-internationale-du-the.htm,journee-mondiale.com
+Journée mondiale de la diversité culturelle pour le dialogue et le développement,Journée,21/05,https://www.journee-mondiale.com/102/journee-mondiale-de-la-diversite-culturelle-pour-le-dialogue-et-le-developpement.htm,journee-mondiale.com
+Journée mondiale de la biodiversité,Journée,22/05,https://www.journee-mondiale.com/115/journee-mondiale-de-la-biodiversite.htm,journee-mondiale.com
+Journée mondiale de la tortue,Journée,23/05,https://www.journee-mondiale.com/568/journee-mondiale-de-la-tortue.htm,journee-mondiale.com
+Journée mondiale du bricolage,Journée,24/05,https://www.journee-mondiale.com/389/journee-mondiale-du-bricolage.htm,journee-mondiale.com
+Journée internationale des geeks,Journée,25/05,https://www.journee-mondiale.com/354/journee-internationale-des-geek.htm,journee-mondiale.com
+Journée mondiale de l'Afrique,Journée,25/05,https://www.journee-mondiale.com/128/journee-mondiale-de-l-afrique.htm,journee-mondiale.com
+Journée mondiale de la serviette,Journée,25/05,https://www.journee-mondiale.com/323/journee-mondiale-de-la-serviette.htm,journee-mondiale.com
+Journée mondiale des enfants disparus,Journée,25/05,https://www.journee-mondiale.com/129/journee-mondiale-des-enfants-disparus.htm,journee-mondiale.com
+Journée nationale de la Résistance (France),Journée,27/05,,Liste de base
+Journée internationale d'action pour la santé des femmes,Journée,28/05,https://www.journee-mondiale.com/146/journee-internationale-d-action-pour-la-sante-des-femmes.htm,journee-mondiale.com
+Journée mondiale de l'hygiène menstruelle,Journée,28/05,https://www.journee-mondiale.com/515/journee-mondiale-de-l-hygiene-menstruelle.htm,journee-mondiale.com
+Journée internationale des casques bleus,Journée,29/05,https://www.journee-mondiale.com/152/journee-internationale-des-casques-bleus.htm,journee-mondiale.com
+Journée mondiale de la sclérose en plaques,Journée,30/05,https://www.journee-mondiale.com/222/journee-mondiale-de-la-sclerose-en-plaques.htm,journee-mondiale.com
+Journée mondiale sans tabac,Journée,31/05,https://www.journee-mondiale.com/164/journee-mondiale-sans-tabac.htm,journee-mondiale.com
+Journée mondiale des parents,Journée,01/06,https://www.journee-mondiale.com/342/journee-mondiale-des-parents.htm,journee-mondiale.com
+Journée mondiale du lait,Journée,01/06,https://www.journee-mondiale.com/390/journee-mondiale-du-lait.htm,journee-mondiale.com
+Journée mondiale des TCA,Journée,02/06,https://www.journee-mondiale.com/656/journee-mondiale-des-tca.htm,journee-mondiale.com
+Journée mondiale pour le vélo,Journée,03/06,https://www.journee-mondiale.com/513/journee-mondiale-pour-le-velo.htm,journee-mondiale.com
+Journée internationale des enfants victimes innocentes d'agression,Journée,04/06,https://www.journee-mondiale.com/166/journee-internationale-des-enfants-victimes-innocentes-d-agression.htm,journee-mondiale.com
+Journée mondiale de la chocolatine,Journée,04/06,https://www.journee-mondiale.com/720/journee-mondiale-de-la-chocolatine.htm,journee-mondiale.com
+Journée mondiale de l'environnement,Journée,05/06,https://www.journee-mondiale.com/170/journee-mondiale-de-l-environnement.htm,journee-mondiale.com
+Journée de la mini-jupe,Journée,06/06,https://www.journee-mondiale.com/468/journee-de-la-mini-jupe.htm,journee-mondiale.com
+Journée mondiale des martinets,Journée,07/06,https://www.journee-mondiale.com/607/journee-mondiale-des-martinets.htm,journee-mondiale.com
+Journée mondiale des océans,Journée,08/06,https://www.journee-mondiale.com/190/journee-mondiale-des-oceans.htm,journee-mondiale.com
+Journée internationale des Archives,Journée,09/06,https://www.journee-mondiale.com/311/journee-internationale-des-archives.htm,journee-mondiale.com
+Journée mondiale contre le travail des enfants,Journée,12/06,https://www.journee-mondiale.com/26/journee-mondiale-contre-le-travail-des-enfants.htm,journee-mondiale.com
+Journée internationale de sensibilisation à l'albinisme,Journée,13/06,https://www.journee-mondiale.com/433/journee-internationale-de-sensibilisation-a-l-albinisme.htm,journee-mondiale.com
+Journée mondiale des donneurs de sang,Journée,14/06,https://www.journee-mondiale.com/39/journee-mondiale-des-donneurs-de-sang.htm,journee-mondiale.com
+Journée européenne du vent (de l'énergie éolienne),Journée,15/06,https://www.journee-mondiale.com/46/journee-europeenne-du-vent-de-l-energie-eolienne.htm,journee-mondiale.com
+Journée mondiale de lutte contre la maltraitance des personnes âgées,Journée,15/06,https://www.journee-mondiale.com/45/journee-mondiale-de-lutte-contre-la-maltraitance-des-personnes-agees.htm,journee-mondiale.com
+Journée mondiale de l'enfant Africain,Journée,16/06,https://www.journee-mondiale.com/61/journee-mondiale-de-l-enfant-africain.htm,journee-mondiale.com
+Journée mondiale de lutte contre la désertification et la sécheresse,Journée,17/06,https://www.journee-mondiale.com/70/journee-mondiale-de-lutte-contre-la-desertification-et-la-secheresse.htm,journee-mondiale.com
+Appel du 18 juin,Journée,18/06,,Liste de base
+Journée de la gastronomie durable,Journée,18/06,https://www.journee-mondiale.com/684/journee-de-la-gastronomie-durable.htm,journee-mondiale.com
+Journée internationale du sushi,Journée,18/06,https://www.journee-mondiale.com/609/journee-internationale-du-sushi.htm,journee-mondiale.com
+Journée internationale pour l'élimination de la violence sexuelle en temps de conflit,Journée,19/06,https://www.journee-mondiale.com/444/journee-internationale-pour-l-elimination-de-la-violence-sexuelle-en-temps-de-conflit.htm,journee-mondiale.com
+Journée mondiale de la drépanocytose,Journée,19/06,https://www.journee-mondiale.com/249/journee-mondiale-de-la-drepanocytose.htm,journee-mondiale.com
+Journée mondiale des réfugiés,Journée,20/06,https://www.journee-mondiale.com/94/journee-mondiale-des-refugies.htm,journee-mondiale.com
+Journée internationale de la girafe,Journée,21/06,https://www.journee-mondiale.com/662/journee-internationale-de-la-girafe.htm,journee-mondiale.com
+Journée internationale de la lenteur,Journée,21/06,https://www.journee-mondiale.com/251/journee-internationale-de-la-lenteur.htm,journee-mondiale.com
+Journée mondiale de la Sclérose Latérale Amyotrophique,Journée,21/06,https://www.journee-mondiale.com/333/journee-mondiale-de-la-sclerose-laterale-amyotrophique.htm,journee-mondiale.com
+Journée mondiale de la moto,Journée,21/06,https://www.journee-mondiale.com/645/journee-mondiale-de-la-moto.htm,journee-mondiale.com
+Journée mondiale du yoga,Journée,21/06,https://www.journee-mondiale.com/418/journee-mondiale-du-yoga.htm,journee-mondiale.com
+Journée mondiale des veuves,Journée,23/06,https://www.journee-mondiale.com/346/journee-mondiale-des-veuves.htm,journee-mondiale.com
+Journée olympique mondiale,Journée,23/06,https://www.journee-mondiale.com/473/journee-olympique-mondiale.htm,journee-mondiale.com
+Journée internationale contre l'abus et le trafic illicite de drogues,Journée,26/06,https://www.journee-mondiale.com/138/journee-internationale-contre-l-abus-et-le-trafic-illicite-de-drogues.htm,journee-mondiale.com
+Journée internationale des Nations Unies pour le soutien aux victimes de la torture,Journée,26/06,https://www.journee-mondiale.com/139/journee-internationale-des-nations-unies-pour-le-soutien-aux-victimes-de-la-torture.htm,journee-mondiale.com
+Caps Lock Day (Journée mondiale de la majuscule),Journée,28/06,https://www.journee-mondiale.com/651/caps-lock-day-journee-mondiale-de-la-majuscule.htm,journee-mondiale.com
+Journée mondiale du Petit Prince,Journée,29/06,https://www.journee-mondiale.com/602/journee-mondiale-du-petit-prince.htm,journee-mondiale.com
+Journée mondiale des astéroïdes,Journée,30/06,https://www.journee-mondiale.com/441/journee-mondiale-des-asteroides.htm,journee-mondiale.com
+Journée internationale de la blague : Rire pour un monde meilleur,Journée,01/07,https://www.journee-mondiale.com/744/journee-internationale-de-la-blague---rire-pour-un-monde-meilleur.htm,journee-mondiale.com
+Journée mondiale du reggae,Journée,01/07,https://www.journee-mondiale.com/391/journee-mondiale-du-reggae.htm,journee-mondiale.com
+Journée mondiale des OVNI,Journée,02/07,https://www.journee-mondiale.com/436/journee-mondiale-des-ovni.htm,journee-mondiale.com
+Journée mondiale sans sacs plastique,Journée,03/07,https://www.journee-mondiale.com/392/journee-mondiale-sans-sacs-plastique.htm,journee-mondiale.com
+Journée internationale du baiser,Journée,06/07,https://www.journee-mondiale.com/330/journee-internationale-du-baiser.htm,journee-mondiale.com
+National Video Game Day,Journée,08/07,https://www.journee-mondiale.com/649/national-video-game-day.htm,journee-mondiale.com
+Journée de la destruction des armes légères,Journée,09/07,https://www.journee-mondiale.com/197/journee-de-la-destruction-des-armes-legeres.htm,journee-mondiale.com
+Journée mondiale de la population,Journée,11/07,https://www.journee-mondiale.com/20/journee-mondiale-de-la-population.htm,journee-mondiale.com
+Journée mondiale de l'Orque,Journée,14/07,https://www.journee-mondiale.com/661/journee-mondiale-de-l-orque.htm,journee-mondiale.com
+Journée mondiale des compétences des jeunes,Journée,15/07,https://www.journee-mondiale.com/650/journee-mondiale-des-competences-des-jeunes.htm,journee-mondiale.com
+Journée mondiale des serpents,Journée,16/07,https://www.journee-mondiale.com/531/journee-mondiale-des-serpents.htm,journee-mondiale.com
+Journée mondiale de la justice internationale,Journée,17/07,https://www.journee-mondiale.com/404/journee-mondiale-de-la-justice-internationale.htm,journee-mondiale.com
+Journée mondiale des émojis,Journée,17/07,https://www.journee-mondiale.com/530/journee-mondiale-des-emojis.htm,journee-mondiale.com
+Journée internationale Nelson Mandela,Journée,18/07,https://www.journee-mondiale.com/345/journee-internationale-nelson-mandela.htm,journee-mondiale.com
+Journée internationale des châteaux,Journée,19/07,https://www.journee-mondiale.com/524/journee-internationale-des-chateaux.htm,journee-mondiale.com
+Journée mondiale de la poutine,Journée,20/07,https://www.journee-mondiale.com/653/journee-mondiale-de-la-poutine.htm,journee-mondiale.com
+Journée mondiale du jeu d'échecs,Journée,20/07,https://www.journee-mondiale.com/612/journee-mondiale-du-jeu-d-echecs.htm,journee-mondiale.com
+Journée mondiale de la malbouffe,Journée,21/07,https://www.journee-mondiale.com/472/journee-mondiale-de-la-malbouffe.htm,journee-mondiale.com
+Journée mondiale des dauphins,Journée,23/07,https://www.journee-mondiale.com/566/journee-mondiale-des-dauphins.htm,journee-mondiale.com
+Journée internationale des cousins et cousines,Journée,24/07,https://www.journee-mondiale.com/647/journee-internationale-des-cousins-et-cousines.htm,journee-mondiale.com
+Journée mondiale de prévention de la noyade,Journée,25/07,https://www.journee-mondiale.com/738/journee-mondiale-de-prevention-de-la-noyade.htm,journee-mondiale.com
+Journée internationale pour la conservation de l’écosystème des mangroves,Journée,26/07,https://www.journee-mondiale.com/486/journee-internationale-pour-la--conservation--de-l-ecosysteme--des--mangroves.htm,journee-mondiale.com
+Journée mondiale contre l'hépatite,Journée,28/07,https://www.journee-mondiale.com/3/journee-mondiale-contre-l-hepatite.htm,journee-mondiale.com
+Journée internationale du tigre,Journée,29/07,https://www.journee-mondiale.com/448/journee-internationale-du-tigre.htm,journee-mondiale.com
+Journée internationale de l'amitié,Journée,30/07,https://www.journee-mondiale.com/262/journee-internationale-de-l-amitie.htm,journee-mondiale.com
+Journée mondiale de la dignité des victimes de la traite d’êtres humains,Journée,30/07,https://www.journee-mondiale.com/395/journee-mondiale-de-la-dignite-des-victimes-de-la-traite-d-etres-humains.htm,journee-mondiale.com
+Journée internationale de la femme africaine,Journée,31/07,https://www.journee-mondiale.com/442/journee-internationale-de-la-femme-africaine.htm,journee-mondiale.com
+Journée internationale de la frite belge,Journée,01/08,https://www.journee-mondiale.com/438/journee-internationale-de-la-frite-belge.htm,journee-mondiale.com
+Journée de la pastèque,Journée,03/08,https://www.journee-mondiale.com/747/journee-de-la-pasteque.htm,journee-mondiale.com
+Journée internationale du chat,Journée,08/08,https://www.journee-mondiale.com/349/journee-internationale-du-chat.htm,journee-mondiale.com
+Journée internationale des Populations autochtones,Journée,09/08,https://www.journee-mondiale.com/194/journee-internationale-des-populations-autochtones.htm,journee-mondiale.com
+Journée mondiale du lion,Journée,10/08,https://www.journee-mondiale.com/528/journee-mondiale-du-lion.htm,journee-mondiale.com
+Journée internationale de la jeunesse,Journée,12/08,https://www.journee-mondiale.com/24/journee-internationale-de-la-jeunesse.htm,journee-mondiale.com
+Journée mondiale des éléphants,Journée,12/08,https://www.journee-mondiale.com/464/journee-mondiale-des-elephants.htm,journee-mondiale.com
+Journée internationale des gauchers,Journée,13/08,https://www.journee-mondiale.com/31/journee-internationale-des-gauchers.htm,journee-mondiale.com
+Journée internationale du chat noir,Journée,17/08,https://www.journee-mondiale.com/477/journee-internationale-du-chat-noir.htm,journee-mondiale.com
+Journée mondiale de l'aide humanitaire,Journée,19/08,https://www.journee-mondiale.com/246/journee-mondiale-de-l-aide-humanitaire.htm,journee-mondiale.com
+Journée mondiale de la photographie,Journée,19/08,https://www.journee-mondiale.com/360/journee-mondiale-de-la-photographie.htm,journee-mondiale.com
+Journée mondiale des orangs-outans,Journée,19/08,https://www.journee-mondiale.com/701/journee-mondiale-des-orangs-outans.htm,journee-mondiale.com
+Journée mondiale du moustique,Journée,20/08,https://www.journee-mondiale.com/622/journee-mondiale-du-moustique.htm,journee-mondiale.com
+Journée internationale du souvenir en hommage aux victimes du terrorisme,Journée,21/08,https://www.journee-mondiale.com/529/journee-internationale-du-souvenir-en-hommage-aux-victimes-du-terrorisme.htm,journee-mondiale.com
+Journée internationale de commémoration des personnes victimes de violences en raison de leur religion ou convictions,Journée,22/08,https://www.journee-mondiale.com/576/journee-internationale-de-commemoration-des-personnes-victimes--de-violences-en-raison-de-leur-religion-ou-convictions.htm,journee-mondiale.com
+Journée internationale du souvenir de la traite négrière et de son abolition,Journée,23/08,https://www.journee-mondiale.com/119/journee-internationale-du-souvenir-de-la-traite-negriere-et-de-son-abolition.htm,journee-mondiale.com
+Journée mondiale du chien,Journée,26/08,https://www.journee-mondiale.com/401/journee-mondiale-du-chien.htm,journee-mondiale.com
+Journée du nœud papillon,Journée,28/08,https://www.journee-mondiale.com/617/journee-du-nud-papillon.htm,journee-mondiale.com
+Journée internationale contre les essais nucléaires,Journée,29/08,https://www.journee-mondiale.com/352/journee-internationale-contre-les-essais-nucleaires.htm,journee-mondiale.com
+Journée internationale des personnes disparues,Journée,30/08,https://www.journee-mondiale.com/161/journee-internationale-des-personnes-disparues.htm,journee-mondiale.com
+Journée internationale de prévention des overdoses,Journée,31/08,https://www.journee-mondiale.com/398/journee-internationale-de-prevention-des-overdoses.htm,journee-mondiale.com
+Journée mondiale du blog,Journée,31/08,https://www.journee-mondiale.com/163/journee-mondiale-du-blog.htm,journee-mondiale.com
+Journée mondiale des gratte-ciel,Journée,03/09,https://www.journee-mondiale.com/619/journee-mondiale-des-gratte-ciel.htm,journee-mondiale.com
+Journée mondiale de la santé sexuelle,Journée,04/09,https://www.journee-mondiale.com/658/journee-mondiale-de-la-sante-sexuelle.htm,journee-mondiale.com
+Journée internationale de la charité,Journée,05/09,https://www.journee-mondiale.com/351/journee-internationale-de-la-charite.htm,journee-mondiale.com
+Journée mondiale du fair-play,Journée,07/09,https://www.journee-mondiale.com/613/journees-mondiale-du-fair-play.htm,journee-mondiale.com
+Journée internationale de l'alphabétisation,Journée,08/09,https://www.journee-mondiale.com/193/journee-internationale-de-l-alphabetisation.htm,journee-mondiale.com
+Journée mondiale de la peluche,Journée,09/09,https://www.journee-mondiale.com/553/journee-mondiale-de-la-peluche---.htm,journee-mondiale.com
+Journée mondiale de prévention du suicide,Journée,10/09,https://www.journee-mondiale.com/17/journee-mondiale-de-prevention-du-suicide.htm,journee-mondiale.com
+Journée internationale de la démocratie,Journée,15/09,https://www.journee-mondiale.com/206/journee-internationale-de-la-democratie.htm,journee-mondiale.com
+Journée internationale de la protection de la couche d'ozone,Journée,16/09,https://www.journee-mondiale.com/67/journee-internationale-de-la-protection-de-la-couche-d-ozone.htm,journee-mondiale.com
+Journée internationale du bambou,Journée,18/09,https://www.journee-mondiale.com/716/journee-internationale-du-bambou.htm,journee-mondiale.com
+Journée internationale du Parler Pirate,Journée,19/09,https://www.journee-mondiale.com/87/journee-internationale-du-parler-pirate.htm,journee-mondiale.com
+Journée internationale de la paix,Journée,21/09,https://www.journee-mondiale.com/110/journee-internationale-de-la-paix.htm,journee-mondiale.com
+Journée mondiale de la maladie d'Alzheimer,Journée,21/09,https://www.journee-mondiale.com/109/journee-mondiale-de-la-maladie-d-alzheimer.htm,journee-mondiale.com
+Journée mondiale du rhinocéros,Journée,22/09,https://www.journee-mondiale.com/450/journee-mondiale-du-rhinoceros.htm,journee-mondiale.com
+Journée de la bisexualité,Journée,23/09,https://www.journee-mondiale.com/407/journee-de-la-bisexualite.htm,journee-mondiale.com
+Journée internationale des langues des signes,Journée,23/09,https://www.journee-mondiale.com/655/journee-internationale-des-langues-des-signes.htm,journee-mondiale.com
+Journée mondiale contre les brevets logiciels,Journée,24/09,https://www.journee-mondiale.com/202/journee-mondiale-contre-les-brevets-logiciels.htm,journee-mondiale.com
+Journée mondiale du rêve,Journée,25/09,https://www.journee-mondiale.com/682/journee-mondiale-du-reve.htm,journee-mondiale.com
+Journée européenne des langues,Journée,26/09,https://www.journee-mondiale.com/142/journee-europeenne-des-langues.htm,journee-mondiale.com
+Journée internationale pour l'élimination totale des armes nucléaires,Journée,26/09,https://www.journee-mondiale.com/669/journee-internationale-pour-l-elimination-totale-des-armes-nucleaires.htm,journee-mondiale.com
+Journée mondiale de la contraception,Journée,26/09,https://www.journee-mondiale.com/207/journee-mondiale-de-la-contraception.htm,journee-mondiale.com
+Journée mondiale du tourisme,Journée,27/09,https://www.journee-mondiale.com/250/journee-mondiale-du-tourisme.htm,journee-mondiale.com
+Journée internationale du droit d'accès à l'information,Journée,28/09,https://www.journee-mondiale.com/443/journee-internationale-du-droit-d-acces-a-l-information.htm,journee-mondiale.com
+Journée mondiale contre la rage,Journée,28/09,https://www.journee-mondiale.com/353/journee-mondiale-contre-la-rage.htm,journee-mondiale.com
+Journée mondiale du droit à l'avortement,Journée,28/09,https://www.journee-mondiale.com/453/journee-mondiale-du-droit-a-l-avortement.htm,journee-mondiale.com
+Journée internationale de sensibilisation aux pertes et gaspillages de nourriture,Journée,29/09,https://www.journee-mondiale.com/739/journee-internationale-de-sensibilisation-aux-pertes-et-gaspillages-de-nourriture.htm,journee-mondiale.com
+Journée mondiale du cœur,Journée,29/09,https://www.journee-mondiale.com/133/journee-mondiale-du-coeur.htm,journee-mondiale.com
+Journée mondiale de la traduction,Journée,30/09,https://www.journee-mondiale.com/204/journee-mondiale-de-la-traduction.htm,journee-mondiale.com
+Journée internationale de la musique,Journée,01/10,https://www.journee-mondiale.com/8/journee-internationale-de-la-musique.htm,journee-mondiale.com
+Journée internationale des personnes âgées,Journée,01/10,https://www.journee-mondiale.com/9/journee-internationale-des-personnes-agees.htm,journee-mondiale.com
+Journée internationale du café,Journée,01/10,https://www.journee-mondiale.com/419/journee-internationale-du-cafe.htm,journee-mondiale.com
+Journée internationale du raton laveur,Journée,01/10,https://www.journee-mondiale.com/668/journee-internationale-du-raton-laveur.htm,journee-mondiale.com
+Journée mondiale du chocolat,Journée,01/10,https://www.journee-mondiale.com/283/journee-mondiale-du-chocolat.htm,journee-mondiale.com
+Journée mondiale du végétarisme,Journée,01/10,https://www.journee-mondiale.com/409/journee-mondiale-du-vegetarisme.htm,journee-mondiale.com
+Journée internationale de la non violence,Journée,02/10,https://www.journee-mondiale.com/203/journee-internationale-de-la-non-violence.htm,journee-mondiale.com
+Journée mondiale des animaux,Journée,04/10,https://www.journee-mondiale.com/168/journee-mondiale-des-animaux.htm,journee-mondiale.com
+Journée mondiale des enseignantes et des enseignants,Journée,05/10,https://www.journee-mondiale.com/172/journee-mondiale-des-enseignantes-et-des-enseignants.htm,journee-mondiale.com
+Journée mondiale d'action pour le travail décent,Journée,07/10,https://www.journee-mondiale.com/184/journee-mondiale-d-action-pour-le-travail-decent.htm,journee-mondiale.com
+Journée internationale du poulpe,Journée,08/10,https://www.journee-mondiale.com/665/journee-internationale-du-poulpe.htm,journee-mondiale.com
+Journée mondiale de La Poste,Journée,09/10,https://www.journee-mondiale.com/201/journee-mondiale-de-la-poste.htm,journee-mondiale.com
+Journée mondiale contre la peine de mort,Journée,10/10,https://www.journee-mondiale.com/15/journee-mondiale-contre-la-peine-de-mort.htm,journee-mondiale.com
+Journée mondiale de la santé mentale,Journée,10/10,https://www.journee-mondiale.com/14/journee-mondiale-de-la-sante-mentale.htm,journee-mondiale.com
+Journée internationale des Filles,Journée,11/10,https://www.journee-mondiale.com/284/journee-internationale-des-filles.htm,journee-mondiale.com
+Journée internationale du coming out,Journée,11/10,https://www.journee-mondiale.com/268/journee-internationale-du-coming-out.htm,journee-mondiale.com
+Journée internationale de solidarité avec les peuples amérindiens,Journée,12/10,https://www.journee-mondiale.com/356/journee-internationale-de-solidarite-avec-les-peuples-amerindiens.htm,journee-mondiale.com
+Journée internationale de la prévention des catastrophes naturelles,Journée,13/10,https://www.journee-mondiale.com/43/journee-internationale-de-la-prevention-des-catastrophes-naturelles.htm,journee-mondiale.com
+Journée internationale de la Canne Blanche,Journée,15/10,https://www.journee-mondiale.com/53/journee-internationale-de-la-canne-blanche.htm,journee-mondiale.com
+Journée internationale de la femme rurale,Journée,15/10,https://www.journee-mondiale.com/55/journee-internationale-de-la-femme-rurale.htm,journee-mondiale.com
+Journée mondiale de sensibilisation au deuil périnatal,Journée,15/10,https://www.journee-mondiale.com/300/journee-mondiale-de-sensibilisation-au-deuil-perinatal-.htm,journee-mondiale.com
+Journée mondiale du lavage des mains,Journée,15/10,https://www.journee-mondiale.com/54/journee-mondiale-du-lavage-des-mains.htm,journee-mondiale.com
+Journée mondiale de l'alimentation,Journée,16/10,https://www.journee-mondiale.com/64/journee-mondiale-de-l-alimentation.htm,journee-mondiale.com
+Journée mondiale du pain,Journée,16/10,https://www.journee-mondiale.com/265/journee-mondiale-du-pain.htm,journee-mondiale.com
+Journée mondiale du don d'organes et de la greffe,Journée,17/10,https://www.journee-mondiale.com/74/journee-mondiale-du-don-d-organes-et-de-la-greffe.htm,journee-mondiale.com
+Journée mondiale du refus de la misère,Journée,17/10,https://www.journee-mondiale.com/75/journee-mondiale-du-refus-de-la-misere.htm,journee-mondiale.com
+Journée mondiale de la ménopause,Journée,18/10,https://www.journee-mondiale.com/81/journee-mondiale-de-la-menopause.htm,journee-mondiale.com
+Journée mondiale contre le cancer du sein,Journée,19/10,https://www.journee-mondiale.com/666/journee-mondiale-contre-le-cancer-du-sein.htm,journee-mondiale.com
+Journée mondiale des vers de terre,Journée,21/10,https://www.journee-mondiale.com/624/journee-mondiale-des-vers-de-terre.htm,journee-mondiale.com
+Journée mondiale de l'énergie,Journée,22/10,https://www.journee-mondiale.com/544/journee-mondiale-de-l-energie.htm,journee-mondiale.com
+Journée mondiale du bégaiement,Journée,22/10,https://www.journee-mondiale.com/117/journee-mondiale-du-begaiement.htm,journee-mondiale.com
+Journée internationale du léopard des neiges,Journée,23/10,https://www.journee-mondiale.com/667/journee-internationale-du-leopard-des-neiges.htm,journee-mondiale.com
+Journée des Nations Unies,Journée,24/10,https://www.journee-mondiale.com/252/journee-des-nations-unies.htm,journee-mondiale.com
+Journée mondiale de lutte contre la polio,Journée,24/10,https://www.journee-mondiale.com/359/journee-mondiale-de-lutte-contre-la-polio.htm,journee-mondiale.com
+Journée internationale des artistes,Journée,25/10,https://www.journee-mondiale.com/715/journee-internationale-des-artistes.htm,journee-mondiale.com
+Journée internationale du nanisme,Journée,25/10,https://www.journee-mondiale.com/696/journee-internationale-du-nanisme.htm,journee-mondiale.com
+Journée mondiale des pâtes,Journée,25/10,https://www.journee-mondiale.com/210/journee-mondiale-des-pates.htm,journee-mondiale.com
+Journée de la visibilité intersexe,Journée,26/10,https://www.journee-mondiale.com/621/journee-de-la-visibilite-intersexe.htm,journee-mondiale.com
+Journée mondiale du patrimoine audiovisuel,Journée,27/10,https://www.journee-mondiale.com/254/journee-mondiale-du-patrimoine-audiovisuel.htm,journee-mondiale.com
+Journée mondiale du cinéma d'animation,Journée,28/10,https://www.journee-mondiale.com/260/journee-mondiale-du-cinema-d-animation.htm,journee-mondiale.com
+Journée mondiale du judo,Journée,28/10,https://www.journee-mondiale.com/286/journee-mondiale-du-judo.htm,journee-mondiale.com
+Journée mondiale des accidents vasculaires cérébraux,Journée,29/10,https://www.journee-mondiale.com/154/journee-mondiale-des-accidents-vasculaires-cerebraux.htm,journee-mondiale.com
+Journée mondiale du psoriasis,Journée,29/10,https://www.journee-mondiale.com/155/journee-mondiale-du-psoriasis.htm,journee-mondiale.com
+Journée mondiale de la Vie,Journée,30/10,https://www.journee-mondiale.com/288/journee-mondiale-de-la-vie.htm,journee-mondiale.com
+Journée mondiale de l'épargne,Journée,31/10,https://www.journee-mondiale.com/361/journee-mondiale-de-l-epargne.htm,journee-mondiale.com
+Journée mondiale des villes,Journée,31/10,https://www.journee-mondiale.com/712/journee-mondiale-des-villes.htm,journee-mondiale.com
+Journée mondiale Végane,Journée,01/11,https://www.journee-mondiale.com/291/journee-mondiale-vegane.htm,journee-mondiale.com
+Journée internationale de la fin de l’impunité pour les crimes commis contre des journalistes,Journée,02/11,https://www.journee-mondiale.com/412/journee-internationale-de-la-fin-de-l-impunite-pour-les-crimes-commis-contre-des-journalistes.htm,journee-mondiale.com
+Journée mondiale de la gentillesse,Journée,03/11,https://www.journee-mondiale.com/209/journee-mondiale-de-la-gentillesse.htm,journee-mondiale.com
+Journée du bon sens,Journée,04/11,https://www.journee-mondiale.com/625/journee-du-bon-sens.htm,journee-mondiale.com
+Journée mondiale de sensibilisation aux tsunamis,Journée,05/11,https://www.journee-mondiale.com/561/journee-mondiale-de-sensibilisation-aux-tsunamis.htm,journee-mondiale.com
+Journée internationale pour la préservation de l'environnement en temps de guerre,Journée,06/11,https://www.journee-mondiale.com/177/journee-internationale-pour-la-preservation-de-l-environnement-en-temps-de-guerre.htm,journee-mondiale.com
+Journée mondiale de la science au service de la paix et du développement,Journée,10/11,https://www.journee-mondiale.com/12/journee-mondiale-de-la-science-au-service-de-la-paix-et-du-developpement.htm,journee-mondiale.com
+Journée internationale des célibataires,Journée,11/11,https://www.journee-mondiale.com/535/journee-internationale-des-celibataires.htm,journee-mondiale.com
+Journée mondiale de la pneumonie,Journée,12/11,https://www.journee-mondiale.com/293/journee-mondiale-de-la-pneumonie.htm,journee-mondiale.com
+Journée mondiale du diabète,Journée,14/11,https://www.journee-mondiale.com/42/journee-mondiale-du-diabete.htm,journee-mondiale.com
+Journée mondiale des écrivains en prison,Journée,15/11,https://www.journee-mondiale.com/52/journee-mondiale-des-ecrivains-en-prison.htm,journee-mondiale.com
+Journée internationale de la tolérance,Journée,16/11,https://www.journee-mondiale.com/63/journee-internationale-de-la-tolerance.htm,journee-mondiale.com
+Journée mondiale de la Prématurité,Journée,17/11,https://www.journee-mondiale.com/215/journee-mondiale-de-la-prematurite.htm,journee-mondiale.com
+Journée européenne d'information sur les antibiotiques,Journée,18/11,https://www.journee-mondiale.com/358/journee-europeenne-d-information-sur-les-antibiotiques.htm,journee-mondiale.com
+Journée internationale de l'homme,Journée,19/11,https://www.journee-mondiale.com/321/journee-internationale-de-l-homme.htm,journee-mondiale.com
+Journée mondiale des toilettes,Journée,19/11,https://www.journee-mondiale.com/255/journee-mondiale-des-toilettes.htm,journee-mondiale.com
+Journée mondiale pour la prévention des abus envers les enfants,Journée,19/11,https://www.journee-mondiale.com/85/journee-mondiale-pour-la-prevention-des-abus-envers-les-enfants.htm,journee-mondiale.com
+Journée internationale des droits de l'enfant,Journée,20/11,https://www.journee-mondiale.com/98/journee-internationale-des-droits-de-l-enfant.htm,journee-mondiale.com
+Journée internationale du souvenir trans,Journée,20/11,https://www.journee-mondiale.com/213/journee-internationale-du-souvenir-trans.htm,journee-mondiale.com
+Journée mondiale de la Télévision,Journée,21/11,https://www.journee-mondiale.com/108/journee-mondiale-de-la-television.htm,journee-mondiale.com
+Journée internationale pour l'élimination de la violence à l'égard des femmes,Journée,25/11,https://www.journee-mondiale.com/132/journee-internationale-pour-l-elimination-de-la-violence-a-l-egard-des-femmes.htm,journee-mondiale.com
+Journée mondiale anti foie gras,Journée,25/11,https://www.journee-mondiale.com/414/journee-mondiale-anti-foie-gras.htm,journee-mondiale.com
+Journée mondiale de l'olivier,Journée,26/11,https://www.journee-mondiale.com/677/journee-mondiale-de-l-olivier.htm,journee-mondiale.com
+Journée internationale de solidarité avec le peuple palestinien,Journée,29/11,https://www.journee-mondiale.com/153/journee-internationale-de-solidarite-avec-le-peuple-palestinien.htm,journee-mondiale.com
+Journée mondiale de la lutte contre le SIDA,Journée,01/12,https://www.journee-mondiale.com/4/journee-mondiale-de-la-lutte-contre-le-sida.htm,journee-mondiale.com
+Journée internationale de la samba,Journée,02/12,https://www.journee-mondiale.com/520/journee-internationale-de-la-samba.htm,journee-mondiale.com
+Journée internationale pour l'abolition de l'esclavage,Journée,02/12,https://www.journee-mondiale.com/89/journee-internationale-pour-l-abolition-de-l-esclavage.htm,journee-mondiale.com
+Journée internationale des personnes handicapées,Journée,03/12,https://www.journee-mondiale.com/158/journee-internationale-des-personnes-handicapees.htm,journee-mondiale.com
+Journée internationale du Ninja,Journée,05/12,https://www.journee-mondiale.com/295/journee-internationale-du-ninja.htm,journee-mondiale.com
+Journée mondiale de l'égalité des chances,Journée,05/12,https://www.journee-mondiale.com/454/journee-mondiale-de-l-egalite-des-chances.htm,journee-mondiale.com
+Journée mondiale des sols,Journée,05/12,https://www.journee-mondiale.com/416/journee-mondiale-des-sols.htm,journee-mondiale.com
+Journée mondiale du bénévolat,Journée,05/12,https://www.journee-mondiale.com/122/journee-mondiale-du-benevolat.htm,journee-mondiale.com
+Journée internationale de l'aviation civile,Journée,07/12,https://www.journee-mondiale.com/181/journee-internationale-de-l-aviation-civile.htm,journee-mondiale.com
+Journée mondiale du Climat,Journée,08/12,https://www.journee-mondiale.com/187/journee-mondiale-du-climat.htm,journee-mondiale.com
+Journée de la laïcité (France),Journée,09/12,,Liste de base
+Journée internationale de prévention des génocides,Journée,09/12,https://www.journee-mondiale.com/499/journee-internationale-de-prevention-des-genocides.htm,journee-mondiale.com
+Journée mondiale des Nations Unies contre la corruption,Journée,09/12,https://www.journee-mondiale.com/195/journee-mondiale-des-nations-unies-contre-la-corruption.htm,journee-mondiale.com
+Journée internationale pour les droits des animaux,Journée,10/12,https://www.journee-mondiale.com/298/journee-internationale-pour-les-droits-des-animaux.htm,journee-mondiale.com
+Journée mondiale des droits de l'Homme,Journée,10/12,https://www.journee-mondiale.com/10/journee-mondiale-des-droits-de-l-homme.htm,journee-mondiale.com
+Journée internationale de la montagne,Journée,11/12,https://www.journee-mondiale.com/18/journee-internationale-de-la-montagne.htm,journee-mondiale.com
+Journée internationale de la musique Métal,Journée,12/12,https://www.journee-mondiale.com/502/journee-internationale-de-la-musique--metal.htm,journee-mondiale.com
+Journée internationale de la raclette,Journée,13/12,https://www.journee-mondiale.com/711/journee-internationale-de-la-raclette.htm,journee-mondiale.com
+Journée universelle de l'espéranto,Journée,15/12,https://www.journee-mondiale.com/281/journee-universelle-de-l-esperanto.htm,journee-mondiale.com
+Journée internationale de lutte contre les violences faites aux travailleuses du sexe,Journée,17/12,https://www.journee-mondiale.com/685/journee-internationale-de-lutte-contre-les-violences-faites-aux-travailleuses-du-sexe.htm,journee-mondiale.com
+Journée internationale des migrants,Journée,18/12,https://www.journee-mondiale.com/76/journee-internationale-des-migrants.htm,journee-mondiale.com
+Journée internationale de la solidarité humaine,Journée,20/12,https://www.journee-mondiale.com/461/journee-internationale-de-la-solidarite-humaine.htm,journee-mondiale.com
+Journée mondiale de l'Orgasme,Journée,21/12,https://www.journee-mondiale.com/302/journee-mondiale-de-l-orgasme---.htm,journee-mondiale.com
+Journée internationale de la préparation aux épidémies,Journée,27/12,https://www.journee-mondiale.com/680/journee-internationale-de-la-preparation-aux-epidemies.htm,journee-mondiale.com

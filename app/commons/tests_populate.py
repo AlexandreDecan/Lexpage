@@ -10,6 +10,7 @@ from django.utils.timezone import now
 
 from blog.models import BlogPost
 from board.models import Flag, Message, Thread
+from events.models import Event
 from messaging.models import MessageBox
 from notifications.models import Notification
 from profile.models import Profile
@@ -64,6 +65,10 @@ class PopulateTests(TestCase):
         self.assertFalse(Notification.objects.filter(recipient=self.tester).exists())
         # This user cannot approve anything
         self.assertFalse(user.groups.exists())
+
+    def test_events(self):
+        self.populate()
+        self.assertTrue(Event.objects.visible().exists())
 
     def test_only_some_users_have_an_avatar(self):
         self.populate()
