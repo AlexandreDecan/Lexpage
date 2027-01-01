@@ -170,6 +170,10 @@ RECAPTCHA_PUBLIC_KEY = "6LdAH_ASAAAAACAHEysPBjLekWJX94nYM0hI3hHy"
 EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, instead of the smileys of the site
 
 
+# Minichat
+MINICHAT_LATEST_MESSAGES = 30  # Number of messages in the sidebar, the other ones are in the archives
+
+
 # Events
 # What the block "Événements" displays
 BIRTHDAYS_ENABLED = True  # Birthdays of the site and of the members

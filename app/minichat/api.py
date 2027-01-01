@@ -1,6 +1,7 @@
 import datetime
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.timezone import now
@@ -70,7 +71,7 @@ class MinichatLatestMessagesView(ListAPIView):
     serializer_class = MessageSerializer
 
     def get_queryset(self):
-        return Message.objects.order_by("-date")[:20]
+        return Message.objects.select_related("user__profile").order_by("-date")[: settings.MINICHAT_LATEST_MESSAGES]
 
     def list(self, request, *args, **kwargs):
         cached_hash = cache.get_or_set("cache-minichat", lambda: uuid4().hex, 60)

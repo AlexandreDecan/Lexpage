@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -386,10 +387,12 @@ class ApiTests(APITestCase):
             Message(user=self.author, text=words(5, False)).save()
         Message(user=self.author, text="Last message").save()
 
-        response = self.client.get(reverse("minichat_latest_view"), format="json")
+        # A single query, whatever the number of messages
+        with self.assertNumQueries(1):
+            response = self.client.get(reverse("minichat_latest_view"), format="json")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data["results"]), 20)
+        self.assertEqual(len(response.data["results"]), settings.MINICHAT_LATEST_MESSAGES)
 
         first_message = response.data["results"][0]
         # Striclty check the fields to avoir extra disclosure (field id is not sent)
