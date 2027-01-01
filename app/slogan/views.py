@@ -20,14 +20,14 @@ class SloganListView(ListView):
         return super().get_context_data(**kwargs)
 
 
-class SloganRandomView(ListView):
+class SloganRandomView(SloganListView):
     """
     Display as many random slogans as on a page of the list.
     """
 
     queryset = Slogan.visible.order_by("?")[: SloganListView.paginate_by]
     template_name = "slogan/random.html"
-    context_object_name = "slogan_list"
+    paginate_by = None
 
 
 class SloganAddView(LoginRequiredMixin, CreateView):

@@ -44,6 +44,19 @@ class SlogansTests(TestCase):
             self.assertEqual(len(set(page)), 30)
             self.assertNotIn("Masqué", page)
 
+    def test_form_is_for_members(self):
+        for name in ("slogan_list", "slogan_random"):
+            with self.subTest(name=name):
+                action = f'action="{reverse("slogan_add")}"'
+                self.client.logout()
+                self.assertNotContains(self.client.get(reverse(name)), action)
+                self.client.login(username="user1", password="user1")
+                self.assertContains(self.client.get(reverse(name)), action)
+
+    def test_header_links_to_the_random_slogans(self):
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, f'<a href="{reverse("slogan_random")}">slogan</a> par <cite>')
+
     def test_no_slogan(self):
         Slogan.objects.all().delete()
         self.assertEqual(Slogan.visible.get_random(), {"slogan": "aucun", "author": "aucun"})
