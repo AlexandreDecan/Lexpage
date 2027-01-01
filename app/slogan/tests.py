@@ -30,6 +30,20 @@ class SlogansTests(TestCase):
         response = self.client.get(reverse("slogan_list"))
         self.assertEqual(response.status_code, 200)
 
+    def test_random(self):
+        Slogan.objects.all().delete()
+        Slogan.objects.create(author="auteur", slogan="Masqué")
+        for number in range(40):
+            Slogan.objects.create(author="auteur", slogan=f"Slogan {number}", is_visible=True)
+
+        # Other slogans each time, without any duplicate nor hidden slogan
+        pages = [self.client.get(reverse("slogan_random")).context["slogan_list"] for _ in range(2)]
+        pages = [[slogan.slogan for slogan in page] for page in pages]
+        self.assertNotEqual(*pages)
+        for page in pages:
+            self.assertEqual(len(set(page)), 30)
+            self.assertNotIn("Masqué", page)
+
     def test_no_slogan(self):
         Slogan.objects.all().delete()
         self.assertEqual(Slogan.visible.get_random(), {"slogan": "aucun", "author": "aucun"})
