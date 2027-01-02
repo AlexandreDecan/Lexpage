@@ -3,16 +3,22 @@ Selenium tests of the behaviours that rely on the frontend libraries (Bootstrap,
 and that the other Selenium tests do not cover.
 """
 
-from blog.models import BlogPost
-from board.models import Message as BoardMessage
-from board.models import Thread
+import datetime
+import time
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
-from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
-from minichat.models import Message
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.keys import Keys
+
+from blog.models import BlogPost
+from board.models import Message as BoardMessage
+from board.models import Thread
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
+from minichat.models import Message
+from notifications.models import Notification
 
 
 class FrontendSeleniumTests(LexpageSeleniumTestCase):
@@ -34,7 +40,7 @@ class MinichatMentionTests(FrontendSeleniumTests):
         for username in ("alice", "albert", "bob"):
             User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
         self.login()
-        self.field = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form textarea.mention-input")
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, ".minichat .input")
 
     def suggestions(self):
         self.wait_for(".tribute-container li")
@@ -85,7 +91,7 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
             User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
         self.login()
         self.go(reverse("board_create"))
-        self.field = self.selenium.find_element(By.CSS_SELECTOR, "textarea.mention-input")
+        self.field = self.selenium.find_element(By.CSS_SELECTOR, "form.form textarea[data-mention-url]")
 
     def suggestions(self):
         self.wait_for(".tribute-container li")
@@ -115,8 +121,68 @@ class MentionAutocompleteTests(FrontendSeleniumTests):
         self.assertEqual(len(self.selenium.find_elements(By.CSS_SELECTOR, ".tribute-container li")), 0)
 
 
+class SuggestionTests(FrontendSeleniumTests):
+    """Tribute.js on the fields that contain usernames or tags."""
+
+    def setUp(self):
+        super().setUp()
+        for username in ("alice", "albert", "bob"):
+            User.objects.create_user(username=username, email=f"{username}@example.com", password=username)
+        self.login()
+
+    def open(self, url_name, field_id):
+        self.go(reverse(url_name))
+        self.field = self.selenium.find_element(By.ID, field_id)
+
+    def assertSuggestions(self, expected):
+        # Read at once, because the menu is redrawn after each character
+        script = "return [...document.querySelectorAll('.tribute-container li')].map(li => li.textContent);"
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.selenium.execute_script(script) == expected)
+
+    def assertFieldValue(self, value):
+        WebDriverWait(self.selenium, self.timeout).until(lambda _: self.field.get_attribute("value") == value)
+
+    def test_recipients(self):
+        self.open("messaging_create", "id_recipients")
+        self.field.send_keys("al")
+        self.wait_for(".tribute-container li:nth-child(2)")  # albert and alice, in any order
+        self.field.send_keys("ic")
+        self.assertSuggestions(["alice"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("alice ")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.selenium.find_element(By.CSS_SELECTOR, ".tribute-container li").click()
+        self.assertFieldValue("alice bob ")
+
+    def test_author(self):
+        self.open("search", "id_author")
+        self.field.send_keys("bo")
+        self.assertSuggestions(["bob"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("bob")
+
+    def test_tags(self):
+        for i, tags in enumerate(["python django", "python", "pypi"]):
+            BlogPost.objects.create(
+                title=f"Billet {i}",
+                author=self.user,
+                tags=tags,
+                abstract="Résumé",
+                status=BlogPost.STATUS_PUBLISHED,
+                date_published=timezone.now(),
+            )
+        self.open("blog_tags", "id_tags")
+        self.field.send_keys("jeu ")
+        self.sleep(0.05)  # Let Tribute.js handle the end of the word
+        self.field.send_keys("py")
+        self.assertSuggestions(["python (2)", "pypi (1)"])
+        self.field.send_keys(Keys.ENTER)
+        self.assertFieldValue("jeu python ")
+
+
 class TagCloudTests(FrontendSeleniumTests):
-    """jQuery tagcloud on the list of tags."""
+    """Cloud of tags on the list of tags."""
 
     def setUp(self):
         super().setUp()
@@ -135,17 +201,12 @@ class TagCloudTests(FrontendSeleniumTests):
         return self.selenium.execute_script(
             "var sizes = {};"
             "document.querySelectorAll('#tag_list a[data-tag]').forEach(function (a) {"
-            "  sizes[a.dataset.tag] = parseFloat(a.style.fontSize);"
+            "  sizes[a.dataset.tag] = parseFloat(getComputedStyle(a).fontSize);"
             "});"
             "return sizes;"
         )
 
     def test_tags_are_sized_by_popularity(self):
-        # The tagcloud plugin sets the sizes once the page scripts have run: wait until every tag has one
-        # (parseFloat of an empty fontSize gives NaN, returned as None by Selenium).
-        WebDriverWait(self.selenium, self.timeout).until(
-            lambda _: (sizes := self.read_tag_sizes()) and all(size is not None for size in sizes.values())
-        )
         sizes = self.read_tag_sizes()
         self.assertEqual(set(sizes), {"python", "django", "linux"})
         self.assertGreater(sizes["python"], sizes["django"])
@@ -166,7 +227,7 @@ class TooltipTests(FrontendSeleniumTests):
 
     def test_tooltip_shown_on_hover(self):
         self.go()
-        archives = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2 a[data-bs-toggle='tooltip']")
+        archives = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2 a[data-bs-toggle='tooltip']")
         ActionChains(self.selenium).move_to_element(archives).perform()
 
         tooltip = self.wait_for(".tooltip.show")
@@ -174,21 +235,67 @@ class TooltipTests(FrontendSeleniumTests):
 
 
 class NavbarTests(FrontendSeleniumTests):
-    """Bootstrap navbar: menus open on hover, and the navbar hides when scrolling down."""
+    """Bootstrap navbar: menus open on hover or with a click, and the navbar hides when scrolling down."""
 
-    def test_menu_opens_on_hover(self):
-        self.go()
-        toggle = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[0]
-        ActionChains(self.selenium).move_to_element(toggle).perform()
-        menu = self.wait_for("#navbarA-collapse .dropdown-menu.show")
-        self.assertIn("Liste des billets", menu.text)
+    def move_to(self, element):
+        ActionChains(self.selenium).move_to_element(element).perform()
 
-        # Leave the menu for an element far from it (the menu may cover the first title of the page)
-        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
-        ActionChains(self.selenium).move_to_element(outside).perform()
+    def assertOpened(self, *names):
+        menus = self.selenium.find_elements(By.CSS_SELECTOR, "#navbar .dropdown")
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.invisibility_of_element_located((By.CSS_SELECTOR, "#navbarA-collapse .dropdown-menu.show"))
+            lambda _: (
+                [
+                    menu.find_element(By.CSS_SELECTOR, ".dropdown-toggle").text.strip()
+                    for menu in menus
+                    if menu.find_element(By.CSS_SELECTOR, ".dropdown-menu").is_displayed()
+                ]
+                == list(names)
+            )
         )
+
+    def test_menus(self):
+        """
+        A menu opens on hover until the pointer leaves it, or with a click until another one.
+        """
+        self.go()
+        posts, board = self.selenium.find_elements(By.CSS_SELECTOR, "#navbarA-collapse .dropdown-toggle")[:2]
+        # An element far from the menus (they may cover the first title of the page)
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
+
+        self.move_to(posts)
+        self.assertOpened("Billets")
+        self.move_to(self.selenium.find_element(By.LINK_TEXT, "Liste des billets"))
+        self.assertOpened("Billets")
+        self.move_to(board)
+        self.assertOpened("Discussions")
+        self.move_to(outside)
+        self.assertOpened()
+
+        # It stays open when the pointer leaves it, even to another menu
+        posts.click()
+        self.assertOpened("Billets")
+        self.move_to(board)
+        self.assertOpened("Billets")
+        self.move_to(outside)
+        self.assertOpened("Billets")
+        outside.click()
+        self.assertOpened()
+
+        # A second click closes it, although the pointer is still over it, and it can be opened on hover again
+        posts.click()
+        self.assertOpened("Billets")
+        posts.click()
+        self.assertOpened()
+        self.move_to(outside)
+        self.move_to(posts)
+        self.assertOpened("Billets")
+
+        # A click on another menu replaces it
+        posts.click()
+        board.click()
+        self.assertOpened("Discussions")
+        ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform()
+        self.assertOpened()
 
     def test_navbar_hides_on_scroll_down_and_shows_on_scroll_up(self):
         self.go()
@@ -200,6 +307,93 @@ class NavbarTests(FrontendSeleniumTests):
 
         self.selenium.execute_script("window.scrollTo(0, 500);")
         WebDriverWait(self.selenium, self.timeout).until(lambda _: "navbar-hidden" not in navbar.get_attribute("class"))
+
+
+class MobileNavbarTests(FrontendSeleniumTests):
+    """Navbar on small screens: the menu of the site is at the left, the bell and the account are at the right."""
+
+    TOGGLES = {
+        "site": ".navbar-toggler",
+        "notifications": "#notifications_toggle",
+        "account": ".account .dropdown-toggle",
+    }
+    MENUS = {
+        "site": "#navbarA-collapse.show",
+        "notifications": ".notifications .list.show",
+        "account": ".account .dropdown-menu.show",
+    }
+
+    def setUp(self):
+        super().setUp()
+        size = self.selenium.get_window_size()
+        self.addCleanup(self.selenium.set_window_size, size["width"], size["height"])
+        self.selenium.set_window_size(500, 900)
+
+    def position(self, css_selector):
+        return self.selenium.find_element(By.CSS_SELECTOR, css_selector).rect["x"]
+
+    def click(self, css_selector):
+        self.wait_for(css_selector).click()
+
+    def assertOpened(self, *names):
+        for name, css_selector in self.MENUS.items():
+            with self.subTest(menu=name):
+                condition = EC.visibility_of_element_located((By.CSS_SELECTOR, css_selector))
+                wait = WebDriverWait(self.selenium, self.timeout)
+                (wait.until if name in names else wait.until_not)(condition)
+        # Bootstrap ignores the clicks during the animation of the menu of the site
+        WebDriverWait(self.selenium, self.timeout).until_not(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#navbar .collapsing"))
+        )
+
+    def test_menus(self):
+        Notification.objects.create(recipient=self.user, app="test", key="1", title="Bonjour")
+        self.login()
+        self.wait_for(self.TOGGLES["notifications"])
+        selectors = [self.TOGGLES["site"], ".navbar .brand", self.TOGGLES["notifications"], self.TOGGLES["account"]]
+        positions = [self.position(selector) for selector in selectors]
+        self.assertEqual(positions, sorted(positions))
+
+        # Each menu replaces the previous one
+        for name in ("account", "site", "notifications", "account", "notifications", "site"):
+            self.click(self.TOGGLES[name])
+            self.assertOpened(name)
+
+        # They stay open when the pointer moves, until a click on their button or elsewhere, or Escape
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
+        self.click(self.TOGGLES["site"])
+        self.assertOpened()
+        for name in self.TOGGLES:
+            for close in (
+                lambda name=name: self.click(self.TOGGLES[name]),
+                outside.click,
+                ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform,
+            ):
+                self.click(self.TOGGLES[name])
+                self.assertOpened(name)
+                ActionChains(self.selenium).move_to_element(outside).perform()
+                self.assertOpened(name)
+                close()
+                self.assertOpened()
+
+    def test_account_menu(self):
+        self.login()
+        self.click(self.TOGGLES["account"])
+        self.assertIn("Voir mon profil", self.wait_for(self.MENUS["account"]).text)
+        navbar = self.selenium.find_element(By.ID, "navbar")
+        self.assertLess(navbar.size["height"], 60)  # the menu is below the navbar, not in it
+
+    def test_logged_out(self):
+        self.go()
+        self.assertEqual(self.selenium.find_elements(By.CSS_SELECTOR, self.TOGGLES["account"]), [])
+        self.click(self.TOGGLES["site"])
+        self.assertIn("Discussions", self.wait_for(self.MENUS["site"]).text)
+        with self.wait_for_page_load():
+            self.click(".account .nav-link")
+        self.assertTrue(self.selenium.current_url.endswith(reverse("auth_login")))
+        with self.wait_for_page_load():
+            self.click(".navbar .brand")
+        self.assertEqual(self.selenium.current_url, self.live_server_url + reverse("homepage"))
 
 
 class ContribMessageTests(FrontendSeleniumTests):
@@ -215,6 +409,43 @@ class ContribMessageTests(FrontendSeleniumTests):
         WebDriverWait(self.selenium, self.timeout).until(
             EC.invisibility_of_element_located((By.CSS_SELECTOR, ".contrib-messages .alert-info"))
         )
+
+
+class SeasonalThemeAnnouncementTests(FrontendSeleniumTests):
+    """Announcement of the seasonal theme, to the members who chose another theme."""
+
+    def setUp(self):
+        super().setUp()
+        self.user.profile.theme = "style"
+        self.user.profile.save()
+
+        patcher = mock.patch("helpers.themes.today", return_value=datetime.date(2026, 10, 31))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # The browser is shared by the tests
+        self.addCleanup(self.selenium.delete_cookie, "seasonal_theme_dismissed")
+
+    def test_announcement_stays_dismissed(self):
+        self.login()
+        announcement = self.wait_for("#seasonal-theme")
+        self.assertIn("Halloween", announcement.text)
+
+        # It comes back as long as it is not dismissed
+        self.go(reverse("board_latests"))
+        self.wait_for("#seasonal-theme .btn-close").click()
+        WebDriverWait(self.selenium, self.timeout).until(
+            EC.invisibility_of_element_located((By.CSS_SELECTOR, "#seasonal-theme"))
+        )
+
+        for name in ("board_latests", "homepage", "profile_edit"):
+            with self.subTest(page=name):
+                self.go(reverse(name))
+                self.wait_for(".navbar .account")
+                self.assertEqual(self.selenium.find_elements(By.ID, "seasonal-theme"), [])
+
+        # Not a session cookie: it is still there after the browser is closed, until the end of the period
+        cookie = self.selenium.get_cookie("seasonal_theme_dismissed")
+        self.assertGreater(cookie["expiry"], time.time() + datetime.timedelta(days=6).total_seconds())
 
 
 class MarkupToolbarTests(FrontendSeleniumTests):
@@ -376,7 +607,6 @@ class EmojiPickerTests(FrontendSeleniumTests):
     def test_markdown_inserts_an_emoji(self):
         picker = self.open_picker(reverse("blog_draft_create"), "id_abstract")
         self.click_in(picker, ".emoji-list button[title='visage rieur']")
-        self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), "😀")
 
     def test_markdown_has_no_smiley(self):
@@ -387,13 +617,11 @@ class EmojiPickerTests(FrontendSeleniumTests):
     def test_bbcode_inserts_a_smiley(self):
         picker = self.open_picker(reverse("board_create"), "id_text")
         self.click_in(picker, ".emoji-list button[title='lol']")
-        self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":lol: ")
 
     def test_bbcode_inserts_an_emoticon(self):
         picker = self.open_picker(reverse("board_create"), "id_text")
         self.click_in(picker, ".emoji-list button[title='smile']")
-        self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), ":-) ")
 
     def test_frequent_emojis(self):
@@ -407,6 +635,7 @@ class EmojiPickerTests(FrontendSeleniumTests):
 
         # The ones of the user come first
         self.click_in(picker, ".emoji-list button[title='applause']")
+        self.button.click()
         self.assertPickerClosed()
         self.button.click()
         self.assertEqual(get_names()[:3], ["applause", "smile", "wink"])
@@ -426,24 +655,25 @@ class EmojiPickerTests(FrontendSeleniumTests):
         search.send_keys("licorne")
         self.wait_for(".emoji-list button[title*='licorne']")
         search.send_keys(Keys.ENTER)
-        self.assertPickerClosed()
         self.assertEqual(self.textarea.get_attribute("value"), "🦄")
 
     def test_skin_tone_is_kept(self):
         def select_thumb():
             self.click_in(self.wait_for(".emoji-picker"), "[data-group='1']")
             self.click_in(self.wait_for(".emoji-picker"), ".emoji-list button[title='pouce vers le bas']")
-            self.assertPickerClosed()
 
         picker = self.open_picker(reverse("board_create"), "id_text")
         self.click_in(picker, ".emoji-tone")
         self.click_in(picker, ".emoji-tones button[title='Moyen']")
         select_thumb()
+        # Kept when the picker is opened again
+        self.button.click()
+        self.assertPickerClosed()
         self.button.click()
         select_thumb()
         self.assertEqual(self.textarea.get_attribute("value"), "👎🏽👎🏽")
 
-    def test_picker_is_between_the_navbar_and_the_toolbar(self):
+    def test_picker_is_above_the_toolbar(self):
         # The page with the least room above the toolbar
         thread = Thread.objects.create(title="Test", slug="test")
         BoardMessage(author=self.user, thread=thread, text="Hello").save()
@@ -453,9 +683,11 @@ class EmojiPickerTests(FrontendSeleniumTests):
 
         self.open_picker(url, "id_text")
         popup = self.selenium.find_element(By.CSS_SELECTOR, ".emoji-popup-content").rect
-        navbar = self.selenium.find_element(By.CSS_SELECTOR, ".navbar").rect
         toolbar = self.selenium.find_element(By.CSS_SELECTOR, ".markup-toolbar").rect
-        self.assertGreaterEqual(popup["y"], navbar["y"] + navbar["height"])
+        self.assertGreaterEqual(popup["y"], 0)
+        # Over the navbar: the categories can be clicked
+        self.click_in(self.selenium, ".emoji-tabs [data-group='3']")
+        self.wait_for(".emoji-list button[title='tête de singe']")
         self.assertLessEqual(popup["y"] + popup["height"], toolbar["y"] + 1)
 
         # Not wider than the buttons of the toolbar
@@ -472,22 +704,23 @@ class EmojiPickerTests(FrontendSeleniumTests):
         self.scroll_to(submit)
         # The browser refuses the empty form, and gives the focus to its first field
         submit.click()
-        self.assertPickerClosed()
         self.assertEqual(self.selenium.switch_to.active_element.get_attribute("name"), "title")
 
-    def test_picker_can_be_closed(self):
-        self.open_picker(reverse("board_create"), "id_text")
+    def test_picker_stays_open_until_it_is_closed(self):
+        picker = self.open_picker(reverse("board_create"), "id_text")
+        self.click_in(picker, ".emoji-list button[title='lol']")
+        self.click_in(picker, ".emoji-list button[title='smile']")
+        self.assertEqual(self.textarea.get_attribute("value"), ":lol: :-) ")
+        outside = self.selenium.find_element(By.CSS_SELECTOR, ".minichat h2")
+        self.scroll_to(outside)
+        outside.click()
+        self.assertTrue(picker.is_displayed())
+
+        self.scroll_to(self.button)
         self.button.click()
         self.assertPickerClosed()
 
         self.button.click()
         self.wait_for(".emoji-picker")
         ActionChains(self.selenium).send_keys(Keys.ESCAPE).perform()
-        self.assertPickerClosed()
-
-        self.button.click()
-        self.wait_for(".emoji-picker")
-        outside = self.selenium.find_element(By.CSS_SELECTOR, "#minichat h2")
-        self.scroll_to(outside)
-        outside.click()
         self.assertPickerClosed()

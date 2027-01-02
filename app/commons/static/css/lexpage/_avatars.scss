@@ -1,14 +1,18 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Avatar */
 // The size is set with --avatar-size, never with width and height: the themes whose avatars have another shape, or a
 // decoration, compute it from this size.
 .avatar {
-  --avatar-size: 80px;
+  --avatar-size: #{$avatar-size};
   width: var(--avatar-size);
   height: var(--avatar-size);
   border: $avatar-border;
   border-radius: 50%;
   box-shadow: $avatar-shadow;
-  background-color: $tint-strong;
+  background-color: $info-bg-subtle;
   transition: border-radius 0.4s ease-out;
 
   &:hover {
@@ -16,97 +20,16 @@
   }
 
   &.smallavatar {
-    --avatar-size: 40px;
+    --avatar-size: #{$avatar-size-small};
   }
 
   &.verysmallavatar {
-    --avatar-size: 30px;
+    --avatar-size: #{$avatar-size-very-small};
   }
 
   &.smallavatar, &.verysmallavatar {
     &:hover {
       border-radius: $border-radius-sm;
     }
-  }
-
-  &.incognito{
-    position:relative;
-    left:-70px;
-    top:-20px;
-    margin-right:-70px;
-    background: none;
-    border: none;
-    box-shadow: none;
-  }
-}
-
-/*********** List of the profiles */
-.profile-list {
-  display: grid;
-  // As many columns as the screen can hold: 3 on most phones
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 20px 8px;
-  margin: 10px 0 20px;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-
-  @include media-breakpoint-up(md) {
-    grid-template-columns: repeat(5, 1fr);
-  }
-
-  a {
-    display: block;
-    overflow-wrap: anywhere;  // long usernames
-  }
-
-  .avatar {
-    display: block;
-    margin: 0 auto 6px;
-  }
-}
-
-/*********** Suggestions: autocomplete (authors, tags) and mentions (Tribute.js) */
-.autocomplete-suggestions, .tribute-container {
-  @include popup;
-  overflow: auto;
-  cursor: default;
-
-  strong {
-    font-weight: normal;
-    color: $link-color;
-  }
-}
-
-.autocomplete-suggestion, .tribute-container li {
-  padding: $padding-xs-vertical $padding-xs-horizontal;
-  white-space: nowrap;
-}
-
-.autocomplete-suggestion {
-  overflow: hidden;
-}
-
-.autocomplete-selected, .tribute-container li.highlight {
-  background: $tint-strong;
-}
-
-.tribute-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-height: 300px;
-  max-width: 500px;
-  display: block;
-  z-index: 9999;
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    cursor: pointer;
   }
 }

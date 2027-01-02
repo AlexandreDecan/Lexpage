@@ -1,8 +1,10 @@
 import re
 
-from commons.templatetags.markup_markdown import blogpost_markdown
 from django import forms
 from django.template.defaultfilters import striptags, truncatechars, truncatewords
+from django.urls import reverse_lazy
+
+from commons.templatetags.markup_markdown import blogpost_markdown
 from helpers.regex import RE_HASHTAG, RE_URL
 
 from .models import BlogPost
@@ -22,10 +24,14 @@ def clean_tags(tagstr):
     return tags
 
 
+# Suggestions of tags, see autocomplete.js
+TAGS_ATTRS = {"data-suggest-url": reverse_lazy("blog_api_tags"), "data-suggest-multiple": True}
+
+
 class SearchByTagsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["tags"].widget.attrs.update({"class": "tags_complete"})
+        self.fields["tags"].widget.attrs.update(TAGS_ATTRS)
 
     def clean_tags(self):
         tags = clean_tags(self.cleaned_data["tags"])
@@ -42,7 +48,6 @@ class QuickShareForm(forms.Form):
         widget=forms.Textarea(
             attrs={
                 "class": "quickshare-input markup-input markup-input-markdown",
-                "rows": 2,
             }
         ),
     )
@@ -95,8 +100,8 @@ class UserCreatePostForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["tags"].widget.attrs.update({"class": "tags_complete"})
-        self.fields["abstract"].widget.attrs.update({"rows": 2, "class": "markup-input markup-input-markdown"})
+        self.fields["tags"].widget.attrs.update(TAGS_ATTRS)
+        self.fields["abstract"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
         self.fields["text"].widget.attrs.update({"class": "markup-input markup-input-markdown"})
 
     def clean_tags(self):

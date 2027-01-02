@@ -1,9 +1,13 @@
+@use "sass:color";
+@use "../bootstrap" as *;
+@use "../lexpage/variables" as *;
+
 @import url("//fonts.googleapis.com/css?family=Frijole");
 
 .navbar {
   background-image: linear-gradient(#341904, color.adjust($brand-primary, $lightness: 10%));
 
-  .navbar-brand {
+  .brand {
     font-family: $title-font-family;
     font-size: $font-size-lg * 1.4;
     white-space: nowrap;
@@ -25,33 +29,69 @@
   object-fit: cover;
 }
 
-// Taller avatars: moved up, away from the number of comments of the short cards
-.quickshare-list .quickshare-content .post-avatar {
+// Taller avatars: moved up, away from the number of comments of the short cards, and overflowing below the messages of
+// the minichat
+.post-card > a {
   top: 4px;
 }
 
-// As tall as the round avatars of the other themes, so that the field stays on one line
-.quickshare-list .quickshare-form-content .avatar {
-  --avatar-size: 24px;
+// Centered on the short cards, that only have one line
+@include media-breakpoint-down(md) {
+  .post-card.short > a {
+    top: -3px;
+  }
+}
+
+.minichat .entry .avatar {
+  margin-bottom: -6px;
+}
+
+.quickshare-form {
+  padding-left: 12px;  // the corners of the tombstone do not overflow from the rounded border
+
+  // As tall as the round avatars of the other themes, so that the field stays on one line
+  .avatar {
+    --avatar-size: 32px;
+  }
 }
 
 /*********** Pumpkins behind the buttons that only have an icon */
-h2 .btn, .markup-toolbar .btn-group .btn, #minichat_form .btn {
+h2 .btn, .markup-toolbar .btn-group .btn, .minichat form .input-group .btn {
   border: none;
   background-image: url("/static/images/halloween/icon.png");
   background-color: transparent;
   background-size: 2.1em;
-  padding: 0.8em;
+  padding: .95em .8em .65em;  // the icon is at the center of the pumpkin, below the one of the button
   min-width: 2em;
   min-height: 1em;
   background-repeat: no-repeat;
   background-position-x: 50%;
   background-position-y: 4px;
+
+  // The pumpkin lights up
+  &:hover, &:focus-visible {
+    color: $brand-primary;
+    background-image: url("/static/images/halloween/icon-lit.png");
+    background-color: transparent;
+  }
+}
+
+// The pumpkins replace the groups
+form .markup-toolbar .btn-group::after {
+  content: none;
+}
+
+// The pumpkins are wider than the buttons of the other themes: they are closer to each other on phones, and even more
+// on the smallest ones (see _markup.scss)
+@media (min-width: 341px) and (max-width: 420px) {
+  .markup-toolbar:not(.markup-toolbar-expanded) .btn-group .btn {
+    padding-inline: 6px;
+  }
 }
 
 // Smaller pumpkins next to the titles
 h2 .btn {
-  padding: .5em .4em;
+  padding: .65em .4em .35em;
   background-size: 1.9em;
   background-position: center;
 }

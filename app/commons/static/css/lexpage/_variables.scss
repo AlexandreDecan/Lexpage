@@ -1,13 +1,20 @@
 //
 // Variables
-// Loaded after the brand colors of the theme and before the Bootstrap variables. Variables with !default can be
-// set by a theme, in its _brandcolors.scss.
-// the Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
+// Used by every style, and by the Bootstrap variables (see _bootstrap.scss). Variables with !default can be set by a
+// theme, in its _brandcolors.scss.
+// The Bootstrap values set here keep the look Lexpage had with Bootstrap 3.
 // --------------------------------------------------
+
+@use "sass:color";
 
 
 //== Colors
 //
+
+// Brand colors of the Lexpage theme, that the other themes replace
+$brand-primary:         color.adjust(#2c4250, $lightness: 10%) !default;
+$brand-primary-alt:     color.adjust(#1565c0, $lightness: -10%) !default;
+$brand-info:            #5a7ea8 !default;
 
 $gray-base:              #000 !default;
 $gray-darker:            color.adjust($gray-base, $lightness: 13.5%) !default; // #222
@@ -29,19 +36,15 @@ $min-contrast-ratio:    2.5;
 // Roles of the colors:
 // - $brand-primary: titles, main buttons;
 // - $brand-primary-alt: navbar and top of the blocks, links, focus of the fields;
-// - $tint, with a $line border: contents (messages, minichat, posts, wells), see the surface mixin;
-// - white, with a $line border: fields and secondary buttons;
-// - $tint-strong: small buttons and hovered elements.
-// Tints of the brand colors. $info-text is $brand-info, dark enough for small text: a theme whose $brand-info is
-// light or translucent has to set it, as well as $icon-color.
-$tint:                  color.mix($brand-primary-alt, white, 4%) !default;  // resting surfaces
-$tint-strong:           color.mix($brand-primary-alt, white, 9%) !default;  // small buttons, hovered surfaces
-$line:                  color.mix($brand-primary, white, 17%) !default;     // hairlines
+// - $well-bg, with a $border-color border: contents (messages, minichat, posts, wells), see the surface mixin;
+// - white, with a $border-color border: fields and secondary buttons;
+// - $info-bg-subtle, that Bootstrap computes from $info: small buttons and hovered elements ($info-border-subtle for the
+//   elements that already have this background).
+// $brand-info is the color of the icons, and has to be readable on white.
+$well-bg:               color.mix($brand-primary-alt, white, 4%) !default;  // messages, posts, wells
+$border-color:          color.mix($brand-primary, white, 17%) !default;  // also used by Bootstrap
 $new-message-color:     color.adjust($danger, $lightness: 5%) !default;       // bar of the new messages and posts
-$info-text:             color.adjust($brand-info, $lightness: -10%) !default;
-$icon-color:            $brand-info !default;                               // icon buttons, icons of the menus
-$icon-button-bg:        transparent !default;
-$info:                  $icon-color;                                        // readable, contrary to $brand-info
+$info:                  $brand-info;
 
 
 //== Scaffolding
@@ -100,7 +103,7 @@ $padding-large-horizontal:  16px;
 
 
 //== Grid
-// Bootstrap 3 gutters and container widths. Its breakpoints were 768px (sm), 992px (md) and 1200px (lg):
+// Bootstrap 3 gutters and container widths, but the largest one. Its breakpoints were 768px (sm), 992px (md) and 1200px (lg):
 // they are Bootstrap 5's md, lg and xl.
 
 $grid-gutter-width:       30px;
@@ -108,14 +111,16 @@ $container-max-widths: (
   sm: 100%,
   md: 750px,
   lg: 970px,
-  xl: 1170px
+  xl: 1230px
 );
+// Width of the sidebar on the largest screens. On the other ones, it is a column of the grid.
+$sidebar-width:           290px;
 
 
 //== Components
 //
 
-$border-radius-sm:          4px !default;   // extra small buttons, corner of a bubble next to its author
+$border-radius-sm:          4px !default;   // small buttons, corner of a bubble next to its author
 $border-radius:             8px !default;   // items of the menus, small popups
 $border-radius-control:     9px !default;   // buttons, fields, links of the navbar, rows of the lists, quotes
 $border-radius-lg:          14px !default;  // surfaces (messages, posts, wells) and menus
@@ -127,16 +132,23 @@ $block-border-width:        4px;            // colored top of the content blocks
 $soft-shadow:               0 6px 20px rgba(0, 0, 0, .25);
 $soft-shadow-light:         0 2px 8px rgba(0, 0, 0, .12);
 $block-shadow:              0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .22);
+// Sizes of the avatars: default one, .smallavatar and .verysmallavatar
+$avatar-size:               80px;
+$avatar-size-small:         40px;
+$avatar-size-very-small:    30px;
 // White ring and shadow around the avatars, whose image may be white or transparent
 $avatar-border:             2px solid white !default;
 $avatar-shadow:             0 0 0 1px rgba(0, 0, 0, .1), 0 1px 4px rgba(0, 0, 0, .35) !default;
+// Avatars displayed for each thread in the lists of threads, except on small screens. At most 10, the number of avatars
+// sent by the template (see board/_thread_inlist.html)
+$threadlist-avatars:        6 !default;
 $menu-shadow:               0 2px 6px rgba($gray-darker, .12), 0 16px 40px rgba($gray-darker, .28);
 
 
 //== Buttons
 //
 
-$btn-default-color:              $info-text;
+$btn-default-color:              $gray-light;
 // Vertical position of the icons in the buttons, which depends on the font (see _components.scss):
 // centered for the system font (measured with Noto Sans, the system font of Linux)
 $btn-icon-vertical-align:        0.0625em !default;
@@ -160,10 +172,10 @@ $dropdown-border-width:          0;
 $dropdown-border-radius:         $border-radius-lg;
 $dropdown-item-padding-y:        6px;
 $dropdown-item-padding-x:        12px;
-$dropdown-header-color:          $info-text;
+$dropdown-header-color:          $gray-light;
 $dropdown-link-color:            $body-color;
 $dropdown-link-hover-color:      $brand-primary-alt;
-$dropdown-link-hover-bg:         $tint-strong;
+$dropdown-link-hover-bg:         var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
 $dropdown-link-active-color:     #fff;
 $dropdown-link-active-bg:        $brand-primary-alt;
 
@@ -193,17 +205,17 @@ $pagination-bg:                        transparent;
 $pagination-border-color:              $mutedColor;
 
 $pagination-hover-color:               $brand-primary-alt;
-$pagination-hover-bg:                  $tint-strong;
-$pagination-hover-border-color:        $icon-color;
+$pagination-hover-bg:                  var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
+$pagination-hover-border-color:        $info;
 
 $pagination-focus-color:               white;
-$pagination-focus-bg:                  $icon-color;
+$pagination-focus-bg:                  $info;
 
 $pagination-active-color:              $brand-primary-alt;
-$pagination-active-bg:                 $tint-strong;
+$pagination-active-bg:                 var(--bs-info-bg-subtle);  // $info-bg-subtle, not defined yet
 $pagination-active-border-color:       transparent;
 
-$pagination-disabled-color:            $gray-light;
+$pagination-disabled-color:            $mutedColor;
 $pagination-disabled-bg:               transparent;
 $pagination-disabled-border-color:     $mutedColor;
 

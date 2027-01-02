@@ -1,7 +1,8 @@
-from commons import search
-from commons.forms_search import SearchForm
 from django.shortcuts import render
 from django.views.generic import View
+
+from commons import search
+from commons.forms_search import SearchForm
 
 
 class SearchView(View):

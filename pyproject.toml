@@ -11,8 +11,6 @@ dependencies = [
     # PostgreSQL and Redis everywhere: development, CI and production.
     "psycopg[binary]>=3.3,<4",
     "redis>=8.2.1,<9",
-    "rjsmin>=1.2,<2",
-    "rcssmin>=1.2,<2",
 ]
 
 [dependency-groups]
@@ -20,6 +18,7 @@ dev = [
     "coverage>=7.18,<8",
     "ruff>=0.17.8,<0.18",
     "selenium>=4.54,<5",
+    "tblib>=3.2.2,<4",
 ]
 prod = [
     "gunicorn>=27.0.1,<28",
@@ -32,9 +31,14 @@ package = false
 target-version = "py314"
 line-length = 120
 extend-exclude = ["app/*/migrations/*"]
+src = ["app"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.isort]
+# Otherwise mistaken for the profile module of the standard library
+known-first-party = ["profile"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/settings_*.py" = ["F403", "F405"]

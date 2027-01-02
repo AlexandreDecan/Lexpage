@@ -6,9 +6,12 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.text import slugify
 from django.utils.timezone import now
+
 from helpers.regex import RE_BARE_URL
+from notifications.models import Notification
 
 POST_ICONS = {
     "achat": "fa-solid fa-cart-shopping",
@@ -16,17 +19,17 @@ POST_ICONS = {
     "argent": "fa-solid fa-money-bill-1",
     "amour": "fa-solid fa-heart",
     "android": "fa-solid fa-mobile-screen-button",
-    "animaux": "fa-solid fa-bug",
+    "animaux": "fa-solid fa-paw",
     "animation": "fa-solid fa-film",
     "archive": "fa-solid fa-box-archive",
-    "astuces": "fa-solid fa-key",
+    "astuces": "fa-regular fa-lightbulb",
     "bd": "fa-regular fa-comment",
     "bière": "fa-solid fa-beer-mug-empty",
-    "blague": "fa-regular fa-face-smile",
+    "blague": "fa-regular fa-face-laugh-squint",
     "bouffe": "fa-solid fa-utensils",
     "cadeau": "fa-solid fa-gift",
     "calendrier": "fa-solid fa-calendar-days",
-    "carte": "fa-solid fa-location-dot",
+    "carte": "fa-regular fa-map",
     "casse-tête": "fa-solid fa-puzzle-piece",
     "citation": "fa-solid fa-quote-right",
     "clavier": "fa-regular fa-keyboard",
@@ -39,21 +42,21 @@ POST_ICONS = {
     "énigme": "fa-solid fa-puzzle-piece",
     "femme": "fa-solid fa-person-dress",
     "film": "fa-solid fa-film",
-    "geek": "fa-solid fa-laptop",
+    "geek": "fa-solid fa-microchip",
     "graphique": "fa-solid fa-chart-column",
     "homme": "fa-solid fa-person",
-    "humour": "fa-regular fa-face-smile",
+    "humour": "fa-regular fa-face-laugh-squint",
     "ios": "fa-solid fa-mobile-screen-button",
     "ipad": "fa-solid fa-tablet-screen-button",
     "iphone": "fa-solid fa-mobile-screen-button",
     "image": "fa-regular fa-image",
-    "internet": "fa-solid fa-earth-americas",
+    "internet": "fa-solid fa-earth-europe",
     "jeu": "fa-solid fa-gamepad",
     "lecture": "fa-solid fa-book",
     "livre": "fa-solid fa-book",
     "maison": "fa-solid fa-house",
     "mobile": "fa-solid fa-mobile-screen-button",
-    "monde": "fa-solid fa-earth-americas",
+    "monde": "fa-solid fa-earth-europe",
     "musique": "fa-solid fa-music",
     "nourriture": "fa-solid fa-utensils",
     "nsfw": "fa-solid fa-triangle-exclamation",
@@ -69,7 +72,7 @@ POST_ICONS = {
     "tablette": "fa-solid fa-tablet-screen-button",
     "téléchargement": "fa-solid fa-download",
     "téléphone": "fa-solid fa-phone",
-    "terre": "fa-solid fa-earth-americas",
+    "terre": "fa-solid fa-earth-europe",
     "vidéo": "fa-solid fa-video",
     "voyage": "fa-solid fa-plane",
     "wifi": "fa-solid fa-signal",
@@ -234,7 +237,8 @@ class BlogPost(models.Model):
 
     def change_status(self, user, new_status):
         """
-        Save the fact that given user has changed the current status to new_status.
+        Save the fact that given user has changed the current status to new_status, and update the
+        notifications of the staff and of the author.
         :param user: User that makes the request
         :param new_status: New status (see STATUS_* constants)
         :return: None
@@ -253,8 +257,51 @@ class BlogPost(models.Model):
         if self.status < BlogPost.STATUS_PUBLISHED <= new_status:
             self.date_published = now()
 
+        already_approved = self.status == BlogPost.STATUS_APPROVED
         self.status = new_status
-        return self.save()
+        self.save()
+
+        # Whatever the new status is, the previous submission has been handled
+        self.pending_notifications().mark_read()
+        if new_status == BlogPost.STATUS_SUBMITTED:
+            self.notify_submission()
+        elif new_status == BlogPost.STATUS_APPROVED and not already_approved:
+            self.notify_approval(user)
+
+    def pending_notifications(self):
+        """
+        Return the notifications that ask the staff to handle this post.
+        """
+        return Notification.objects.filter(app="blog", key=f"pending-{self.pk}")
+
+    def notify_submission(self):
+        """
+        Send a notification to every user in BlogTeam.
+        """
+        for recipient in User.objects.filter(groups__name="BlogTeam"):
+            Notification.objects.get_or_create(
+                recipient=recipient,
+                title="Billet à valider",
+                description=format_html(
+                    "Le billet <em>{}</em> proposé par {} est en attente de validation.", self.title, self.author
+                ),
+                action=reverse("blog_pending_edit", kwargs={"pk": self.pk}),
+                app="blog",
+                key=f"pending-{self.pk}",
+            )
+
+    def notify_approval(self, user):
+        """
+        Warn the author that his post has been accepted EXCEPT if author = user.
+        """
+        if self.author != user:
+            Notification.objects.get_or_create(
+                recipient=self.author,
+                title="Billet bientôt publié !",
+                description=format_html("<em>{}</em>, accepté par {}.", self.title, user.get_username()),
+                app="blog",
+                key=f"approved-{self.pk}",
+            )
 
     def tags_list(self):
         """

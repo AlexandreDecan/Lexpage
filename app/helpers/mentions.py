@@ -1,5 +1,6 @@
 import re
 from contextlib import suppress
+
 from profile.models import ActiveUser
 
 from .regex import RE_ATUSER

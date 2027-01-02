@@ -1,28 +1,29 @@
 //
 // Brand colors, plus the festive accents of the theme
 // --------------------------------------------------
+@use "sass:color";
 
-$brand-primary:         #cb2d3e;
-$brand-primary-alt:     color.adjust(#cb2d3e, $lightness: -10%);
-$brand-info:            color.adjust($brand-primary, $lightness: 25%);
-$danger:                color.adjust($brand-primary, $lightness: -10%);
+$-primary:              #cb2d3e;
+$-primary-alt:          color.adjust($-primary, $lightness: -10%);
 
 // Accents, only used by this theme's background and overrides
 $nowel-gold:            #f2c14e;
 $nowel-snow:            #fdfeff;
 $nowel-snow-shade:      #dbe7f1;
 
-// Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
-$info-text:             $brand-primary-alt;
-$icon-color:            $brand-primary;
+@use "../lexpage/variables" with (
+  $brand-primary:         $-primary,
+  $brand-primary-alt:     $-primary-alt,
+  $brand-info:            $-primary,
 
-// Titles
-$title-font-family:     Damion, cursive;
-$title-border:          none;
-$title-shadow:          0 2px 3px rgba($brand-primary-alt, .2);
-$h2-font-scale:         1.35;
+  // Titles
+  $title-font-family:     (Damion, cursive),
+  $title-border:          none,
+  $title-shadow:          0 2px 3px rgba($-primary-alt, .2),
+  $h2-font-scale:         1.35,
 
-// The red of the other themes would not be visible on this navbar
-$navbar-counter-color:  #4a1018;
-$navbar-counter-bg:     $nowel-gold;
-$navbar-counter-ring:   $brand-primary;
+  // The red of the other themes would not be visible on this navbar
+  $navbar-counter-color:  #4a1018,
+  $navbar-counter-bg:     $nowel-gold,
+  $navbar-counter-ring:   $-primary,
+);

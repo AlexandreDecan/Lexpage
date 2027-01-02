@@ -1,8 +1,21 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /* ************* Markup **/
 
-form textarea.markup-input {
-  @include media-breakpoint-down(md) {
-    height: 8em;
+// Messages of the forum and private ones, posts and quickshares: the fields grow with their content, up to half of the
+// screen to stay above the keyboard of phones. See also _blog.scss (home page) and _minichat.scss.
+.form textarea:is([name="text"], [name="abstract"], [name="content"]) {
+  min-height: 8em;
+  max-height: 50svh;
+  field-sizing: content;
+
+  // Messages of the forum and content of the posts
+  @include media-breakpoint-up(md) {
+    &.markup-input[name="text"] {
+      min-height: 16em;
+    }
   }
 }
 
@@ -24,15 +37,31 @@ form .markup-toolbar {
   margin-bottom:10px;
 
   overflow-x: auto;
-  max-width: 100%;
   white-space: nowrap;
 
+  // Room for the focus ring of the buttons, which are aligned with the textarea
   padding: 4px;
+  margin-inline: -4px;
 
   // On one line that scrolls, with a space between the groups (as with Bootstrap 3, whose .btn-toolbar
   // spaced its groups by 5px; Bootstrap 5 makes it a flexbox without spacing)
   flex-wrap: nowrap;
   gap: 5px;
+
+  // The border is drawn over the buttons: around them, it would make the toolbar wider than the textarea
+  .btn-group {
+    border-radius: $markup-toolbar-radius;
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      border: 1px solid $border-color;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
 
   .btn {
     // The icons and the labels have the same vertical center
@@ -40,8 +69,8 @@ form .markup-toolbar {
     align-items: center;
     justify-content: center;
     min-height: 28px;
-    color: $icon-color;
-    background-color: $tint-strong;
+    color: $info;
+    background-color: $well-bg;
     border: none;
 
     // The browsers draw the icons on a whole pixel, the one above: half a pixel makes it the nearest one
@@ -57,7 +86,7 @@ form .markup-toolbar {
 
     &:hover {
       color: $brand-primary-alt;
-      background-color: color.mix($brand-primary-alt, white, 16%);
+      background-color: $info-bg-subtle;
     }
   }
 
@@ -80,7 +109,6 @@ form .markup-toolbar {
       // The first or the last button of a group may be hidden
       .btn-group {
         overflow: hidden;
-        border-radius: $markup-toolbar-radius;
       }
     }
 
@@ -93,8 +121,15 @@ form .markup-toolbar {
 
       // A touch screen keeps the hover after a tap
       .btn:hover {
-        color: $icon-color;
-        background-color: $tint-strong;
+        color: $info;
+        background-color: $well-bg;
+      }
+    }
+
+    // Small phones: every main button fits, without scrolling
+    @media (max-width: 380px) {
+      &:not(.markup-toolbar-expanded) .btn {
+        padding-inline: 6px;
       }
     }
 
@@ -123,43 +158,13 @@ form .markup-toolbar {
   }
 }
 
-// Background of the nested quotes: the deeper, the darker. $levels are the percentages of the brand color, and the
-// names are darker from the level $dark-names.
-@mixin quote-backgrounds($levels, $dark-names) {
-  $selector: "blockquote";
-  $depth: 1;
-
-  @each $level in $levels {
-    #{$selector} {
-      background-color: color.mix($brand-primary-alt, white, $level);
-    }
-
-    @if $depth == $dark-names {
-      #{$selector} cite {
-        color: color.adjust($info-text, $lightness: -8%);
-      }
-    }
-
-    $selector: "#{$selector} blockquote";
-    $depth: $depth + 1;
-  }
-}
-
-.markdown, .bbcode {
-  @include quote-backgrounds(4% 11% 18% 25%, 3);
-}
-
-// One level darker, over the background of the messages and of the preview
-.board-message .bbcode, .markup-preview {
-  @include quote-backgrounds(11% 18% 25% 32%, 2);
-}
-
 .markdown, .bbcode {
   blockquote {
     margin: 12px 0;
     padding: 10px 16px;
     font-size: inherit;
-    border-left: 3px solid $icon-color;
+    background-color: rgba($info, .1);  // translucent: nested quotes are darker and darker
+    border-left: 3px solid $info;
     border-radius: 0 $border-radius-control $border-radius-control 0;
 
     cite {
@@ -168,7 +173,6 @@ form .markup-toolbar {
       font-size: $font-size-sm;
       font-style: normal;
       font-weight: bold;
-      color: $info-text;
     }
   }
 

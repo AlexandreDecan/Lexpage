@@ -1,5 +1,6 @@
 from django.contrib.flatpages.views import flatpage
 from django.urls import include, path, re_path
+
 from helpers.views import CurrentMonthRedirectView
 
 from .api import TagsListView
@@ -49,7 +50,7 @@ urlpatterns = [
         CurrentMonthRedirectView.as_view(pattern_name="blog_archives"),
         name="blog_archives",
     ),
-    path("archives/<int:year>/<int:month>/", PostListView.as_view(month_format="%m"), name="blog_archives"),
+    path("archives/<int:year>/<int:month>/", PostListView.as_view(), name="blog_archives"),
     path("<int:pk>/", include(post_patterns)),
     path("<int:pk>-<slug:slug>/", include(post_patterns)),
     path("quickshare/", QuickShareCreateView.as_view(), name="blog_quickshare_create"),

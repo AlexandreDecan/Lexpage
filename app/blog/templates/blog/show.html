@@ -9,35 +9,34 @@
     {% load markup_markdown %}
     {% load smiley %}
     {% load humanize %}
+    {% load misc %}
 
     <div class="post-show">
-        <div class="post-avatar">
-            <a href="{% url 'profile_show' post.author %}">
-                <img title="{{ post.author.username }}" src="{{ post.author.profile.avatar }}" class="avatar"/>
-                <span>{{ post.author.username }}</span>
-            </a>
-        </div>
+        <a class="author" href="{% url 'profile_show' post.author %}">
+            <img title="{{ post.author.username }}" src="{{ post.author.profile.avatar }}" class="avatar"/>
+            <span>{{ post.author.username }}</span>
+        </a>
 
-        <div class="post-tags">
-            <span class="fa-solid fa-tags"></span>
-            {% for tag in post.tags_list %}
-                <a href="{% url 'blog_tags' tag %}">{{ tag }}</a>{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        </div>
+        <div class="metadata">
+            <div class="tags">
+                <span class="fa-solid fa-tags"></span>
+                {% for tag in post.tags_list %}
+                    <a href="{% url 'blog_tags' tag %}">{{ tag }}</a>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </div>
 
-        <div class="post-date">
-            <span class="fa-regular fa-clock"></span>
-            {{ post.date_published|naturalday:'l j F'|capfirst }} à {{ post.date_published|time }}
-        </div>
+            <div class="date">
+                <span class="fa-regular fa-clock"></span>
+                {{ post.date_published|naturalday:'l j F'|capfirst }} à {{ post.date_published|time }}
+            </div>
 
-        <div class="post-comment">
-            <i class="fa-solid fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
-                {% with post.blogboardlink.thread.number as count %}
-                    {{ count|default:0 }} commentaire{{ count|pluralize }}</a>
-                {% endwith %}
+            {% with post.blogboardlink.thread.number|default:0 as number %}
+            <div class="comments">
+                <i class="fa-{% if number == 0 %}regular{% else %}solid{% endif %} fa-comments"></i><a href="{% url 'blog_post_comments' post.pk %}">
+                    {{ number }} commentaire{{ number|pluriel }}</a>
+            </div>
+            {% endwith %}
         </div>
-
-        {% include "blog/_share.html" %}
 
         <h3>
             {{ post.title }}
@@ -46,11 +45,11 @@
             {% endif %}
 
         </h3>
-        <div class="post-abstract markdown">
+        <div class="abstract markdown">
             {{ post.abstract|markdown|smiley }}
         </div>
         {% if post.text %}
-            <div class="post-text markdown">
+            <div class="text markdown">
                 {{ post.text|markdown|smiley }}
             </div>
         {% endif %}
@@ -65,7 +64,7 @@
     <p class="well">
         {% if post.blogboardlink.thread %}
             Ce billet a suscité {{ post.blogboardlink.thread.number }}
-            commentaire{{ post.blogboardlink.thread.number|pluralize }} dans la
+            commentaire{{ post.blogboardlink.thread.number|pluriel }} dans la
             discussion suivante :<br/>
             <a href="{% url 'board_thread_show' post.blogboardlink.thread.pk %}">{{ post.blogboardlink.thread.title }}</a>.
         {% else %}

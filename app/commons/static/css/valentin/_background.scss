@@ -1,3 +1,7 @@
+@use "sass:color";
+@use "brandcolors" as *;
+@use "../lexpage/mixins" as *;
+
 // A fixed pattern of small hearts on a blush gradient, plus two layers of rising hearts (see lexpage/_mixins.scss)
 body {
   background-color: $valentin-blush;

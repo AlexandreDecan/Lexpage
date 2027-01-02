@@ -1,3 +1,5 @@
+@use "../lexpage/mixins" as *;
+
 // Fixed snowflakes, plus two layers of falling snow (see lexpage/_mixins.scss)
 body {
   background-color: #333;

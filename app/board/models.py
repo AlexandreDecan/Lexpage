@@ -1,11 +1,12 @@
 import difflib
 
-from blog.models import BlogPost
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.timezone import now
+
+from blog.models import BlogPost
 from helpers.mentions import find_mentioned_users, strip_bbcode_quotes
 
 USE_DIFF_FOR_HISTORY = True
@@ -82,9 +83,10 @@ class Thread(models.Model):
             User.objects.filter(board_post__thread=self)
             .annotate(msg=models.Count("board_post"), first_msg=models.Min("board_post__date"))
             .order_by("-msg", "first_msg")
+            .select_related("profile")
         )
 
-        first = Message.objects.filter(thread=self).first().author
+        first = Message.objects.filter(thread=self).select_related("author__profile").first().author
 
         return [first, *(author for author in most_active if author != first)][:n]
 
@@ -174,7 +176,7 @@ class Message(models.Model):
         return MessageHistory.objects.filter(message=self).count()
 
 
-class MessageHistory(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class MessageHistory(models.Model):
     message = models.ForeignKey(Message, verbose_name="Message", related_name="history", on_delete=models.CASCADE)
     edited_by = models.ForeignKey(
         User, verbose_name="Auteur de la modification", related_name="+", on_delete=models.CASCADE
@@ -187,6 +189,9 @@ class MessageHistory(models.Model):  # noqa: DJ008 -- Preserve the existing defa
         ordering = ["date"]
         verbose_name = "Édition de message"
         verbose_name_plural = "Éditions de message"
+
+    def __str__(self):
+        return f"{self.edited_by}, {self.date:%d/%m/%Y %H:%M}"
 
 
 class FlagManager(models.Manager):
@@ -226,10 +231,11 @@ class FlagManager(models.Manager):
             flag.delete()
 
 
-class Flag(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+class Flag(models.Model):
     user = models.ForeignKey(User, verbose_name="Auteur", related_name="+", on_delete=models.CASCADE)
     thread = models.ForeignKey(Thread, verbose_name="Sujet", on_delete=models.CASCADE)
-    message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.CASCADE)
+    # Moved to a remaining message, or deleted, by a post_delete signal of Message
+    message = models.ForeignKey(Message, verbose_name="Dernier message lu", on_delete=models.DO_NOTHING)
 
     objects = FlagManager()
 
@@ -237,8 +243,11 @@ class Flag(models.Model):  # noqa: DJ008 -- Preserve the existing default model 
         verbose_name = "Suivi"
         unique_together = (("user", "thread"),)
 
+    def __str__(self):
+        return f"{self.user}: {self.thread}"
 
-class BlogBoardLink(models.Model):  # noqa: DJ008 -- Preserve the existing default model string representation.
+
+class BlogBoardLink(models.Model):
     """
     Pseudo OneToOne through model between BlogPost and Thread.
     This class is used to make a direct link when a Thread is created
@@ -247,3 +256,6 @@ class BlogBoardLink(models.Model):  # noqa: DJ008 -- Preserve the existing defau
 
     thread = models.OneToOneField(Thread, on_delete=models.CASCADE)
     post = models.OneToOneField(BlogPost, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.post}: {self.thread}"

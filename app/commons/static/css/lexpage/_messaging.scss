@@ -1,3 +1,10 @@
+@use "board";  // extended
+@use "components";  // extended
+@use "markup";  // extended
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Messaging */
 
 .messaging-message {
@@ -10,30 +17,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-
-  // Same background for all the actions: only the star, and the deletion, have their own color
-  .btn-warning {
-    @extend .btn-info;
-
-    [class*="fa-star"] {
-      color: $warning;
-    }
-  }
-
-  .btn-danger {
-    $color: shade-color($danger, 15%);
-    @include button-variant(
-      rgba($danger, .1),
-      transparent,
-      $color,
-      $hover-background: rgba($danger, .2),
-      $hover-border: transparent,
-      $hover-color: $color,
-      $active-background: rgba($danger, .2),
-      $active-border: transparent,
-      $active-color: $color
-    );
-  }
 }
 
 .messaging-participants {
@@ -53,7 +36,7 @@
   }
 }
 
-// Conversations of the inbox: the last message, and the actions in a menu
+// Conversations of the inbox: the last message, and the actions
 .messaging-conversation {
   position: relative;
   display: grid;
@@ -63,60 +46,52 @@
   padding: 10px 4px 10px 12px;
   @include list-row;
 
-  .messaging-conversation-title, .messaging-conversation-text {
+  .title {
     display: block;
+    overflow-wrap: anywhere;  // long words
+  }
+
+  .text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .messaging-conversation-text, .messaging-conversation-metadata {
+  .text, .metadata {
     font-size: $font-size-sm;
     color: $text-muted;
   }
 
-  .messaging-conversation-metadata {
+  .metadata {
     text-align: right;
   }
 
-  .messaging-conversation-number {
+  .number {
     display: block;
   }
 
-  // The correspondents, stacked. Same width for every conversation, so that the titles are aligned
-  .messaging-conversation-avatars {
-    position: relative;
-    z-index: 2;
+  // 3 correspondents at most, and the number of the other ones. Same width for every conversation, so that the titles
+  // are aligned
+  .avatars {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 62px;
+    gap: 0 4px;  // same space as in the lists of threads
+    width: 122px;
 
-    &:hover {
-      text-decoration: none;
+    // Above the link, which covers the whole conversation
+    a, span {
+      position: relative;
+      z-index: 2;
     }
 
-    :is(.verysmallavatar, .messaging-conversation-others) + :is(.verysmallavatar, .messaging-conversation-others) {
-      margin-left: -14px;
+    span {
+      color: $text-muted;
     }
-  }
-
-  .messaging-conversation-others {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    font-size: $font-size-sm;
-    line-height: 26px;
-    text-align: center;
-    color: $info-text;
-    background-color: $tint-strong;
-    border: $avatar-border;
-    border-radius: 50%;
-    box-shadow: $avatar-shadow;
   }
 
   // Above the link, which covers the whole conversation
-  .messaging-conversation-actions {
+  .actions {
     position: relative;
     z-index: 2;
 
@@ -124,18 +99,14 @@
       @include icon-button;
       padding: 6px 9px;
     }
-
-    .messaging-starred {
-      color: $warning;
-    }
   }
 
-  &:has(.dropdown-menu.show) {
-    z-index: 3;
+  &.starred .fa-star {
+    color: $warning;
   }
 
-  &.messaging-conversation-unread {
-    .messaging-conversation-title {
+  &.unread {
+    .title {
       font-weight: 700;
 
       &::before {
@@ -146,7 +117,7 @@
       }
     }
 
-    .messaging-conversation-text {
+    .text {
       color: $body-color;
     }
   }
@@ -155,22 +126,32 @@
   @include media-breakpoint-down(md) {
     grid-template-columns: auto minmax(0, 1fr) auto;
 
-    .messaging-conversation-avatars {
+    // The number of the other correspondents is below the avatars
+    .avatars {
       grid-row: 1 / 3;
+      flex-wrap: wrap;
+      width: 98px;
+
+      span {
+        width: 100%;
+        text-align: center;
+      }
     }
 
-    .messaging-conversation-metadata {
+    .metadata {
       grid-area: 2 / 2;
       text-align: left;
     }
 
-    .messaging-conversation-number {
+    .number {
       display: inline;
       margin-left: 8px;
     }
 
-    .messaging-conversation-actions {
+    .actions {
       grid-area: 1 / 3 / 3;
+      display: grid;
+      grid-template-columns: auto auto;
     }
   }
 }

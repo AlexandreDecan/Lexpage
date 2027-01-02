@@ -1,23 +1,21 @@
-import csv
 import datetime
 from pathlib import Path
-from profile.models import Profile
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from board.models import Message, Thread
-from commons.templatetags.world_days import WORLD_DAYS_PATH, read_world_days, world_days
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.template import Context, Template, TemplateSyntaxError
-from django.test import TestCase, override_settings
+from django.templatetags.static import static
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from board.models import Message, Thread
 from helpers import dates
 from helpers.themes import default_theme
 from slogan.models import Slogan
@@ -290,12 +288,10 @@ class SearchViewsTests(TestCase):
                     self.assertEqual(count(title, "2024-03-05", "9999-12-31"), 1)
 
 
-class MinifyStaticTests(TestCase):
-    def test_collectstatic_minifies_assets_without_errors(self):
+class StaticFilesTests(TestCase):
+    def test_collectstatic_without_errors(self):
         with TemporaryDirectory() as static_root:
             with override_settings(
-                MINIFY_JS=True,
-                MINIFY_CSS=True,
                 STATIC_ROOT=static_root,
                 DEBUG=False,
                 STORAGES={
@@ -303,7 +299,7 @@ class MinifyStaticTests(TestCase):
                         "BACKEND": "django.core.files.storage.FileSystemStorage",
                     },
                     "staticfiles": {
-                        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+                        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
                     },
                 },
             ):
@@ -364,6 +360,32 @@ class ShortTimeSinceTests(TestCase):
             with self.subTest():
                 result = misc.shorttimesince(self.date - datetime.timedelta(seconds=value), self.date)
                 self.assertEqual(result, expected, msg=f"Testing {value} seconds")
+
+
+class PlurielTests(SimpleTestCase):
+    def test_plural_starts_at_two(self):
+        for value, expected in (
+            (0, ""),
+            (1, ""),
+            (1.5, ""),
+            (-1, ""),
+            (2, "s"),
+            (-2, "s"),
+            ("1", ""),
+            ("2", "s"),
+            ([], ""),
+            (["a"], ""),
+            (["a", "b"], "s"),
+            (None, ""),
+            ("abc", ""),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(misc.pluriel(value), expected)
+
+    def test_suffixes(self):
+        template = Template('{% load misc %}{{ n }} journ{{ n|pluriel:"al,aux" }} et {{ n }} jeu{{ n|pluriel:"x" }}')
+        self.assertEqual(template.render(Context({"n": 0})), "0 journal et 0 jeu")
+        self.assertEqual(template.render(Context({"n": 2})), "2 journaux et 2 jeux")
 
 
 class DateInputTests(TestCase):
@@ -442,8 +464,12 @@ class SlicedPaginationTests(TestCase):
             (1, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 … 24"),
             (12, 24, "1 … 8 9 10 11 12 13 14 15 16 … 24", "1 … 10 11 12 13 14 … 24"),
             (24, 24, "1 … 16 17 18 19 20 21 22 23 24", "1 … 20 21 22 23 24"),
-            # An ellipsis never replaces a single page
-            (5, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 6 7 … 24"),
+            # An ellipsis never replaces a single page on large screens, and there are at most 5 consecutive pages on
+            # small ones
+            (4, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 2 3 4 5 … 24"),
+            (5, 24, "1 2 3 4 5 6 7 8 9 … 24", "1 … 3 4 5 6 7 … 24"),
+            (21, 24, "1 … 16 17 18 19 20 21 22 23 24", "1 … 20 21 22 23 24"),
+            (4, 7, "1 2 3 4 5 6 7", "1 2 3 4 5 … 7"),
             (6, 11, "1 2 3 4 5 6 7 8 9 10 11", "1 … 4 5 6 7 8 … 11"),
         ]
         for current, total, large, small in cases:
@@ -479,7 +505,7 @@ class SeasonalThemeTests(TestCase):
 
     def assertThemeUsed(self, theme):
         response = self.client.get(reverse("homepage"))
-        self.assertContains(response, f"css/{theme}.css")
+        self.assertContains(response, static(f"css/{theme}.css"))
 
     def set_theme(self, theme):
         user = User.objects.get(username="user1")
@@ -520,16 +546,43 @@ class SeasonalThemeTests(TestCase):
             self.assertThemeUsed("style")
 
     def test_member_without_theme(self):
-        for unset in (None, ""):
-            self.set_theme(unset)
-            with self.subTest(theme=unset), self.at(12, 25):
-                self.assertThemeUsed("style_nowel")
+        self.set_theme("")
+        with self.at(12, 25):
+            self.assertThemeUsed("style_nowel")
 
     def test_member_with_a_theme_keeps_it(self):
         for theme in ("style", "style_halloween"):
             self.set_theme(theme)
             with self.subTest(theme=theme), self.at(12, 25):
                 self.assertThemeUsed(theme)
+
+    def assertThemeAnnounced(self, announced):
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, 'id="seasonal-theme"', count=int(announced))
+
+    def test_announced_to_members_with_another_theme(self):
+        for theme, announced in (("style", True), ("style_halloween", True), ("style_nowel", False), ("", False)):
+            self.set_theme(theme)
+            with self.subTest(theme=theme):
+                with self.at(12, 25):
+                    self.assertThemeAnnounced(announced)
+                with self.at(6, 1):
+                    self.assertThemeAnnounced(False)
+
+    def test_not_announced_to_anonymous(self):
+        with self.at(12, 25):
+            self.assertThemeAnnounced(False)
+
+    def test_not_announced_if_a_theme_is_forced(self):
+        self.set_theme("style")
+        with self.at(12, 25), override_settings(THEMES={**settings.THEMES, "FORCED": "style"}):
+            self.assertThemeAnnounced(False)
+
+    def test_not_announced_once_dismissed(self):
+        self.set_theme("style")
+        self.client.cookies["seasonal_theme_dismissed"] = "1"
+        with self.at(12, 25):
+            self.assertThemeAnnounced(False)
 
     def test_forced_theme_prevails(self):
         with override_settings(THEMES={**settings.THEMES, "FORCED": "style_halloween"}), self.at(12, 25):
@@ -634,70 +687,11 @@ class SearchFormTests(TestCase):
         self.assertEqual(form.cleaned_data["date_end"], datetime.date(2021, 3, 4))
 
     def test_author_widget(self):
-        self.assertEqual(SearchForm().fields["author"].widget.attrs["class"], "author_complete")
+        self.assertEqual(SearchForm().fields["author"].widget.attrs["data-suggest-url"], reverse("profile_api_list"))
 
 
-# Isolated from the Redis cache, shared with the other test processes and with the development site
-@override_settings(
-    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "world-days-tests"}}
-)
-class WorldDaysTests(TestCase):
-    fixtures = ["devel"]
-
-    def setUp(self):
-        cache.clear()
-
-    def days_at(self, month, day, year=2027):
-        with mock.patch("commons.templatetags.world_days.today", return_value=datetime.date(year, month, day)):
-            return world_days()
-
-    def sidebar_at(self, month, day):
-        with mock.patch("commons.templatetags.world_days.today", return_value=datetime.date(2027, month, day)):
-            return self.client.get(reverse("homepage"))
-
-    def test_data(self):
-        with WORLD_DAYS_PATH.open(encoding="utf-8", newline="") as csv_file:
-            for row in csv.DictReader(csv_file):
-                with self.subTest(row=row):
-                    datetime.date(2028, int(row["mois"]), int(row["jour"]))  # ValueError if the date does not exist
-                    self.assertTrue(row["titre"])
-                    self.assertRegex(row["lien"], r"^https://www\.journee-mondiale\.com/\d+/[a-z0-9-]+\.htm$")
-
-    def test_same_days_every_year(self):
-        self.assertEqual(self.days_at(5, 25)[0]["title"], "Journée mondiale de la serviette")
-        self.assertEqual(self.days_at(5, 25, 2027), self.days_at(5, 25, 2030))
-
-    def test_file_is_read_once_a_day(self):
-        with mock.patch("commons.templatetags.world_days.read_world_days", wraps=read_world_days) as read:
-            for _ in range(2):
-                self.days_at(5, 25)
-            self.assertEqual(read.call_count, 1)
-            # Including when there is no world day
-            for _ in range(2):
-                self.days_at(12, 25)
-            self.assertEqual(read.call_count, 2)
-
-    def test_day_without_world_day(self):
-        self.assertEqual(self.days_at(12, 25), [])
-
-    def test_sidebar_is_public(self):
-        response = self.sidebar_at(5, 25)
-        self.assertContains(response, "<h2>Événements</h2>", html=True)
-        self.assertContains(
-            response,
-            '<a href="https://www.journee-mondiale.com/323/journee-mondiale-de-la-serviette.htm">'
-            "Journée mondiale de la serviette</a>",
-            html=True,
-        )
-
-    def test_no_block_without_event(self):
-        self.assertNotContains(self.sidebar_at(12, 25), "Événements")
-
-    def test_birthdays_are_restricted_to_members(self):
-        with mock.patch("profile.templatetags.birthday.current_date", return_value=datetime.date(2027, 12, 25)):
-            Profile.objects.filter(user__username="user1").update(birthdate=datetime.date(1980, 12, 25))
-            self.assertNotContains(self.sidebar_at(12, 25), "birthday_date")
-            self.client.login(username="user1", password="user1")
-            response = self.sidebar_at(12, 25)
-        self.assertContains(response, "<h2>Événements</h2>", html=True)
-        self.assertContains(response, "birthday_date")
+class ScaledTests(SimpleTestCase):
+    def test_scaled(self):
+        for value, expected in ((0, 0), (1, 0), (10, 50), (100, 100), (5000, 100)):
+            with self.subTest(value=value):
+                self.assertEqual(misc.scaled(value, 100), expected)

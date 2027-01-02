@@ -1,3 +1,4 @@
+import datetime
 import os
 from pathlib import Path
 
@@ -15,6 +16,7 @@ SITE_SCHEME = "http"
 SITE_DOMAIN = ALLOWED_HOSTS[0]
 SITE_NAME = "Roxpage"
 SITE_DEMONYM = "Roxpagiens"
+SITE_BIRTHDATE = datetime.date(1996, 4, 21)
 
 # Configuration
 WSGI_APPLICATION = "wsgi.application"
@@ -22,6 +24,8 @@ ROOT_URLCONF = "urls"
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
 FIXTURE_DIRS = (BASE_DIR / "fixtures",)
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+# A URL entered without a scheme starts with https://. This is the default since Django 6, which removes this setting.
+FORMS_URLFIELD_ASSUME_HTTPS = True
 
 INSTALLED_APPS = (
     "django.contrib.auth",
@@ -33,6 +37,7 @@ INSTALLED_APPS = (
     "django.contrib.admin",
     "django.contrib.humanize",
     "django.contrib.flatpages",
+    "django.contrib.postgres",
     "rest_framework",
     "django_recaptcha",
     "widget_tweaks",
@@ -45,6 +50,7 @@ INSTALLED_APPS = (
     "board.apps.Config",
     "notifications.apps.Config",
     "aldp.apps.Config",
+    "events.apps.Config",
 )
 
 MIDDLEWARE = (
@@ -92,14 +98,9 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "minify.MinifyManifestStaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
     },
 }
-
-MINIFY_JS = True
-MINIFY_CSS = True
-# List of path prefixes. The minifier may break the template literals of the emoji database, when it is updated.
-MINIFY_IGNORED_PATHS = ["admin/", "images/", "libs/emoji-picker/", "libs/jquery/src", "rest_framework/"]
 
 # Templates
 TEMPLATES = [  # https://docs.djangoproject.com/en/1.9/ref/templates/upgrading/#the-templates-settings
@@ -168,6 +169,17 @@ RECAPTCHA_PUBLIC_KEY = "6LdAH_ASAAAAACAHEysPBjLekWJX94nYM0hI3hHy"
 
 # Smileys
 EMOTICONS_AS_EMOJIS = False  # Display ":-)" and the like as Unicode emojis, instead of the smileys of the site
+
+
+# Minichat
+MINICHAT_LATEST_MESSAGES = 30  # Number of messages in the sidebar, the other ones are in the archives
+
+
+# Events
+# What the block "Événements" displays
+BIRTHDAYS_ENABLED = True  # Birthdays of the site and of the members
+REGISTRATION_ANNIVERSARIES_ENABLED = True  # Registration anniversaries of the members, every 5 years
+ALMANAC_ENABLED = True  # Feasts, seasons, world days... stored in the database
 
 
 # Themes

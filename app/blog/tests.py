@@ -1,15 +1,17 @@
 from datetime import datetime, timedelta
-from profile.models import ActiveUser
 from unittest import mock
 
-from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
-from blog.models import BlogPost
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from blog.forms import SearchByTagsForm, StaffCreatePostForm, StaffEditPostForm, UserCreatePostForm, clean_tags
+from blog.models import BlogPost
+from board.models import BlogBoardLink, Message, Thread
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class PostsTests(TestCase):
@@ -22,6 +24,58 @@ class PostsTests(TestCase):
     def test_list(self):
         response = self.client.get(reverse("blog_archives"), follow=True)
         self.assertEqual(response.status_code, 200)
+
+    def test_archives_link_to_the_comments(self):
+        post = self.posts.latest()
+        BlogBoardLink.objects.filter(post=post).delete()
+        date = post.date_published
+        url = reverse("blog_archives", kwargs={"year": date.year, "month": date.month})
+        comments = reverse("blog_post_comments", kwargs={"pk": post.pk})
+        for number, title, style in ((0, "0 commentaire", "regular"), (2, "2 commentaires", "solid")):
+            if number:
+                thread = Thread.objects.create(title="Commentaires")
+                for _ in range(number):
+                    Message.objects.create(author=post.author, thread=thread, text="Hello")
+                BlogBoardLink.objects.create(thread=thread, post=post)
+            with self.subTest(number=number):
+                response = self.client.get(url)
+                self.assertContains(response, f'href="{comments}"', count=1)
+                self.assertContains(
+                    response,
+                    f'<a href="{comments}" data-bs-toggle="tooltip" title="{title}">'
+                    f'<span class="fa-{style} fa-comments"></span> {number}</a>',
+                    html=True,
+                )
+                # Same icon on the page of the post
+                response = self.client.get(reverse("blog_post_show", kwargs={"pk": post.pk}), follow=True)
+                self.assertContains(response, f"fa-{style} fa-comments")
+
+    def test_archives_navigation(self):
+        post = self.posts.latest()
+        self.posts.delete()
+        for date in (datetime(2020, 5, 1), datetime(2021, 1, 31), datetime(2021, 3, 1), datetime(2021, 12, 1)):
+            post.pk = None
+            post.date_published = date
+            post.save()
+        response = self.client.get(reverse("blog_archives", kwargs={"year": 2021, "month": 3}))
+
+        def link(year, month):
+            return f'href="{reverse("blog_archives", kwargs={"year": year, "month": month})}"'
+
+        self.assertEqual([date.year for date in response.context["year_list"]], [2020, 2021])
+        self.assertContains(response, f'<a class="page-link" {link(2020, 5)}>2020</a>', html=True)
+        self.assertContains(response, f'<a class="page-link" {link(2021, 1)}>jan.</a>', html=True)
+        self.assertContains(response, '<a class="page-link">fév.</a>', html=True)
+
+        # The years link to the same month, or to the closest one that has contents
+        for month, expected in ((2, 1), (5, 3), (9, 12), (12, 12)):
+            with self.subTest(month=month):
+                response = self.client.get(reverse("blog_archives", kwargs={"year": 2020, "month": month}))
+                self.assertContains(response, f'<a class="page-link" {link(2021, expected)}>2021</a>', html=True)
+
+        # A month without any post, in a year that has none
+        response = self.client.get(reverse("blog_archives", kwargs={"year": 2022, "month": 7}))
+        self.assertEqual([date.year for date in response.context["year_list"]], [2020, 2021, 2022])
 
     def test_archives_redirect_to_current_month(self):
         # The month is computed for each request, not when the URLconf is loaded
@@ -156,9 +210,43 @@ class StatusTests(TestCase):
         self.form["action"] = UserCreatePostForm.ACTION_APPROVE
         response = self.client.post(self.url, self.form, follow=True)
         self.assertEqual(response.status_code, 200)
-        Notification.objects.get(recipient__username="user1")
-        with self.assertRaises(Notification.DoesNotExist):
-            Notification.objects.get(recipient__username="admin")
+        self.assertFalse(Notification.objects.get(recipient__username="user1").is_read)
+        self.assertTrue(Notification.objects.get(recipient__username="admin").is_read)
+
+    def test_new_submission(self):
+        moderator = User.objects.create_user("moderator")
+        moderator.groups.add(Group.objects.get(name="BlogTeam"))
+        self.form["action"] = UserCreatePostForm.ACTION_SUBMIT
+        self.client.post(self.url, self.form)
+        pending = Notification.objects.filter(key=f"pending-{self.post.pk}")
+        self.assertEqual(pending.unread().count(), 2)
+
+        # Once handled, the notification is read for every recipient
+        self.client.login(username="admin", password="admin")
+        self.form["action"] = UserCreatePostForm.ACTION_DRAFT
+        self.client.post(self.url, self.form)
+        self.assertEqual(pending.read().count(), 2)
+
+        self.form["action"] = UserCreatePostForm.ACTION_SUBMIT
+        self.client.post(self.url, self.form)
+        self.assertEqual(pending.unread().count(), 2)
+
+    def test_reject_approved_post(self):
+        self.post.change_status(self.user, BlogPost.STATUS_SUBMITTED)
+        self.client.login(username="admin", password="admin")
+        self.form["action"] = UserCreatePostForm.ACTION_APPROVE
+        self.client.post(self.url, self.form)
+        self.assertEqual(Notification.objects.get(recipient=self.user).title, "Billet bientôt publié !")
+
+        # Another notification: the one about the approval is left untouched
+        self.form["action"] = UserCreatePostForm.ACTION_DELETE
+        self.client.post(self.url, self.form)
+        self.assertEqual(
+            list(Notification.objects.unread().filter(recipient=self.user).values_list("title", flat=True)),
+            ["Billet bientôt publié !", "Votre billet a été refusé"],
+        )
+        # The post no longer exists, the staff has nothing to do
+        self.assertFalse(Notification.objects.filter(key=f"pending-{self.post.pk}").exists())
 
     def test_redirect_after_edition(self):
         # The list of pending posts is restricted to the staff: other users go back to their drafts
@@ -311,11 +399,10 @@ class FormsTests(TestCase):
 
     def test_widgets(self):
         form = UserCreatePostForm()
-        self.assertEqual(form.fields["tags"].widget.attrs["class"], "tags_complete")
-        self.assertEqual(form.fields["abstract"].widget.attrs["rows"], 2)
+        self.assertEqual(form.fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
         self.assertEqual(form.fields["abstract"].widget.attrs["class"], "markup-input markup-input-markdown")
         self.assertEqual(form.fields["text"].widget.attrs["class"], "markup-input markup-input-markdown")
-        self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["class"], "tags_complete")
+        self.assertEqual(SearchByTagsForm().fields["tags"].widget.attrs["data-suggest-url"], reverse("blog_api_tags"))
 
 
 class ManagersTests(TestCase):
@@ -458,7 +545,7 @@ class EditBehaviourTests(TestCase):
         post.refresh_from_db()
         self.assertEqual(post.status, BlogPost.STATUS_APPROVED)
         self.assertEqual(post.approved_by.username, "admin")
-        self.assertEqual(Notification.objects.filter(recipient=self.user1, key=f"validate-{post.pk}").count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.user1, key=f"approved-{post.pk}").count(), 1)
 
         Notification.objects.all().delete()
         self.client.post(url, self.form(UserCreatePostForm.ACTION_APPROVE))
@@ -481,6 +568,60 @@ class EditBehaviourTests(TestCase):
         self.client.login(username="user1", password="user1")
         response = self.client.get(reverse("blog_draft_list"))
         self.assertEqual(list(response.context["pending_list"]), [pending[2], pending[0], pending[1]])
+
+
+class AdminActionsTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.author = User.objects.get(username="user1")
+        self.admin.groups.add(Group.objects.create(name="BlogTeam"))
+        self.client.login(username="admin", password="admin")
+        self.url = reverse("admin:blog_blogpost_changelist")
+
+    def run_action(self, action, status):
+        """Run an action on a new post that has the given status, and return this post."""
+        post = BlogPost.objects.create(title="Titre", author=self.author, abstract="Chapeau")
+        post.change_status(self.author, status)
+        self.client.post(self.url, {"action": action, "_selected_action": [post.pk]})
+        post.refresh_from_db()
+        return post
+
+    def test_status(self):
+        draft, submitted, approved, published, hidden = range(1, 6)
+        for action, status, expected in (
+            ("approve", submitted, approved),
+            ("approve", published, published),
+            ("publish", submitted, published),
+            ("publish", hidden, published),
+            ("hide", published, hidden),
+            ("hide", draft, draft),
+        ):
+            with self.subTest(action=action, status=status):
+                self.assertEqual(self.run_action(action, status).status, expected)
+
+    def test_approval_notifies_like_the_site(self):
+        post = self.run_action("approve", BlogPost.STATUS_SUBMITTED)
+        self.assertTrue(post.pending_notifications().get().is_read)
+        self.assertEqual(Notification.objects.get(key=f"approved-{post.pk}").recipient, self.author)
+
+    def test_deletion_removes_pending_notifications(self):
+        post = BlogPost.objects.create(title="Titre", author=self.author, abstract="Chapeau")
+        post.change_status(self.author, BlogPost.STATUS_SUBMITTED)
+        self.assertTrue(post.pending_notifications().exists())
+        self.client.post(self.url, {"action": "delete_selected", "_selected_action": [post.pk], "post": "yes"})
+        self.assertFalse(Notification.objects.filter(app="blog").exists())
+
+    def test_actions_require_permission(self):
+        User.objects.filter(pk=self.admin.pk).update(is_superuser=False)
+        permissions = Permission.objects.filter(content_type__app_label="blog")
+        self.admin.user_permissions.set(permissions.filter(codename="view_blogpost"))
+        post = self.run_action("publish", BlogPost.STATUS_SUBMITTED)
+        self.assertEqual(post.status, BlogPost.STATUS_SUBMITTED)
+
+        self.admin.user_permissions.set(permissions.filter(codename__in=["view_blogpost", "can_approve"]))
+        self.assertEqual(self.run_action("publish", BlogPost.STATUS_SUBMITTED).status, BlogPost.STATUS_PUBLISHED)
 
 
 class QuickShareTests(TestCase):

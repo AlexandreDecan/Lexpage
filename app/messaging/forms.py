@@ -1,15 +1,12 @@
-from profile.models import ActiveUser
-
 from django import forms
+from django.urls import reverse_lazy
+
+from profile.models import ActiveUser
 
 from .models import Message
 
 
 class ReplyForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs.update({"rows": 5})
-
     class Meta:
         model = Message
         fields = ("text",)
@@ -29,12 +26,14 @@ class NewThreadForm(forms.Form):
         label="Destinataires",
         help_text=f"Vous pouvez choisir jusqu'à {MAX_RECIPIENTS} destinataires, séparés par un espace.",
     )
-    text = forms.CharField(label="Message", required=True, widget=forms.Textarea({"rows": 5}))
+    text = forms.CharField(label="Message", required=True, widget=forms.Textarea)
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")
         super().__init__(*args, **kwargs)
-        self.fields["recipients"].widget.attrs.update({"class": "username_complete"})
+        self.fields["recipients"].widget.attrs.update(
+            {"data-suggest-url": reverse_lazy("profile_api_list"), "data-suggest-multiple": True}
+        )
 
     def clean_recipients(self):
         recipients = []

@@ -1,0 +1,53 @@
+{% load events %}
+{% birthdays user.is_authenticated as birthday_list %}
+{% registration_anniversaries as registrations %}
+{% almanac as event_list %}
+{% if birthday_list or registrations or event_list %}
+    <div class="events sidebar-block">
+        <h2>Événements
+            {% if ALMANAC_ENABLED %}
+                <div class="float-end">
+                    <a class="btn"
+                       href="{% url 'event_list' %}"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="top"
+                       title="Voir plus d'événements">
+                        <span class="fa-regular fa-calendar-plus"></span>
+                    </a>
+                </div>
+            {% endif %}
+        </h2>
+
+        {% if birthday_list %}
+            <div class="birthdays">
+                {% for birthday in birthday_list %}
+                    <div>
+                        <a href="{{ birthday.url }}">
+                            <img src="{{ birthday.avatar }}" title="{{ birthday.name }}" class="avatar verysmallavatar"/></a>
+                        <span>
+                            <a href="{{ birthday.url }}">{{ birthday.name }}</a>
+                            {% if birthday.days < 0 %}
+                                a fêté ses {{ birthday.age }}&nbsp;ans hier&nbsp;!
+                            {% elif birthday.days == 0 %}
+                                fête ses {{ birthday.age }}&nbsp;ans aujourd'hui&nbsp;!
+                            {% else %}
+                                fêtera ses {{ birthday.age }}&nbsp;ans demain&nbsp;!
+                            {% endif %}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if registrations or event_list %}
+            <ul class="list">
+                {% for member, years in registrations %}
+                    <li><a href="{% url 'profile_show' member %}">{{ member.username }}</a>&nbsp;: {{ years }}&nbsp;ans sur {{ SITE_NAME }}&nbsp;!</li>
+                {% endfor %}
+                {% for event in event_list %}
+                    <li>{% include "events/_event.html" %}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endif %}

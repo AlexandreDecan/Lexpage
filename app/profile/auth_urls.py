@@ -1,6 +1,7 @@
-from commons.context_processors import global_settings
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
+
+from commons.context_processors import global_settings
 
 from .forms import MyPasswordChangeForm, MyPasswordSetForm
 from .views import LoginView

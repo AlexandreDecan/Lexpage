@@ -1,24 +1,28 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Emoji picker (emoji-picker.js) */
 // Displayed above the toolbar, over what precedes it, so that the textarea neither moves nor is covered
 .emoji-popup {
   position: relative;
-  z-index: $zindex-sticky;  // below the navbar
+  z-index: $zindex-popover;  // above the navbar, on the pages that have little room above the toolbar
 
   .emoji-popup-content {
     position: absolute;
     bottom: 6px;
     right: -6px;
     left: -6px;
-    // Low enough to fit between the navbar and the toolbar, even on the pages that only have a title above it
-    height: 206px;
-    scroll-margin: ($navbar-height + 20px) 0 12px;
+    // Fits between the top of the page and the toolbar, even on the pages that only have a title above it
+    height: 250px;
+    scroll-margin: 12px 0;
     overflow: hidden;
     @include popup($border-radius-lg);
 
-    // Aligned with the buttons of the toolbar, which has a padding
+    // Aligned with the buttons of the toolbar
     @include media-breakpoint-up(md) {
-      right: 4px;
-      left: 4px;
+      right: 0;
+      left: 0;
     }
   }
 
@@ -44,7 +48,7 @@
     border-radius: $border-radius;
 
     &:hover {
-      background-color: $tint-strong;
+      background-color: $info-bg-subtle;
     }
 
     &:focus-visible {
@@ -58,8 +62,8 @@
     flex-wrap: wrap;
     column-gap: 6px;
     padding: 6px 6px 0;
-    background-color: $tint;
-    border-bottom: 1px solid $line;
+    background-color: $well-bg;
+    border-bottom: 1px solid $border-color;
   }
 
   .emoji-search-row {
@@ -112,7 +116,7 @@
     button {
       flex: 1;
       height: 28px;
-      color: $icon-color;
+      color: $info;
       border-bottom: 3px solid transparent;
       border-radius: $border-radius $border-radius 0 0;
 
@@ -176,8 +180,8 @@
     height: 37px;
     padding: 1px 4px;
     overflow: hidden;
-    background-color: $tint;
-    border-top: 1px solid $line;
+    background-color: $well-bg;
+    border-top: 1px solid $border-color;
 
     .emoji-smiley {
       width: auto;

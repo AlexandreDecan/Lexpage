@@ -160,7 +160,7 @@ function board_selection_quote(target) {
     the selected passage to the quoted parts in given target.
      */
     var button = $('<button>', {"type": "button", "class": "btn btn-sm btn-primary board-selection-quote"})
-        .append($('<span>', {"class": "fa-regular fa-comments"}))
+        .append($('<span>', {"class": "fa-solid fa-quote-right"}))
         .append(" Citer")
         .hide()
         .appendTo("body");
@@ -467,7 +467,7 @@ MARKDOWN_name = 'markdown';
 
 // Buttons that are always displayed on small screens
 COMPACT_TOOLBAR = {
-    'bbcode': ['bold', 'italic', 'quote', 'spoiler', 'smileys', 'preview'],
+    'bbcode': ['bold', 'italic', 'strike', 'quote', 'spoiler', 'smileys', 'preview'],
     'markdown': ['bold', 'italic', 'url', 'smileys', 'preview']
 };
 

@@ -1,0 +1,94 @@
+@use "../bootstrap" as *;
+@use "variables" as *;
+
+/*********** Events */
+.events {
+  .birthdays {
+    > div {
+      display: flex;
+      align-items: center;
+      gap: $padding-small-horizontal;
+
+      + div {
+        margin-top: $padding-small-vertical;
+      }
+    }
+
+    span {
+      font-size: $font-size-sm;
+      color: $text-muted;
+
+      a {
+        display: block;
+        font-size: $font-size-base;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .list {
+    margin-bottom: 0;
+    padding-left: 1.2em;
+
+    // No bullet when there is only one event
+    &:has(> li:only-child) {
+      padding-left: 0;
+      list-style: none;
+    }
+
+    li::marker {
+      color: $text-muted;
+    }
+
+    li + li {
+      margin-top: $padding-small-vertical;
+    }
+  }
+
+  .birthdays + .list {
+    margin-top: $padding-large-vertical;
+    padding-top: $padding-large-vertical;
+    border-top: 1px solid $border-color;
+  }
+}
+
+/*********** Proposal form */
+.event-form {
+  .input-group {
+    margin-bottom: $padding-small-horizontal;
+  }
+
+  [name="dates"] {
+    flex: 0 0 8.5em;
+  }
+}
+
+/*********** Events of a month */
+.event-list {
+  padding-left: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    gap: $padding-large-horizontal;
+    padding: $padding-large-vertical 0;
+
+    + li {
+      border-top: 1px solid $border-color;
+    }
+  }
+
+  .date {
+    flex: 0 0 1.5em;
+    font-size: $font-size-lg;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+    color: $brand-primary;
+  }
+
+  ul {
+    padding-left: 0;
+    list-style: none;
+  }
+}

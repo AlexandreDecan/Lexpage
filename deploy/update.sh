@@ -4,11 +4,19 @@
 # Procédure habituelle (voir deploy/docs/DEPLOIEMENT.md) :
 #   cd /srv/lexpage/repo && git switch master && git pull --ff-only && deploy/update.sh
 #
-# Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback] [--allow-dirty]
+# Usage : deploy/update.sh [--yes] [--dry-run] [--skip-backup] [--rollback] [--undo-migrations | --restore-db]
+#                          [--allow-dirty]
 #   --yes          ne demande pas de confirmation
 #   --dry-run      effectue les vérifications, affiche ce qui serait fait, puis s'arrête sans rien modifier
 #   --skip-backup  ne sauvegarde pas la base avant la mise à jour (DÉCONSEILLÉ)
 #   --rollback     relance l'image précédente SANS la reconstruire (les migrations ne sont PAS annulées)
+#   --undo-migrations, --restore-db   retour arrière de la base EN PLUS de l'image : tout de suite avec --rollback, sinon
+#                  seulement si la mise à jour échoue. Sans l'une de ces options, la base n'est jamais modifiée par un
+#                  retour arrière. Le site est arrêté pendant l'opération, et la base sauvegardée juste avant.
+#       --undo-migrations  annule les migrations que l'ancienne version ne connaît pas (aucune s'il n'y en a pas). Les
+#                  données écrites depuis la mise à jour sont conservées, sauf celles propres à ces migrations.
+#       --restore-db       remplace la base par la sauvegarde d'avant la mise à jour. TOUT CE QUI A ÉTÉ ÉCRIT DEPUIS
+#                  (messages, inscriptions...) EST PERDU.
 #   --allow-dirty  accepte un arbre Git modifié (tests seulement : la version déployée n'est plus
 #                  celle d'un commit identifiable)
 #
@@ -38,18 +46,27 @@ DRY_RUN=0
 SKIP_BACKUP=0
 ROLLBACK=0
 ALLOW_DIRTY=0
+DB_ROLLBACK=""   # "", undo ou restore
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --skip-backup) SKIP_BACKUP=1 ;;
     --rollback) ROLLBACK=1 ;;
+    --undo-migrations|--restore-db)
+      mode=undo
+      [ "$1" = --restore-db ] && mode=restore
+      [ -z "$DB_ROLLBACK" ] || [ "$DB_ROLLBACK" = "$mode" ] || die "choisir --undo-migrations ou --restore-db, pas les deux."
+      DB_ROLLBACK="$mode" ;;
     --allow-dirty) ALLOW_DIRTY=1 ;;
     -h|--help) sed -n '2,/^set -euo/p' "$SELF" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
     *) log "Option inconnue : $1"; sed -n '2,/^set -euo/p' "$SELF" | sed -e '$d' -e 's/^# \{0,1\}//' >&2; exit 2 ;;
   esac
   shift
 done
+if [ "$DB_ROLLBACK" = restore ] && [ "$SKIP_BACKUP" = 1 ]; then
+  die "--restore-db a besoin de la sauvegarde que --skip-backup supprime."
+fi
 
 # Réglages facultatifs du serveur, hors dépôt (lus aussi automatiquement par docker compose).
 if [ -f .env ]; then
@@ -63,6 +80,8 @@ ENV_FILE="${LEXPAGE_ENV_FILE:-./lexpage.env}"
 STATE_DIR="${LEXPAGE_STATE_DIR:-.}"
 CURRENT_FILE="${STATE_DIR}/.current-image"   # contenu : <image> <commit> <version>
 PREVIOUS_FILE="${STATE_DIR}/.previous-image"
+# Contenu : <image précédente> <sauvegarde faite avant de la remplacer>. backup.sh ne supprime jamais cette sauvegarde.
+PREVIOUS_BACKUP_FILE="${STATE_DIR}/.previous-backup"
 PG_VOLUME="${LEXPAGE_PG_VOLUME:-lexpage_pgdata}"
 export LEXPAGE_ENV_FILE="$ENV_FILE"
 export LEXPAGE_PORT="${LEXPAGE_PORT:-8000}"
@@ -159,8 +178,58 @@ save_state() {
   mkdir -p "$STATE_DIR"
   if [ -f "$CURRENT_FILE" ] && [ "$(cut -d' ' -f1 "$CURRENT_FILE")" != "$1" ]; then
     cp "$CURRENT_FILE" "$PREVIOUS_FILE"
+    if [ -n "$BACKUP_FILE" ]; then
+      echo "$(cut -d' ' -f1 "$CURRENT_FILE") $(realpath "$BACKUP_FILE")" > "$PREVIOUS_BACKUP_FILE"
+    else
+      rm -f "$PREVIOUS_BACKUP_FILE"
+    fi
   fi
   echo "$1 $2 $3" > "$CURRENT_FILE"
+}
+
+# ---------------------------------------------------------------------------------------------------
+# Retour arrière de la base (--undo-migrations, --restore-db)
+# ---------------------------------------------------------------------------------------------------
+# $1 = plan ou apply, $2 = ancienne image, $3 = nouvelle image (la seule qui sache annuler ses migrations).
+undo_migrations() {
+  local code known
+  code="$(cat "$HERE/undo-migrations.py")"
+  known="$(IMAGE="$2" compose run --rm -T --no-deps web python -c "$code" known)" || return 1
+  [ -n "$known" ] || return 1
+  # shellcheck disable=SC2086  # un argument par migration
+  IMAGE="$3" compose run --rm -T --no-deps web python -c "$code" "$1" $known
+}
+
+# Restaure le dump $1 dans une base temporaire, qui ne remplace la base du site qu'une fois complète : un échec de
+# pg_restore ne modifie rien. Une base neuve, et non « pg_restore --clean », qui laisse les tables ajoutées depuis.
+restore_backup() {
+  compose exec -T db sh -c 'cat > /tmp/restore.dump' < "$1" || return 1
+  compose exec -T db sh -euc '
+    trap "rm -f /tmp/restore.dump /tmp/restore.list" EXIT
+    new="${POSTGRES_DB}_restore"
+    dropdb -U "$POSTGRES_USER" --if-exists --force "$new"
+    createdb -U "$POSTGRES_USER" "$new"
+    pg_restore --list /tmp/restore.dump \
+      | grep -v -E " SCHEMA - public |EXTENSION - plpgsql|COMMENT - EXTENSION plpgsql" > /tmp/restore.list
+    pg_restore -U "$POSTGRES_USER" -d "$new" --no-owner --no-acl --exit-on-error -L /tmp/restore.list /tmp/restore.dump
+    psql -U "$POSTGRES_USER" -d template1 -q -v ON_ERROR_STOP=1 \
+      -c "DROP DATABASE \"${POSTGRES_DB}\" WITH (FORCE)" -c "ALTER DATABASE \"${new}\" RENAME TO \"${POSTGRES_DB}\""'
+}
+
+# $1 = ancienne image, $2 = nouvelle image, $3 = sauvegarde à restaurer (--restore-db). Le site reste arrêté.
+roll_back_database() {
+  local safety
+  step "Retour arrière de la base"
+  compose stop web || return 1
+  safety="$("$HERE/backup.sh")" || return 1
+  echo "Base telle qu'elle était avant ce retour arrière : ${safety}"
+  if [ "$DB_ROLLBACK" = undo ]; then
+    undo_migrations apply "$1" "$2" || return 1
+    echo "La base ne contient plus que les migrations connues de ${1}."
+  else
+    restore_backup "$3" || return 1
+    echo "Base restaurée depuis ${3}."
+  fi
 }
 
 # Retour automatique après un échec de démarrage ou de smoke test.
@@ -170,11 +239,21 @@ auto_rollback() {
   local previous=""
   [ -f "$CURRENT_FILE" ] && previous="$(cut -d' ' -f1 "$CURRENT_FILE")"
   if [ -n "$previous" ] && [ "$previous" != "$IMAGE" ] && docker image inspect "$previous" >/dev/null 2>&1; then
+    local database_done=0
+    if [ -n "$DB_ROLLBACK" ]; then
+      if roll_back_database "$previous" "$IMAGE" "$BACKUP_FILE"; then
+        database_done=1
+      else
+        log "ÉCHEC du retour arrière de la base (voir ci-dessus)."
+      fi
+    fi
     log "Retour à ${previous} (sans reconstruction)."
     IMAGE="$previous"
     compose up -d --no-build --remove-orphans || true
-    log "Attention : les migrations appliquées ne sont PAS annulées."
-    log "Si l'ancienne version n'est pas compatible avec la base migrée, restaurer la sauvegarde : ${BACKUP_FILE:-aucune}."
+    if [ "$database_done" = 0 ]; then
+      log "Attention : les migrations appliquées ne sont PAS annulées."
+      log "Si l'ancienne version n'est pas compatible avec la base migrée, restaurer la sauvegarde : ${BACKUP_FILE:-aucune}."
+    fi
   else
     log "Aucune image précédente à relancer (premier déploiement ?). Corriger la cause (journaux :"
     log "« docker compose -f deploy/compose.prod.yaml logs web »), puis relancer ce script,"
@@ -197,14 +276,58 @@ if [ "$ROLLBACK" = 1 ]; then
   step "Retour arrière"
   echo "Version actuelle : ${CUR_VERSION}"
   echo "Version relancée : ${PREV_VERSION} (${PREV_COMMIT}), image ${PREV_IMAGE}"
-  echo "Les migrations déjà appliquées ne sont PAS annulées. Si l'ancienne version est incompatible avec la"
-  echo "base migrée, restaurer d'abord une sauvegarde de ${LEXPAGE_BACKUP_DIR:-./backups} (deploy/docs/DEPLOIEMENT.md, « Retour arrière »)."
+  CUR_IMAGE="$(cut -d' ' -f1 "$CURRENT_FILE" 2>/dev/null || true)"
+  RESTORED_BACKUP=""
+  case "$DB_ROLLBACK" in
+    undo)
+      docker image inspect "$CUR_IMAGE" >/dev/null 2>&1 \
+        || die "l'image actuelle (${CUR_IMAGE:-inconnue}) n'existe plus : elle seule sait annuler ses migrations. Voir --restore-db."
+      PLAN="$(undo_migrations plan "$PREV_IMAGE" "$CUR_IMAGE")" \
+        || die "les migrations ne peuvent pas être annulées (voir ci-dessus). Rien n'a été modifié. Voir --restore-db."
+      if [ -n "$PLAN" ]; then
+        echo "Migrations à annuler (l'ancienne version ne les connaît pas) :"
+        echo "$PLAN"
+        echo "Les données propres à ces migrations seront perdues, les autres sont conservées."
+      else
+        echo "Aucune migration à annuler : la base ne sera pas modifiée."
+        DB_ROLLBACK=""
+      fi ;;
+    restore)
+      BACKUP_OF=""
+      [ -f "$PREVIOUS_BACKUP_FILE" ] && read -r BACKUP_OF RESTORED_BACKUP < "$PREVIOUS_BACKUP_FILE"
+      { [ "$BACKUP_OF" = "$PREV_IMAGE" ] && [ -r "$RESTORED_BACKUP" ]; } \
+        || die "aucune sauvegarde enregistrée pour ${PREV_IMAGE}. Rien n'a été modifié. Pour en restaurer une autre :
+deploy/docs/DEPLOIEMENT.md, « Restaurer une sauvegarde »."
+      echo "Sauvegarde à restaurer : ${RESTORED_BACKUP}"
+      echo "ATTENTION : tout ce qui a été écrit sur le site depuis le $(date -r "$RESTORED_BACKUP" '+%d/%m/%Y à %H:%M') sera PERDU." ;;
+    *)
+      echo "Les migrations déjà appliquées ne sont PAS annulées. Si l'ancienne version est incompatible avec la"
+      echo "base migrée, ajouter --undo-migrations ou --restore-db (deploy/docs/DEPLOIEMENT.md, « Retour arrière »)." ;;
+  esac
   if [ "$DRY_RUN" = 1 ]; then echo "(--dry-run : rien n'est modifié)"; exit 0; fi
   confirm
+  if [ -n "$DB_ROLLBACK" ]; then
+    IMAGE="$PREV_IMAGE"
+    if ! roll_back_database "$PREV_IMAGE" "$CUR_IMAGE" "$RESTORED_BACKUP"; then
+      log "ÉCHEC du retour arrière de la base (voir ci-dessus) : la version actuelle est relancée."
+      IMAGE="$CUR_IMAGE"
+      # Rejoue les migrations qui auraient été annulées avant l'échec.
+      compose run --rm -T --no-deps web python manage.py migrate --noinput || log "ÉCHEC des migrations."
+      compose up -d --no-build --remove-orphans || log "ÉCHEC du démarrage de ${IMAGE}."
+      die "retour arrière abandonné."
+    fi
+    # La base correspond désormais à l'ancienne version : un simple échange d'images ne permet plus de revenir en avant.
+    echo "${PREV_IMAGE} ${PREV_COMMIT} ${PREV_VERSION}" > "$CURRENT_FILE"
+    rm -f "$PREVIOUS_FILE" "$PREVIOUS_BACKUP_FILE"
+  fi
   IMAGE="$PREV_IMAGE"
   compose up -d --no-build --remove-orphans || die "échec du démarrage de ${IMAGE}."
   step "Smoke test"
   smoke_test || die "le smoke test a échoué après le retour arrière."
+  if [ -n "$DB_ROLLBACK" ]; then
+    echo "Retour arrière réussi, base comprise : ${PREV_VERSION}. Pour revenir en avant : deploy/update.sh."
+    exit 0
+  fi
   # Échange courante <-> précédente : on peut revenir en avant avec un nouveau --rollback.
   CURRENT_COPY="$(cat "$CURRENT_FILE" 2>/dev/null || true)"
   echo "${PREV_IMAGE} ${PREV_COMMIT} ${PREV_VERSION}" > "$CURRENT_FILE"
@@ -240,7 +363,7 @@ if [ -f "$CURRENT_FILE" ]; then
   echo "Actuellement déployée : ${CUR_VERSION} (${CUR_COMMIT}), image ${CUR_IMAGE}"
   if git -C "$ROOT" cat-file -e "${CUR_COMMIT}^{commit}" 2>/dev/null && [ "$CUR_COMMIT" != "$COMMIT" ]; then
     echo "Commits à déployer (20 au plus) :"
-    git -C "$ROOT" log --oneline "${CUR_COMMIT}..HEAD" | head -20 | sed 's/^/  /'
+    git -C "$ROOT" log --oneline -20 "${CUR_COMMIT}..HEAD" | sed 's/^/  /'
     changed="$(git -C "$ROOT" diff --name-only "${CUR_COMMIT}" HEAD -- 'app/*/migrations/*.py' | sed 's/^/  /')"
     if [ -n "$changed" ]; then echo "Migrations modifiées ou ajoutées :"; echo "$changed"; else echo "Aucune migration nouvelle."; fi
   fi
@@ -283,10 +406,11 @@ compose pull db redis || log "Avertissement : images non mises à jour (réseau 
 
 step "Migrations"
 if ! compose run --rm -T --no-deps web python manage.py migrate --noinput -v 2; then
+  if [ -n "$DB_ROLLBACK" ] && [ -n "$CUR_IMAGE" ] && [ "$CUR_IMAGE" != "$IMAGE" ]; then auto_rollback; fi
   log ""
   log "ÉCHEC des migrations. Les conteneurs en cours n'ont pas été modifiés."
   log "Si la base est partiellement migrée, la restaurer depuis la sauvegarde : ${BACKUP_FILE:-aucune}"
-  log "(deploy/docs/DEPLOIEMENT.md, « Retour arrière » : pg_restore --clean --if-exists dans le service db)."
+  log "(deploy/docs/DEPLOIEMENT.md, « Restaurer une sauvegarde »)."
   exit 1
 fi
 

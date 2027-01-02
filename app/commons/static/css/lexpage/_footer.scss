@@ -1,3 +1,6 @@
+@use "../bootstrap" as *;
+@use "variables" as *;
+
 html {
   position: relative;
   min-height: 100%;
@@ -33,4 +36,25 @@ body {
     }
   }
 
+  // Larger than its icon, to be easily touched, without moving the text
+  .top {
+    display: inline-block;
+    margin: -10px -14px -10px 0;
+    padding: 10px 14px;
+  }
+
+  // The text leaves room for the link, on the right and over the whole height
+  @include media-breakpoint-down(md) {
+    padding-right: 48px;
+    text-align: left;
+
+    .top {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: flex;
+      align-items: center;
+      margin: 0;
+      font-size: 22px;
+    }
+  }
 }

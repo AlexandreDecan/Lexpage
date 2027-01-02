@@ -1,10 +1,10 @@
-from profile.models import ActiveUser
-
 from django.contrib.messages import get_messages
 from django.test import Client, TestCase
 from django.urls import reverse
+
 from messaging.models import Message, MessageBox, Thread
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class PostsTests(TestCase):
@@ -31,7 +31,13 @@ class PostsTests(TestCase):
         response = self.client.get(reverse("messaging_inbox"))
         self.assertContains(response, "admin : Hello user1!")
         self.assertContains(response, 'title="2 messages"')
-        self.assertContains(response, "messaging-conversation-unread")
+        self.assertContains(response, "messaging-conversation unread")
+
+        # Only an unread conversation is opened at a given message
+        url = reverse("messaging_show", kwargs={"thread": self.thread.pk})
+        self.assertContains(response, f'href="{url}#unread"')
+        self.mbox.mark_read()
+        self.assertContains(self.client.get(reverse("messaging_inbox")), f'href="{url}"')
 
         # The user is not one of the correspondents
         self.assertEqual([user.username for user in response.context["box_list"][0].correspondents], ["admin"])
@@ -44,8 +50,11 @@ class PostsTests(TestCase):
         Thread.objects.create_thread(self.user, "Many", "Hello!", targets)
         response = self.client.get(reverse("messaging_inbox"))
         self.assertContains(response, "Vous : Hello!")
-        # Two avatars, and the number of the other correspondents
-        self.assertContains(response, ">+3</span>")
+        # Three avatars, and the number of the other correspondents
+        self.assertContains(response, 'class="avatar verysmallavatar"', count=3)
+        self.assertContains(response, 'title="d, e">+2</span>')
+        # The avatars are links to the profiles
+        self.assertContains(response, f'href="{reverse("profile_show", kwargs={"username": "a"})}"')
 
     def test_create(self):
         response = self.client.get(reverse("messaging_create"))
@@ -231,7 +240,7 @@ class SignalsTests(TestCase):
         self.thread.refresh_from_db()
         self.assertEqual(self.thread.last_message.text, "Second")
         self.assertTrue(MessageBox.objects.get(pk=self.admin_box.pk).is_read)
-        self.assertFalse(self.notifications(self.admin).exists())
+        self.assertTrue(self.notifications(self.admin).get().is_read)
 
     def test_last_message_deletion(self):
         first = self.thread.last_message
@@ -284,28 +293,60 @@ class SignalsTests(TestCase):
         self.assertIn("admin a posté", notification.description)
         self.assertEqual(notification.action, self.url + "#unread")
         # The author of the reply has read the conversation
-        self.assertFalse(self.notifications(self.admin).exists())
+        self.assertTrue(self.notifications(self.admin).get().is_read)
 
     def test_single_notification_by_thread(self):
         self.thread.post_message(self.user1, "Second")
         self.assertEqual(self.notifications(self.admin).get().title, "Nouvelle conversation")
 
-    def test_notification_removed_when_read(self):
+    def test_new_notification_once_read(self):
+        self.admin_box.mark_read()
+        self.thread.post_message(self.user1, "Second")
+        self.thread.post_message(self.user1, "Troisième")
+        # The first one is left untouched
+        self.assertEqual(self.notifications(self.admin).read().get().title, "Nouvelle conversation")
+        notification = self.notifications(self.admin).unread().get()
+        self.assertEqual(notification.title, "Nouveau message")
+        self.assertEqual(notification.action, self.url + "#unread")
+
+    def test_notification_read_with_thread(self):
         other_thread = Thread.objects.create_thread(self.user1, "Autre", "Texte", [self.admin]).thread
         self.client.login(username="admin", password="admin")
         self.client.get(reverse("messaging_inbox"))
-        self.assertTrue(self.notifications(self.admin).exists())
+        self.assertFalse(self.notifications(self.admin).get().is_read)
         self.client.get(self.url)
-        self.assertFalse(self.notifications(self.admin).exists())
-        self.assertTrue(Notification.objects.filter(key=f"thread-{other_thread.pk}").exists())
+        read_at = self.notifications(self.admin).get().read_at
+        self.assertIsNotNone(read_at)
+        self.assertFalse(Notification.objects.get(key=f"thread-{other_thread.pk}").is_read)
+        # Reading the conversation again does not postpone the deletion of the notification
+        self.client.get(self.url)
+        self.assertEqual(self.notifications(self.admin).get().read_at, read_at)
 
-    def test_notification_removed_when_marked_as_read(self):
+    def test_notification_read_when_marked_as_read(self):
         self.client.login(username="admin", password="admin")
         for mark in ("starred", "archived", "unread"):
             self.client.post(reverse(f"messaging_mark_{mark}", kwargs={"thread": self.thread.pk}))
-            self.assertTrue(self.notifications(self.admin).exists(), mark)
+            self.assertFalse(self.notifications(self.admin).get().is_read, mark)
         self.client.post(reverse("messaging_mark_read", kwargs={"thread": self.thread.pk}))
+        self.assertTrue(self.notifications(self.admin).get().is_read)
+
+    def test_notification_unread_again_is_kept(self):
+        self.admin_box.mark_read()
+        self.notifications(self.admin).get().mark_unread()
+        for change in ("starred", "unstarred", "archived", "normal"):
+            getattr(MessageBox.objects.get(pk=self.admin_box.pk), f"mark_{change}")()
+            self.assertFalse(self.notifications(self.admin).get().is_read, change)
+
+    def test_notification_removed_when_box_is_deleted(self):
+        self.thread.post_message(self.admin, "Réponse")
+        self.client.login(username="admin", password="admin")
+        self.client.post(reverse("messaging_mark_deleted", kwargs={"thread": self.thread.pk}))
         self.assertFalse(self.notifications(self.admin).exists())
+        # The conversation still exists for the other participant
+        self.assertFalse(self.notifications(self.user1).get().is_read)
+
+        self.thread.post_message(self.user1, "Encore")
+        self.assertFalse(self.notifications(self.admin).get().is_read)
 
     def test_notification_removed_with_thread(self):
         self.thread.delete()

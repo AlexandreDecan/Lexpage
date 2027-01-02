@@ -1,18 +1,16 @@
-import datetime
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse_lazy
 from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.timezone import now
 from django.views.generic import ListView, RedirectView, TemplateView
-from django.views.generic.dates import MonthArchiveView
 from django.views.generic.edit import FormView
+
+from helpers.views import MonthlyArchiveView
 from notifications.models import Notification
 
 from .forms import (
@@ -28,87 +26,32 @@ from .models import BlogPost
 # ##################### NOTIFICATIONS
 
 
-def notify_pending_new(user, post):
-    """
-    Send a notification to every user in BlogTeam.
-    """
-    recipients = User.objects.filter(groups__name="BlogTeam")
-    for recipient in recipients:
-        Notification.objects.get_or_create(
-            recipient=recipient,
-            title="Un billet est en attente de validation",
-            description=format_html(
-                "Le billet <em>{}</em> proposé par {} est en attente de validation.", post.title, post.author
-            ),
-            action=reverse("blog_pending_edit", kwargs={"pk": post.pk}),
-            app="blog",
-            key=f"pending-{post.pk}",
-        )
-
-
-def notify_pending_clean(user, post):
-    """
-    Remove the notifications related to the post that had been handled.
-    """
-    Notification.objects.filter(app="blog", key=f"pending-{post.pk}").delete()
-
-
-def notify_pending_approve(user, post):
-    """
-    Warn the author that his post has been accepted EXCEPT if author = user.
-    """
-    notify_pending_clean(user, post)
-    if post.author != user:
-        Notification.objects.get_or_create(
-            recipient=post.author,
-            title="Votre billet a été accepté",
-            description=format_html(
-                "Le billet <em>{}</em> que vous avez proposé a été accepté par {} et sera prochainement publié.",
-                post.title,
-                user.get_username(),
-            ),
-            app="blog",
-            key=f"validate-{post.pk}",
-        )
-
-
-def notify_pending_delete(user, post):
+def notify_refusal(user, post):
     """
     Warn the author that his post has been rejected EXCEPT if author = user.
     """
-    notify_pending_clean(user, post)
     if post.author != user:
         Notification.objects.get_or_create(
             recipient=post.author,
             title="Votre billet a été refusé",
-            description=format_html(
-                "Le billet <em>{}</em> que vous avez proposé a été refusé par {}.", post.title, user.get_username()
-            ),
+            description=format_html("<em>{}</em>, par {}.", post.title, user.get_username()),
             app="blog",
-            key=f"validate-{post.pk}",
+            key=f"refused-{post.pk}",
         )
 
 
 # ################# VIEWS
 
 
-class PostListView(MonthArchiveView):
+class PostListView(MonthlyArchiveView):
     """
     Provide a monthly-based archive view.
     """
 
-    queryset = BlogPost.objects.published()
+    queryset = BlogPost.objects.published().select_related("author__profile", "blogboardlink__thread")
     date_field = "date_published"
-    make_object_list = True
-    allow_empty = True
     template_name = "blog/list.html"
     context_object_name = "post_list"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["date_list"] = self.queryset.dates("date_published", "month")
-        context["date_current"] = datetime.date(int(self.get_year()), int(self.get_month()), 1)
-        return context
 
 
 class PostShowView(TemplateView):
@@ -167,19 +110,13 @@ def _handle_status(request, post, action):
     """
     Shortcut function that provide a quick and dirty way to update
     the status of a post based on a given action. Notice that most of the
-    logical behavior is in Post.change_status().
+    logical behavior, including notifications, is in Post.change_status().
 
-    This function also displays a success message to the user AND
-    send a notification through the system (see Notification.notify).
+    This function also displays a success message to the user.
     """
 
-    # Clean the notifications if post.pk exists, ie. if it is already saved
-    # in the database and thus, if it has already generated notifications.
-    if post.pk is not None:
-        notify_pending_clean(request.user, post)
-
     if action == UserCreatePostForm.ACTION_DELETE:
-        notify_pending_delete(request.user, post)
+        notify_refusal(request.user, post)
         post.delete()
         messages.success(request, "Le billet a été supprimé définitivement.")
     elif action == UserCreatePostForm.ACTION_DRAFT:
@@ -187,15 +124,9 @@ def _handle_status(request, post, action):
         messages.success(request, "Le billet a été sauvegardé dans vos brouillons.")
     elif action == UserCreatePostForm.ACTION_SUBMIT:
         post.change_status(request.user, BlogPost.STATUS_SUBMITTED)
-        notify_pending_new(request.user, post)
         messages.success(request, "Le billet va être soumis aux modérateurs.")
     elif action == UserCreatePostForm.ACTION_APPROVE:
-        # Only notify if the post wasn't yet accepted
-        already_approved = post.status == BlogPost.STATUS_APPROVED
-        # Change status before doing the notification so that "pk" is always available
         post.change_status(request.user, BlogPost.STATUS_APPROVED)
-        if not already_approved:
-            notify_pending_approve(request.user, post)
         messages.success(request, "Le billet a été approuvé pour la publication.")
     elif action == UserCreatePostForm.ACTION_PUBLISH:
         post.change_status(request.user, BlogPost.STATUS_PUBLISHED)
@@ -403,7 +334,7 @@ class TagListView(ListView):
     queryset = None
 
     def get_queryset(self):
-        queryset = BlogPost.objects.published()
+        queryset = BlogPost.objects.published().select_related("author__profile", "blogboardlink__thread")
         for tag in self.searched_tags:
             # Will fail with SQLite!!
             queryset = queryset.filter(tags__iregex=f"[[:<:]]{tag.lower()}[[:>:]]")

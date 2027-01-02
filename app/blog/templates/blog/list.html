@@ -6,33 +6,9 @@
 
     <h3>Archives de {{ date_current|date:'F Y' }} <small>({{ post_list|length }})</small></h3>
 
-    <p>Les billets ci-dessous sont les billets publiés en
-    {{ date_current|date:'F Y' }}. Vous pouvez choisir une autre période parmi
-    les périodes suivantes : <br/>
-
-    {% regroup date_list by year as date_year_list %}
-        <ul>
-        {% for year in date_year_list %}
-            <li>Année {{ year.grouper }} :
-            {% for month in year.list %}
-                {% if date_current.year == year.grouper and date_current.month == month.month %}
-                    {{ month|date:"F" }}
-                {% else %}
-                    <a href="{% url 'blog_archives' year.grouper month.month %}">
-                    {{ month|date:"F" }}
-                    </a>
-                {% endif %}
-                {% if not forloop.last %}/{% endif %}
-            {% endfor %}
-            </li>
-        {% endfor %}
-        </ul>
-    </p>
+    {% include "_archives_nav.html" with page_url="blog_archives" %}
 
     {% for post in post_list %}
-        {% ifchanged post.date_published|date %}
-            <h3>{{ post.date_published|date:"l j F"|capfirst }}</h3>
-        {% endifchanged %}
         {% include "blog/_post_inlist.html" with post=post %}
     {% empty %}
         <em>Aucun billet pour la période choisie.</em>

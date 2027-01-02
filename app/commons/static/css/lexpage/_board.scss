@@ -1,4 +1,29 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /* ********** Board ***/
+
+// Messages on small screens
+$message-header-height:  30px;  // author, date and flag
+$message-header-overlap: 4px;   // over the bubble
+
+// Only display the $n first avatars of a thread, followed by the number of hidden ones, if any.
+// --total is the number of authors, set by the template.
+@mixin visible-avatars($n) {
+  a:nth-of-type(n + #{$n + 1}) {
+    display: none;
+
+    ~ .board-threadlist-avatar-extra {
+      display: inline-block;
+    }
+  }
+
+  .board-threadlist-avatar-extra::before {
+    counter-reset: extra calc(var(--total) - #{$n});
+    content: "+" counter(extra);
+  }
+}
 
 .board-threadlist {
   position: relative;
@@ -6,9 +31,9 @@
   padding: 11px 12px 11px 26px;
   @include list-row;
 
-  // Status of the thread: nothing if it is not followed, a pale dot if it is, a red one if it has new messages
+  // Status of the thread: nothing if it is not followed, a dot if it is, a red one if it has new messages
   &.board-threadlist-read::before, &.board-threadlist-updated::before {
-    @include status-dot(color.mix($icon-color, white, 55%));
+    @include status-dot($info);
     position: absolute;
     top: 19px;
     left: 10px;
@@ -42,16 +67,30 @@
     margin-top: 6px;
     text-align: right;
 
-    // Stacked avatars
-    a + a .avatar {
-      margin-left: -11px;
-    }
-
     .board-threadlist-avatar-extra {
-      display: inline-block;
-      width: 30px;
+      display: none;
+      width: $avatar-size-very-small;
       text-align: center;
       color: $text-muted;
+    }
+
+    // The avatar is aligned with the first line of the title, and the number of the other ones is below
+    @include media-breakpoint-down(md) {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -4px;
+      @include visible-avatars(1);
+
+      .board-threadlist-avatar-extra {
+        margin-top: 4px;
+        font-size: $font-size-sm;
+        line-height: 1.3;
+      }
+    }
+
+    @include media-breakpoint-up(md) {
+      @include visible-avatars($threadlist-avatars);
     }
   }
 
@@ -62,87 +101,26 @@
     margin-right: 5px;
     max-width: 40%;
 
+    // One below the other: the first icon is aligned with the avatar
+    @include media-breakpoint-down(md) {
+      display: flex;
+      flex-direction: column;
+      margin-top: -1px;
+      margin-right: 0;
+    }
+
     .btn {
       @include icon-button;
-
-      &.btn-danger {
-        @include icon-button-danger;
-      }
     }
   }
 }
 
-// Post the thread is about: its icon is above the avatars, and its text is aligned with the text of the messages
+// Post the thread is about: twice the space between two messages
 .board-post {
-  display: flex;
-  margin: 18px 0;
-  overflow: hidden;
-  @include surface;
-  border-radius: $border-radius-lg;
-
-  .board-post-icon {
-    display: flex;
-    flex: 0 0 99px;
-    align-items: center;
-    justify-content: center;
-    color: $icon-color;
-    background-color: $tint-strong;
-
-    &:hover {
-      text-decoration: none;
-    }
-
-    @include media-breakpoint-down(md) {
-      flex-basis: 52px;
-      font-size: $font-size-sm;
-    }
-  }
-
-  .board-post-content {
-    flex: 1;
-    min-width: 0;
-    padding: 14px 18px 14px 19px;  // padding and border of the messages
-    overflow-wrap: break-word;
-
-    @include media-breakpoint-down(md) {
-      padding: 12px 14px;
-    }
-  }
-
-  .board-post-title {
-    font-size: $h4-font-size;
-    font-weight: 600;
-    line-height: 1.3;
-    color: $brand-primary;
-  }
-
-  .board-post-abstract {
-    margin: 4px 0 8px;
-
-    > :last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  .board-post-metadata {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 14px;
-    color: $text-muted;
-    font-size: $font-size-sm;
-
-    a:not(.board-post-next) {
-      color: $text-muted;
-    }
-  }
-
-  .board-post-next {
-    margin-left: auto;
-    font-weight: 600;
-  }
+  margin-bottom: 36px;
 }
 
-.board-missed-messages {
+.board-messagelist .missed {
   clear: both;
 }
 
@@ -168,22 +146,8 @@
     }
 
     .badge {
-      color: $info-text;
-      background-color: $tint-strong;
-    }
-
-    @include media-breakpoint-down(md) {
-      text-align: left;
-      width: 100%;
-      margin-bottom: 3px;
-
-      .avatar {
-        --avatar-size: 30px;
-      }
-
-      .message-number, .message-level {
-        display: none;
-      }
+      color: $text-muted;
+      background-color: $info-bg-subtle;
     }
 
     @include media-breakpoint-up(md) {
@@ -203,7 +167,7 @@
     }
   } // end of message-side
 
-  // The date and the flag on the first line, then the text, then the actions
+  // The date and the flag on the right of the first line, then the text, then the actions
   .message-content {
     position: relative;
     display: grid;
@@ -221,14 +185,11 @@
     .message-actions {
       grid-column: 1 / -1;
     }
-
-    @include media-breakpoint-down(md) {
-      clear: both;
-    }
   }
 
   .message-date {
     align-self: center;
+    text-align: right;
     font-size: $font-size-sm;
     line-height: 1.2;
 
@@ -238,23 +199,22 @@
   }
 
   .message-flag, .message-actions {
-    margin-right: -8px;
+    margin-right: -8px;  // horizontal padding of .btn-sm: aligns the last icon with the text
     text-align: right;
 
     .btn {
-      @include icon-button($hover-bg: rgba($icon-color, .15));
-      padding: 4px 8px;
-      font-size: $font-size-sm;
-    }
-
-    .btn-danger {
-      @include icon-button-danger;
+      @include icon-button;
     }
   }
 
   // Same bar as the new messages of the minichat
   &.message-unread .message-content {
     @include new-bar;
+  }
+
+  .message-text .modified {
+    display: block;  // also on small screens, where the text is inline
+    margin: 25px 0 0;
   }
 
   // Mentions of the current user, except in quotes and code (that do not notify the user) and in links
@@ -269,6 +229,94 @@
   // The corner of the bubble next to its author
   .message-content {
     border-top-left-radius: $border-radius-sm;
+  }
+
+  // On small screens, the author, the date and the flag are on the same line, above the bubble. The text is close to the
+  // bubble, whose corner is overlapped by the avatar
+  @include media-breakpoint-down(md) {
+    .message-side {
+      width: 100%;
+      margin-bottom: -$message-header-overlap;
+      text-align: left;
+
+      a {
+        position: relative;
+        z-index: 1;  // above the bubble
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: fit-content;
+        max-width: calc(100% - 160px);  // room for the date and the flag
+        height: $message-header-height;  // the avatar is taller, and overflows from it
+        margin-left: -11px;
+      }
+
+      .avatar {
+        --avatar-size: #{$avatar-size-small};
+        flex: none;
+      }
+
+      .message-author {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .message-number, .message-level {
+        display: none;
+      }
+    }
+
+    // The text is inline, so that the actions float at the end of its last line, or below it if this one is too long
+    .message-content {
+      display: flow-root;
+      clear: both;
+      padding-block: 16px;
+    }
+
+    .message-text, .bbcode, .message-text > p {
+      display: inline;
+    }
+
+    .message-actions {
+      display: flex;
+      float: right;
+      align-items: center;
+      height: 26px;  // the buttons are taller, and overflow from it
+      // A bit lower than the last line, away from the text above. They go down in the padding of the bubble, which is
+      // not taller
+      margin-top: 6px;
+      margin-bottom: -10px;
+
+      // Square: the main one is larger than the other ones
+      .btn {
+        min-width: 37px;
+        padding-inline: 0;
+      }
+
+      .btn-sm {
+        min-width: 32px;
+      }
+    }
+
+    .message-date, .message-flag {
+      position: absolute;
+      right: 0;
+      bottom: 100%;
+      display: flex;
+      align-items: center;
+      height: $message-header-height;
+      margin: 0 0 (1px - $message-header-overlap);  // border of the bubble
+      white-space: nowrap;
+    }
+
+    .message-date {
+      right: 18px;  // padding of the bubble
+    }
+
+    .message-content:has(> .message-flag .btn) .message-date {
+      right: 35px;  // width of the flag
+    }
   }
 
   // On large screens, bubble effect: the bubble takes all the width next to its author, and is at least as tall as

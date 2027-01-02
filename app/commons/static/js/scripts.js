@@ -27,10 +27,6 @@ function autohide_navbar(navbar) {
                 navbar.querySelectorAll('.dropdown-toggle.show').forEach(function (toggle) {
                     bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
                 });
-                // The notifications open on hover, see notifications.js
-                navbar.querySelectorAll('.dropdown.open').forEach(function (dropdown) {
-                    dropdown.classList.remove('open');
-                });
             } else if (current < previous && navbar.classList.contains('navbar-hidden')) {
                 navbar.classList.remove('navbar-hidden');
                 navbar.style.top = '';
@@ -131,48 +127,46 @@ $(document).ready(function() {
 
     refresh_embeds($("body"));
 
-    // Open navbar menu when hover, only if navbar is not collapsed
-    $('#navbarA-collapse .dropdown-toggle').closest('li').on('mouseenter', function(){
-        if (! $('#navbarA-collapse').hasClass('show'))
-            bootstrap.Dropdown.getOrCreateInstance($(this).children('.dropdown-toggle')[0]).show();
-    }).on('mouseleave', function() {
-        if (! $('#navbarA-collapse').hasClass('show')) {
-            var toggle = $(this).children('.dropdown-toggle')[0];
-            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
-            // show() gives the focus to the toggle: do not leave it highlighted.
-            toggle.blur();
+    // Kept for a week: longer than any seasonal period, and forgotten before the next one
+    $('#seasonal-theme').on('close.bs.alert', function () {
+        document.cookie = 'seasonal_theme_dismissed=1; max-age=604800; path=/; SameSite=Lax';
+    });
+
+    // A menu closed by a click on its toggle does not open on hover while the toggle has the focus (see _navbar.scss):
+    // it opens again the next time the pointer comes over it
+    $('#navbar .dropdown').on('mouseleave', function () {
+        $(this).children('.dropdown-toggle:not(.show)').trigger('blur');
+    });
+
+    // On small screens, the menu of the site closes as the other ones: with a click elsewhere, or Escape
+    var navbar = document.getElementById('navbar');
+    function close_site_menu() {
+        bootstrap.Collapse.getOrCreateInstance('#navbarA-collapse', {toggle: false}).hide();
+    }
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#navbarA-collapse, .navbar-toggler')) {
+            close_site_menu();
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            close_site_menu();
         }
     });
 
-    var confirmActionForm = null;
-    var confirmActionUrl = null;
-    $('#confirm-action #confirm-action-yes').on('click', function (e) {
-        if (confirmActionForm) {
-            e.preventDefault();
-            // submit() ignores the "formaction" attribute of the button
-            if (confirmActionUrl) {
-                confirmActionForm.attr('action', confirmActionUrl);
-            }
-            confirmActionForm[0].submit();
-            confirmActionForm = null;
-        }
+    // Ask for a confirmation before submitting a form with a .confirm-action button.
+    var confirmedButton = null;
+    $('#confirm-action-yes').on('click', function () {
+        confirmedButton.form.requestSubmit(confirmedButton);
     });
 
     $('.confirm-action').on('click', function (e) {
         e.preventDefault();
-        var actionForm = $(this).closest('form');
-        confirmActionForm = actionForm.length ? actionForm : null;
-        confirmActionUrl = $(this).attr('formaction');
-        var confirmButton = $('#confirm-action #confirm-action-yes');
-        if (confirmActionForm) {
-            confirmButton.attr('href', '#');
-        } else {
-            confirmButton.attr('href', $(this).attr('href'));
-        }
+        confirmedButton = this;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('confirm-action')).show();
     });
 
     // Auto-hide navbar on scroll
-    autohide_navbar(document.getElementById('navbar'));
+    autohide_navbar(navbar);
 });
 

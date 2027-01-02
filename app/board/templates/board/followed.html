@@ -24,7 +24,7 @@
 
     {% if thread_list %}
         {% for thread in thread_list %}
-            {% include "board/_thread_inlist.html" with thread=thread action=False %}
+            {% include "board/_thread_inlist.html" with thread=thread action=True %}
         {% endfor %}
     {% else %}
         <em>Aucune discussion suivie{% if filter_unread %} non-lue{% endif %}.</em>

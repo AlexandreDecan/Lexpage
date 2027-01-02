@@ -1,12 +1,10 @@
 import datetime
-from profile.api import UserSerializer
 from uuid import uuid4
 
-from commons.templatetags.smiley import smiley
+from django.conf import settings
 from django.core.cache import cache
-from django.db import transaction
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.timezone import now
-from minichat.templatetags.minichat import urlize3
 from rest_framework import status
 from rest_framework.exceptions import APIException
 from rest_framework.fields import CharField
@@ -15,7 +13,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import ModelSerializer, ValidationError
 
-from .models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
+from commons.templatetags.smiley import smiley
+from minichat.templatetags.minichat import urlize3
+from profile.api import UserSerializer
+
+from .models import Message
 
 
 class BadSubstituteException(APIException):
@@ -61,8 +63,7 @@ class PostedMessageSerializer(MessageSerializer):
     def build_standard_field(self, field_name, model_field):
         field_class, field_kwargs = super().build_standard_field(field_name, model_field)
         if field_name == "text":
-            # Longer messages are split before being stored
-            field_kwargs["max_length"] = INPUT_MAX_LENGTH
+            field_kwargs["max_length"] = Message.MAX_LENGTH
         return field_class, field_kwargs
 
 
@@ -70,7 +71,7 @@ class MinichatLatestMessagesView(ListAPIView):
     serializer_class = MessageSerializer
 
     def get_queryset(self):
-        return Message.objects.order_by("-date")[:20]
+        return Message.objects.select_related("user__profile").order_by("-date")[: settings.MINICHAT_LATEST_MESSAGES]
 
     def list(self, request, *args, **kwargs):
         cached_hash = cache.get_or_set("cache-minichat", lambda: uuid4().hex, 60)
@@ -102,23 +103,17 @@ class MinichatMessagePostView(CreateAPIView):
             if now() - substitute.date > datetime.timedelta(minutes=5):
                 # Notice that ValidationError comes from rest_framework.serializers, not Django!
                 raise ValidationError("Un message ne peut être modifié que dans les 5 minutes qui suivent sa création.")
-            if len(substitute.text) > MESSAGE_MAX_LENGTH:
-                raise ValidationError(
-                    {"text": [f"Le message modifié ne peut dépasser {MESSAGE_MAX_LENGTH} caractères."]}
-                )
-            substitute.save()
+            try:
+                substitute.save()
+            except DjangoValidationError as e:
+                raise ValidationError(e.message_dict) from e
             headers = self.get_success_headers(serializer.data)
             data = serializer.data
             data["substituted"] = PostedMessageSerializer(substitute).data
             return Response(data, status=status.HTTP_200_OK, headers=headers)
-        # Split long messages into several ones
-        with transaction.atomic():
-            messages = [Message.objects.create(user=self.request.user, text=part) for part in split_text(message.text)]
-
-        anchors = dict.fromkeys(anchor for part in messages for anchor in part.parse_anchors())
+        message.save()
 
         data = serializer.data
-        data["messages"] = [PostedMessageSerializer(part).data for part in messages]
-        data["anchors"] = [anchor.get_username() for anchor in anchors]
+        data["anchors"] = [anchor.get_username() for anchor in message.parse_anchors()]
         headers = self.get_success_headers(serializer.data)
         return Response(data, status=status.HTTP_201_CREATED, headers=headers)

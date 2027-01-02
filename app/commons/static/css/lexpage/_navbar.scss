@@ -1,3 +1,7 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 .navbar {
   // Colors of the Bootstrap 3 "navbar-default", as Lexpage customized it
   --#{$prefix}navbar-color: #{$navbar-default-color};
@@ -11,9 +15,9 @@
   border: none;
   box-shadow: $soft-shadow;
   // Hidden when scrolling down, see scripts.js
-  transition: top .2s ease-in-out, box-shadow .3s ease-out;
+  transition: top .2s ease-in-out, box-shadow .3s ease-out, border-radius .3s ease-out;
 
-  .navbar-brand {
+  .brand {
     padding-top: 10px;
     padding-bottom: 10px;
     line-height: 20px;
@@ -30,40 +34,65 @@
     }
 
     // The menus are on the baseline of the name of the site, whatever its font
-    .navbar-brand, .navbar-menus {
+    .brand, .menu {
       align-self: baseline;
     }
 
-    .navbar-brand {
+    .brand {
       margin-right: 28px;
     }
 
-    .navbar-menus {
+    .menu {
       order: 1;
       margin-right: auto;
     }
 
-    .navbar-bell {
+    .notifications {
       order: 2;
     }
 
-    .navbar-right {
+    .account {
       order: 3;
     }
   }
 
   @include media-breakpoint-only(md) {
-    .navbar-brand {
+    .brand {
       margin-right: 16px;
     }
 
     // No room for the icons
-    .navbar-menus .nav-link > [class*="fa-"] {
+    .menu .nav-link > [class*="fa-"] {
       display: none;
     }
   }
 
-  // On small screens, the bell and the button of the menu are at the right of the name of the site
+  // On small screens, the button of the menu is at the left of the name of the site, and the bell and the account are at
+  // its right. A long name does not move them: they would be displayed below it
+  @include media-breakpoint-down(md) {
+    .brand {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-right: 0;
+      white-space: nowrap;
+    }
+
+    // Below the navbar
+    .navbar-collapse {
+      order: 1;
+    }
+
+    // Not on .navbar-collapse, whose padding is not animated when it opens
+    .menu {
+      padding-bottom: 10px;
+    }
+
+    // Rounded like the menus, but only when it is open
+    &:has(.navbar-toggler[aria-expanded="true"]) {
+      border-radius: 0 0 $dropdown-border-radius $dropdown-border-radius;
+    }
+  }
+
   .navbar-toggler {
     padding: 9px 13px;
     font-size: 17px;
@@ -86,13 +115,15 @@
 
   @include media-breakpoint-down(md) {
     // As tall as the navbar, so that nothing moves when the menu opens
-    .navbar-brand {
+    .brand {
       padding-top: 15px;
       padding-bottom: 15px;
     }
 
-    .navbar-bell {
-      margin-left: auto;
+    // Opens below the avatar, instead of making the navbar taller
+    .account .dropdown-menu {
+      position: absolute;
+      margin-top: 11px;
     }
 
     .dropdown-header {
@@ -110,6 +141,7 @@
     }
 
     @include media-breakpoint-only(md) {
+      margin-inline: 0;
       padding: 9px;
     }
 
@@ -118,40 +150,18 @@
     }
   }
 
-  .badge {
-    color: $white;
-    background-color: $danger;
-
-    // White bell, with the number of notifications in a small disc
-    &:has(.fa-bell) {
-      position: relative;
-      top: -6px;
-      min-width: 17px;
-      margin-left: 10px;
-      padding: 0 4px;
-      font-size: 11px;
-      line-height: 17px;
-      color: $navbar-counter-color;
-      background-color: $navbar-counter-bg;
-      border-radius: 9px;
-      box-shadow: 0 0 0 2px $navbar-counter-ring;
-
-      .fa-bell {
-        position: absolute;
-        top: 4px;
-        right: calc(100% - 9px);
-        z-index: -1;
-        font-size: 18px;
-        color: $navbar-default-color;
-      }
-    }
-  }
-
   .dropdown-menu {
     --#{$prefix}dropdown-spacer: 0;
 
     @include media-breakpoint-up(md) {
+      top: 100%;
+      left: 0;
       margin-top: 4px;
+
+      &.dropdown-menu-end {
+        right: 0;
+        left: auto;
+      }
 
       // Keeps the menu open while the pointer goes from the link to the menu
       &::before {
@@ -168,7 +178,7 @@
   .dropdown-item {
     > [class*="fa-"] {
       margin-right: 4px;
-      color: $icon-color;
+      color: $info;
     }
 
     &.disabled, &:disabled {
@@ -176,30 +186,48 @@
     }
   }
 
-  // The notifications open on hover, or when the bell is tapped (see notifications.js)
-  #notifications_container.open {
-    > .nav-link {
+  // A click opens a menu until another click, on its toggle or elsewhere (Bootstrap). The menus also open on hover,
+  // unless one of them was opened by a click. The toggle keeps the focus when a click closes its menu, which therefore
+  // closes even if the pointer is still over it.
+  @include media-breakpoint-up(md) {
+    &:not(:has(.dropdown-toggle.show)) .dropdown:hover > .dropdown-toggle:not(:focus) {
       background-color: $navbar-default-link-hover-bg;
-    }
 
-    > .dropdown-menu {
-      display: block;
-      right: 0;
-      left: auto;
-
-      @include media-breakpoint-down(md) {
-        position: fixed;
-        top: $navbar-height + 6px;
-        right: 10px;
-        left: 10px;
-        width: auto;
-        max-height: calc(100vh - #{$navbar-height + 20px});
-        overflow-y: auto;
+      + .dropdown-menu {
+        display: block;
       }
     }
   }
 
-  .navbar-right .avatar {
+  // Only the avatar on small screens, centered in the navbar
+  @include media-breakpoint-down(md) {
+    .account .dropdown-toggle {
+      display: flex;
+      padding: 5px 8px;
+
+      > .fa-chevron-down {
+        display: none;
+      }
+    }
+  }
+
+  // The avatar stays next to its chevron, even if the name of the site is long
+  @include media-breakpoint-only(md) {
+    .account .dropdown-toggle {
+      display: flex;
+      min-height: 38px;  // as tall as the other links
+
+      > .fa-chevron-down {
+        align-self: center;
+      }
+
+      > .avatar {
+        flex: none;
+      }
+    }
+  }
+
+  .account .avatar {
     position: relative;
     z-index: 1001;
 
@@ -217,7 +245,9 @@
     }
 
     @include media-breakpoint-down(md) {
-      --avatar-size: 40px;
+      --avatar-size: #{$avatar-size-small};
+      float: none;
+      margin: -5px 0;  // does not make the navbar taller, even if it is not round
     }
   }
 
@@ -225,72 +255,6 @@
     box-shadow: none;
     .avatar {
       opacity: 0;
-    }
-  }
-}
-
-
-
-/*********** Notifications */
-
-.notification_list {
-  width: 350px;
-  background-color: $dropdown-bg !important;
-}
-
-.notification {
-  padding: 10px 12px;
-  border-radius: $border-radius;
-
-  &:hover {
-    background-color: $tint;
-  }
-
-  .notification_title {
-    font-weight: bold;
-    margin-left: 30px;
-  }
-
-  .notification_icon {
-    float: left;
-    color: $icon-color;
-    text-align: center;
-  }
-
-  .notification_descr {
-    margin-left: 30px;
-    font-size: $font-size-sm;
-  }
-
-  .notification_descr em:before {
-    content:"\00ab";
-  }
-
-  .notification_descr em:after {
-    content:"\00bb";
-  }
-
-  .notification_date {
-    white-space: nowrap;
-    color: $text-muted;
-  }
-
-  .notification_dismiss {
-    float: right;
-    font-size: $font-size-base;
-    a {
-      padding: 2px 4px;
-    }
-
-    // Was styled by Bootstrap 3's .close
-    .close {
-      color: #000;
-      opacity: .2;
-
-      &:hover, &:focus {
-        opacity: .5;
-        text-decoration: none;
-      }
     }
   }
 }

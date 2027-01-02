@@ -1,19 +1,22 @@
 import datetime
 from io import StringIO
 from pathlib import Path
-from profile.email_change import EXPIRATION_DAYS, make_token
-from profile.forms import ChangeProfileForm
-from profile.models import ActivationKey, Profile, User
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.db import transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from profile.email_change import EXPIRATION_DAYS, make_token
+from profile.forms import ChangeProfileForm
+from profile.models import ActivationKey, Profile, User
 
 
 def user1_login():
@@ -43,6 +46,22 @@ class AuthViewsTests(TestCase):
         response = self.client.post(reverse("auth_login"), {"username": "user1", "password": "user1"}, follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn("_auth_user_id", self.client.session)
+
+    def test_last_visit(self):
+        """The date of the last visit is always updated by the pages, but not by the redirection after the login."""
+        profiles = Profile.objects.filter(user__username="user1")
+        profiles.update(last_visit=None)
+        self.client.get(reverse("homepage"))
+        response = self.client.post(reverse("auth_login"), {"username": "user1", "password": "user1"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(profiles.get().last_visit)
+
+        # Session opened when the site still had an incognito mode
+        session = self.client.session
+        session["incognito"] = True
+        session.save()
+        self.client.get(reverse("homepage"))
+        self.assertIsNotNone(profiles.get().last_visit)
 
     def test_logout(self):
         self.login()
@@ -480,37 +499,6 @@ class AutocompleteTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
-class BirthdayTests(TestCase):
-    def age_at(self, today, birthdate):
-        profile = Profile(birthdate=birthdate)
-        with patch("profile.models.today", return_value=today):
-            return profile.get_birthdate(), profile.get_birthday_age()
-
-    def test_yesterday_today_tomorrow(self):
-        birthdate = datetime.date(1981, 12, 16)
-        self.assertEqual(self.age_at(datetime.date(2026, 12, 15), birthdate), (datetime.date(2026, 12, 16), 45))
-        self.assertEqual(self.age_at(datetime.date(2026, 12, 16), birthdate), (datetime.date(2026, 12, 16), 45))
-        self.assertEqual(self.age_at(datetime.date(2026, 12, 17), birthdate), (datetime.date(2026, 12, 16), 45))
-
-    def test_around_new_year(self):
-        # Tomorrow is next year's birthday
-        self.assertEqual(
-            self.age_at(datetime.date(2026, 12, 31), datetime.date(1981, 1, 1)),
-            (datetime.date(2027, 1, 1), 46),
-        )
-        # Yesterday was last year's birthday
-        self.assertEqual(
-            self.age_at(datetime.date(2027, 1, 1), datetime.date(1981, 12, 31)),
-            (datetime.date(2026, 12, 31), 45),
-        )
-
-    def test_leap_day(self):
-        self.assertEqual(
-            self.age_at(datetime.date(2028, 3, 1), datetime.date(2000, 2, 29)),
-            (datetime.date(2028, 2, 29), 28),
-        )
-
-
 class ThemeAdminTests(TestCase):
     fixtures = ["devel"]
 
@@ -522,7 +510,7 @@ class ThemeAdminTests(TestCase):
 
     def setUp(self):
         self.client.login(username="admin", password="admin")
-        Profile.objects.update(theme=None)
+        Profile.objects.update(theme="")
         Profile.objects.filter(user__username="user1").update(theme="style_halloween")
         Profile.objects.filter(user__username="admin").update(theme="style_nowel")
 
@@ -551,9 +539,78 @@ class ThemeAdminTests(TestCase):
                 pk = self.client.get(url).context["cl"].queryset.get(**{username: "user1"}).pk
                 response = self.client.post(url, {"action": "reset_theme", "_selected_action": [pk]}, follow=True)
                 self.assertContains(response, "Thème réinitialisé pour 1")
-                self.assertIsNone(Profile.objects.get(user__username="user1").theme)
+                self.assertEqual(Profile.objects.get(user__username="user1").theme, "")
                 # The other users keep their theme
                 self.assertEqual(Profile.objects.get(user__username="admin").theme, "style_nowel")
+
+
+class UserAdminTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.client.login(username="admin", password="admin")
+
+    def test_create_user(self):
+        url = reverse("admin:auth_user_add")
+        self.assertEqual(self.client.get(url).context["inline_admin_formsets"], [])
+        password = "Un-mot-de-passe-1"
+        data = {"username": "nouveau", "usable_password": "true", "password1": password, "password2": password}
+        response = self.client.post(url, data)
+        user = User.objects.get(username="nouveau")
+        # The profile is available on the next page
+        self.assertRedirects(response, reverse("admin:auth_user_change", args=[user.pk]))
+        response = self.client.get(response.url)
+        self.assertEqual(response.context["inline_admin_formsets"][0].formset.queryset.get(), user.profile)
+
+
+class ActivationKeyAdminTests(TestCase):
+    fixtures = ["devel"]
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.client.login(username="admin", password="admin")
+        # The key remains when the account is activated from the page of the user
+        self.active, self.active_key = ActivationKey.objects.create_inactive_user("active", "a@example.com", "x")
+        self.inactive, self.inactive_key = ActivationKey.objects.create_inactive_user("inactive", "i@example.com", "x")
+        too_old = timezone.now() - datetime.timedelta(days=settings.ACCOUNT_ACTIVATION_DAYS + 1)
+        users = User.objects.filter(pk__in=[self.active.pk, self.inactive.pk])
+        users.update(date_joined=too_old)
+        users.filter(pk=self.active.pk).update(is_active=True)
+
+    def run_action(self, action):
+        data = {"action": action, "_selected_action": [self.active_key.pk, self.inactive_key.pk]}
+        return self.client.post(reverse("admin:profile_activationkey_changelist"), data, follow=True)
+
+    def test_expired_keys_are_reported(self):
+        User.objects.filter(pk=self.active.pk).update(date_joined=timezone.now())
+        for action, message in (
+            ("resend_activation_email", "E-mail envoyé à 1 membre(s)."),
+            ("activate_users", "1 compte(s) activé(s)."),
+        ):
+            with self.subTest(action=action):
+                response = self.run_action(action)
+                self.assertEqual(
+                    [str(m) for m in response.context["messages"]], ["1 clé(s) expirée(s) ignorée(s).", message]
+                )
+        self.assertEqual([email.to for email in mail.outbox], [["a@example.com"]])
+        self.inactive.refresh_from_db()
+        self.assertFalse(self.inactive.is_active)
+
+    def test_active_users_are_kept(self):
+        for action in ("clean", "revoke"):
+            with self.subTest(action=action), transaction.atomic():
+                self.run_action(action)
+                self.assertTrue(User.objects.filter(pk=self.active.pk).exists())
+                self.assertFalse(User.objects.filter(pk=self.inactive.pk).exists())
+                transaction.set_rollback(True)
+
+    def test_actions_require_permission(self):
+        User.objects.filter(pk=self.admin.pk).update(is_superuser=False)
+        self.admin.user_permissions.set(Permission.objects.filter(codename="view_activationkey"))
+        response = self.client.get(reverse("admin:profile_activationkey_changelist"))
+        self.assertIsNone(response.context["action_form"])
+        self.run_action("revoke")
+        self.assertTrue(User.objects.filter(pk=self.inactive.pk).exists())
 
 
 class AvatarUploadTests(TestCase):
@@ -568,7 +625,7 @@ class AvatarUploadTests(TestCase):
                 response = self.client.post(
                     reverse("profile_edit"), {"email": "user1@example.org", "avatar_file": upload}
                 )
-                self.assertRedirects(response, reverse("profile_edit"))
+                self.assertRedirects(response, reverse("profile_edit"), fetch_redirect_response=False)
                 self.assertEqual(Path(static_root, "images", "avatars", "user1.upload").read_bytes(), b"image content")
         self.assertEqual(
             Profile.objects.get(user__username="user1").avatar,

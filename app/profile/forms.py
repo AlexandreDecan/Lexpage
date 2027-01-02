@@ -1,12 +1,13 @@
 import datetime
 
-from commons.widgets import DateInput
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
+
+from commons.widgets import DateInput
 from helpers.dates import today
 
 from .email_change import is_email_available
@@ -50,8 +51,6 @@ class ChangeProfileForm(forms.ModelForm):
             "envoyé à la nouvelle adresse."
         ),
     )
-    website_url = Profile._meta.get_field("website_url").formfield(assume_scheme="https")
-    avatar = Profile._meta.get_field("avatar").formfield(assume_scheme="https")
 
     birthdate = forms.DateField(
         required=False,
@@ -151,12 +150,6 @@ class EmailConfirmForm(forms.Form):
 
 class LoginForm(AuthenticationForm):
     remember_me = forms.BooleanField(initial=True, required=False, label="Rester connecté")
-    incognito = forms.BooleanField(
-        initial=False,
-        required=False,
-        label="Mode incognito",
-        help_text="Cacher ma présence dans la liste des connectés.",
-    )
 
 
 class RegistrationForm(forms.Form):

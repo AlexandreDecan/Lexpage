@@ -1,31 +1,28 @@
 {% load humanize %}
-{% load static %}
-
-{% if user.is_authenticated %}
-    {% load notifications %}
-    {% notifications as notifications_list %}
-{% endif %}
 
 <nav class="navbar navbar-expand-md fixed-top" id="navbar">
   <div class="container">
-    <a href="{% url 'homepage' %}" class="navbar-brand">{{SITE_NAME}}</a>
-
-    {% if user.is_authenticated %}
-      <div class="navbar-nav navbar-bell">
-        <div class="nav-item dropdown" id="notifications_container">
-          <!-- Content dynamically set -->
-        </div>
-      </div>
-    {% endif %}
-
     <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarA-collapse"
             aria-controls="navbarA-collapse" aria-expanded="false">
       <span class="visually-hidden">Menu</span>
-      <span class="fa-solid {% if user.is_authenticated %}fa-bars{% else %}fa-right-to-bracket{% endif %}"></span>
+      <span class="fa-solid fa-bars"></span>
     </button>
 
+    <a href="{% url 'homepage' %}" class="navbar-brand brand">{{SITE_NAME}}</a>
+
+    {% if user.is_authenticated %}
+      {# Filled by notifications.js, which also sets its state: "empty" until then, "error", or "unread" #}
+      <div class="navbar-nav dropdown notifications empty">
+        <a id="notifications_error" href="javascript: app_notifications.refresh();" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Erreur de chargement des notifications, cliquez pour recharger.">
+          <span class="badge"><span class="fa-solid fa-bell-slash"></span></span>
+        </a>
+        <a id="notifications_toggle" href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"></a>
+        <div class="dropdown-menu dropdown-menu-end list"></div>
+      </div>
+    {% endif %}
+
     <div class="collapse navbar-collapse" id="navbarA-collapse">
-      <ul class="navbar-nav navbar-menus">
+      <ul class="navbar-nav menu">
 
         <li class="nav-item dropdown">
             <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -42,7 +39,7 @@
             {% if user.is_authenticated %}
               {% if perms.blog.can_approve %}
                 <li><h6 class="dropdown-header">Administrer</h6></li>
-                <li><a class="dropdown-item" href="{% url 'blog_pending_list' %}"> <span class="fa-regular fa-fw fa-clock"></span>Billets en attente</a></li>
+                <li><a class="dropdown-item" href="{% url 'blog_pending_list' %}"> <span class="fa-solid fa-fw fa-hourglass-half"></span> Billets en attente</a></li>
               {% endif %}
             {% endif %}
           </ul><!-- menu -->
@@ -58,14 +55,14 @@
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_create' %}"><span class="fa-solid fa-fw fa-pencil"></span> Nouvelle discussion</a></li>
 
             <li><h6 class="dropdown-header">Discussions</h6></li>
-            <li><a class="dropdown-item" href="{% url 'board_latests' %}"><span class="fa-solid fa-fw fa-play"></span> Discussions récentes</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_latests' %}"><span class="fa-regular fa-fw fa-clock"></span> Discussions récentes</a></li>
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed' %}"><span class="fa-regular fa-fw fa-eye"></span> Discussions suivies</a></li>
             <li><a class="dropdown-item{% if not user.is_authenticated %} disabled{% endif %}" href="{% url 'board_followed_unread' %}"><span class="fa-regular fa-fw fa-eye-slash"></span> Nouveaux messages</a></li>
 
             <li><h6 class="dropdown-header">Archives</h6></li>
-            <li><a class="dropdown-item" href="{% url 'board_archives' %}"><span class="fa-regular fa-fw fa-comments"></span> Liste des discussions</a></li>
-            <li><a class="dropdown-item" href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des messages</a></li>
-            <li><a class="dropdown-item" href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Messages du minichat</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives' %}"><span class="fa-solid fa-fw fa-list"></span> Liste des discussions</a></li>
+            <li><a class="dropdown-item" href="{% url 'board_archives_messages' %}"><span class="fa-solid fa-fw fa-align-left"></span> Liste des messages</a></li>
+            <li><a class="dropdown-item" href="{% url 'minichat_archives' %}"><span class="fa-solid fa-fw fa-box-archive"></span> Messages du minichat</a></li>
           </ul><!-- menu -->
         </li><!-- discussions -->
 
@@ -84,7 +81,7 @@
             <li><h6 class="dropdown-header">Compte</h6></li>
             {% if user.is_authenticated %}
               <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li><a class="dropdown-item disabled" href="#"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-user-plus"></span> S'inscrire</a></li>
               <li>
                 <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
                   {% csrf_token %}
@@ -93,13 +90,8 @@
               </li>
             {% else %}
               <li><a class="dropdown-item" href="{% url 'auth_login' %}"><span class="fa-solid fa-fw fa-right-to-bracket"></span> S'identifier</a></li>
-              <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-regular fa-fw fa-hand-point-right"></span> S'inscrire</a></li>
-              <li>
-                <form action="{% url 'auth_logout' %}" method="post" class="logout-form">
-                  {% csrf_token %}
-                  <button type="submit" class="dropdown-item" disabled><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</button>
-                </form>
-              </li>
+              <li><a class="dropdown-item" href="{% url 'registration_register' %}"><span class="fa-solid fa-fw fa-user-plus"></span> S'inscrire</a></li>
+              <li><a class="dropdown-item disabled" href="#"><span class="fa-solid fa-fw fa-right-from-bracket"></span> Se déconnecter</a></li>
             {% endif %}
 
           </ul><!-- menu -->
@@ -108,16 +100,19 @@
 
         <li class="nav-item dropdown">
           <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          <span class="fa-solid fa-magnifying-glass"></span> Autres
+          <span class="fa-solid fa-ellipsis"></span> Autres
           </a>
           <ul class="dropdown-menu">
             <li><h6 class="dropdown-header">Recherche</h6></li>
             <li><a class="dropdown-item" href="{% url 'search' %}"><span class="fa-solid fa-fw fa-magnifying-glass"></span> Rechercher sur le site</a></li>
 
             <li><h6 class="dropdown-header">À propos</h6></li>
-            <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-info"></span> À propos/contact</a></li>
+            <li><a class="dropdown-item" href="{% url 'about' %}"><span class="fa-solid fa-fw fa-circle-info"></span> À propos/contact</a></li>
             <li><a class="dropdown-item" href="https://www.github.com/AlexandreDecan/Lexpage"><span class="fa-solid fa-fw fa-code"></span> Code source</a></li>
-            <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Liste des slogans</a></li>
+            <li><a class="dropdown-item" href="{% url 'slogan_list' %}"><span class="fa-solid fa-fw fa-bullhorn"></span> Liste des slogans</a></li>
+            {% if ALMANAC_ENABLED %}
+              <li><a class="dropdown-item" href="{% url 'event_list' %}"><span class="fa-solid fa-fw fa-calendar-days"></span> Liste des événements</a></li>
+            {% endif %}
 
             {% if user.is_staff %}
               <li><h6 class="dropdown-header">Administrer</h6></li>
@@ -129,22 +124,18 @@
           </ul><!-- menu -->
         </li><!-- site -->
       </ul><!-- navbar-->
-
-
+    </div><!-- navbar collapse -->
 
     {% if user.is_authenticated %}
-        <ul class="navbar-nav navbar-right">
-            <li class="nav-item dropdown" id="account_menu">
+        <ul class="navbar-nav account">
+            <li class="nav-item dropdown">
                 <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fa-solid fa-chevron-down"></span>
                     <img src="{{ user.profile.avatar }}" class="avatar"/>
-                    {% if request.session.incognito %}
-                        <img src="{% static 'images/avatars/incognito.png' %}" data-bs-toggle="tooltip" data-bs-placement="left" class="avatar incognito" title="Mode incognito">
-                    {% endif %}
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><h6 class="dropdown-header">Ma messagerie</h6></li>
-                    <li><a class="dropdown-item" href="{% url 'messaging_create' %}"><span class="fa-solid fa-fw fa-quote-right"></span> Nouvelle conversation</a></li>
+                    <li><a class="dropdown-item" href="{% url 'messaging_create' %}"><span class="fa-regular fa-fw fa-envelope"></span> Nouvelle conversation</a></li>
                     <li><a class="dropdown-item" href="{% url 'messaging_inbox' %}"><span class="fa-solid fa-fw fa-inbox"></span> Boîte de réception</a></li>
                     <li><h6 class="dropdown-header">Mon {{ SITE_NAME }}</h6></li>
                     <li><a class="dropdown-item" href="{% url 'profile_show' user %}"><span class="fa-solid fa-fw fa-user"></span> Voir mon profil</a></li>
@@ -162,7 +153,7 @@
             </li>
         </ul>
     {% else %}
-        <ul class="navbar-nav navbar-right">
+        <ul class="navbar-nav account">
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'auth_login' %}" title="S'identifier"><span class="fa-solid fa-right-to-bracket fa-lg"></span></a>
             </li>
@@ -171,11 +162,10 @@
     {% if user.is_authenticated %}
         <script>
             $(document).ready(function() {
-                app_notifications = new Notifications("#notifications_container", "{% url 'notifications_api_list' %}");
+                app_notifications = new Notifications(".notifications", "{% url 'notifications_api_list' %}");
                 app_notifications.init();
             });
         </script>
     {% endif %}
-    </div><!-- navbar collapse -->
   </div><!-- container -->
 </nav>

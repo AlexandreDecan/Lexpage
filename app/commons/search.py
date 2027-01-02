@@ -1,12 +1,14 @@
 import datetime
-import profile.models
 import re
+
+from django.conf import settings
+from django.db.models import Q
 
 import blog.models
 import board.models
 import minichat.models
+import profile.models
 import slogan.models
-from django.db.models import Q
 
 SEARCH = [
     {
@@ -69,7 +71,7 @@ SEARCH = [
         "display_summary": lambda x: None,
     },
     {
-        "title": "Lexpagiens",
+        "title": settings.SITE_DEMONYM,
         "manager": profile.models.ActiveUser.objects,
         "search_fields": [
             "username",

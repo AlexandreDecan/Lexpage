@@ -2,9 +2,10 @@ import ast
 import re
 from pathlib import Path
 
-from commons.tests_settings_production import load_settings_production
 from django.conf import settings
 from django.test import SimpleTestCase
+
+from commons.tests_settings_production import load_settings_production
 
 ROOT = Path(settings.BASE_DIR).parent
 DEPLOY = ROOT / "deploy"

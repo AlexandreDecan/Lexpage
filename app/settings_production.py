@@ -10,6 +10,7 @@ See deploy/docs/DEPLOIEMENT.md for the complete list.
 import os
 
 from django.core.exceptions import ImproperlyConfigured
+
 from settings_common import *
 
 

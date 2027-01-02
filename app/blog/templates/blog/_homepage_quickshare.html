@@ -1,4 +1,4 @@
-<div class="quickshare-list">
+<div class="post-cards">
     <div class="row">
         {% for post in posts|slice:':2' %}
             <div class="col-md-6">
@@ -18,22 +18,17 @@
     {% if user.is_authenticated %}
         <form method="post" class="quickshare-form" action="{% url 'blog_quickshare_create' %}">
         {% csrf_token %}
-        <div class="quickshare-form-content">
-            <div class="quickshare-form-avatar">
-                <a href="{% url 'profile_show' user %}" tabindex="-1">
-                    <img title="{{ user.username }}" src="{{ user.profile.avatar }}" class="avatar verysmallavatar"/>
-                </a>
-            </div>
-            <div class="quickshare-form-input">
-                <textarea id="quickshare-content" name="content" rows="1" class="form-control" placeholder="Partagez vos bonnes adresses !"></textarea>
-            </div>
+            <a href="{% url 'profile_show' user %}" tabindex="-1">
+                <img title="{{ user.username }}" src="{{ user.profile.avatar }}" class="avatar smallavatar"/>
+            </a>
+            <textarea id="quickshare-content" name="content" rows="1" class="form-control input" placeholder="Partagez vos bonnes adresses !"></textarea>
             {# Displayed when the form has the focus or a content, see _blog.scss #}
-            <div class="quickshare-form-actions">
+            <div class="actions">
                 <a class="btn" href="{% url 'blog_quickshare_create' %}" title="Aide"><span class="fa-solid fa-circle-question"></span></a>
                 <a class="btn" id="preview_quickshare" href="javascript:preview_quickshare();" title="Prévisualiser"><span class="fa-solid fa-eye"></span></a>
                 <script language="javascript">
                     function preview_quickshare() {
-                        var target = $(".quickshare-form-input #quickshare-content");
+                        var target = $("#quickshare-content");
                         var preview = target.next(".markup-preview").get(0);
 
                         if (preview) {
@@ -52,15 +47,15 @@
                         }
                     }
                 </script>
-                <button class="btn quickshare-form-later" name="queue" type="submit" data-bs-toggle="tooltip" data-bs-placement="bottom"
+                <button class="btn" name="queue" type="submit" data-bs-toggle="tooltip" data-bs-placement="bottom"
                     title="Le billet sera publié automatiquement plus tard, en fonction des billets publiés récemment et des autres billets en attente.">
                     <span class="fa-solid fa-hourglass-half"></span> Plus tard
                 </button>
-                <button class="btn quickshare-form-publish" type="submit" title="Publier maintenant">
+                <button class="btn publish" type="submit" data-bs-toggle="tooltip" data-bs-placement="bottom"
+                    title="Le billet sera publié immédiatement.">
                     <span class="fa-solid fa-check"></span> Publier
                 </button>
             </div>
-        </div>
         </form>
     {% endif %}
 </div>

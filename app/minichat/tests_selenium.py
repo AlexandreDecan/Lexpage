@@ -4,10 +4,11 @@ import time
 from django.contrib.auth.models import User
 from django.contrib.humanize.templatetags.humanize import naturalday
 from django.urls import reverse
-from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
-from minichat.models import INPUT_MAX_LENGTH, MESSAGE_MAX_LENGTH, Message, split_text
-from minichat.templatetags.minichat import highlight_anchor
 from selenium.webdriver.common.keys import Keys
+
+from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait, exceptions
+from minichat.models import Message
+from minichat.templatetags.minichat import highlight_anchor
 
 
 class NaturalDayFilterTests(LexpageSeleniumTestCase):
@@ -42,18 +43,51 @@ class NaturalDayFilterTests(LexpageSeleniumTestCase):
                     self.assertEqual(filter_date, naturalday(d, "l j b."))
 
 
+class TemplateEscapingTests(LexpageSeleniumTestCase):
+    def test_values_are_escaped(self):
+        """
+        Only the text of a message, already escaped by the server, can contain HTML.
+        """
+        self.go()
+        value = '"<b>&'
+        user = {"username": value, "get_absolute_url": value, "profile": {"avatar": value}}
+        message = {"text": "<em>texte</em>", "date": "2026-12-28T12:00:00"}
+        context = {
+            "dates": [{"date": message["date"], "groups": [{"user": user, "messages": [message]}]}],
+            "current_username": "",
+        }
+        link, avatar, title, bold, text = self.selenium.execute_script(
+            """
+            const html = nunjucks.render("minichat/latests.html", arguments[0]);
+            const page = new DOMParser().parseFromString(html, "text/html");
+            const image = page.querySelector("img");
+            return [
+                page.querySelector("a").getAttribute("href"),
+                image.getAttribute("src"),
+                image.getAttribute("title"),
+                page.querySelectorAll("b").length,
+                page.querySelector(".message .text").innerHTML,
+            ];
+            """,
+            context,
+        )
+        self.assertEqual([link, avatar, title], [value] * 3)
+        self.assertEqual(bold, 0)
+        self.assertEqual(text, "<em>texte</em>")
+
+
 class MinichatSeleniumTests(LexpageSeleniumTestCase):
     def force_minichat_refresh(self):
         self.wait_for_minichat()
         self.selenium.execute_script("app_minichat.reset();")
         self.selenium.execute_script("app_minichat.refresh();")
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".minichat-group"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".entry .group"))
         )
 
     def wait_for_minichat(self):
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".minichat-content"))
+            lambda driver: not driver.find_elements(By.CSS_SELECTOR, ".sidebar .messages .fa-spinner")
         )
 
 
@@ -82,8 +116,8 @@ class RemainingChars(MinichatSeleniumTests):
     def get_remaining_chars(self):
         return int(self.remaining_element.text.split()[0])
 
-    def test_starts_with_300(self):
-        self.assertEqual(self.initial, 300)
+    def test_starts_with_max_length(self):
+        self.assertEqual(self.initial, Message.MAX_LENGTH)
 
     def test_decreases_when_typing(self):
         for i, char in enumerate("Hello! How are you? Did you known that the minichat is currently working?"):
@@ -115,14 +149,14 @@ class RemainingChars(MinichatSeleniumTests):
     def test_reset_after_post(self):
         self.input_element.send_keys("Hello world! This is a test!")
 
-        # Reset to dismiss existing .minichat-text-content
+        # Reset to dismiss existing messages
         self.selenium.execute_script("app_minichat.reset();")
 
         self.button_element.click()
         WebDriverWait(self.selenium, self.timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".minichat-text-content"))
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".message .text"))
         )
-        message = self.selenium.find_element(By.CSS_SELECTOR, ".minichat-text-content")
+        message = self.selenium.find_element(By.CSS_SELECTOR, ".message .text")
         self.assertIn("Hello world! This is a test!", message.text)
 
     def test_post_empty_message(self):
@@ -133,12 +167,110 @@ class RemainingChars(MinichatSeleniumTests):
         self.scroll_to(self.button_element)
         self.button_element.click()
 
-        message = self.selenium.find_element(By.CSS_SELECTOR, ".contrib-messages .alert-danger")
+        message = WebDriverWait(self.selenium, self.timeout).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#minichat_error:not(:empty)"))
+        )
         self.assertNotIn('{"text":["Ce champ ne peut être vide."]}', message.text)
         self.assertIn("Ce champ ne peut être vide.", message.text)
 
 
-class SplitInputTests(MinichatSeleniumTests):
+class SubmitTests(MinichatSeleniumTests):
+    fixtures = ["devel"]
+
+    IDLE = "f1d8"  # paper-plane
+    LOADING = "f110"  # spinner
+    ERROR = "f071"  # triangle-exclamation
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.wait_for_minichat()
+        Message.objects.all().delete()
+        self.input_element = self.selenium.find_element(By.CSS_SELECTOR, ".minichat .input")
+
+    def icon(self):
+        """Return the character that is really displayed, which depends on the order of the rules of Font Awesome."""
+        return self.selenium.execute_script(
+            """
+            var icon = document.querySelector(".minichat form button[type=submit] span");
+            return getComputedStyle(icon, "::before").content.codePointAt(1).toString(16);
+            """
+        )
+
+    def error(self):
+        return self.selenium.find_element(By.CSS_SELECTOR, "#minichat_error").text
+
+    def wait_until(self, condition):
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: condition())
+
+    def assertFails(self, text, error):
+        """Send given text, and check that the error is displayed and that the minichat is still refreshed."""
+        self.input_element.send_keys(text, Keys.ENTER)
+        self.wait_until(lambda: self.selenium.execute_script("return jQuery.active === 0;"))
+        self.assertIsNotNone(self.selenium.execute_script("return app_minichat.timeout_id;"), "No more refresh")
+        self.assertEqual(self.icon(), self.ERROR)
+        self.assertIn(error, self.error())
+        self.assertEqual(self.input_element.get_attribute("value"), text)
+
+    def test_late_substitution(self):
+        # The API returns a list of errors
+        date = datetime.datetime.now() - datetime.timedelta(minutes=6)
+        message = Message.objects.create(user=User.objects.get(username="user1"), text="Hello")
+        Message.objects.filter(pk=message.pk).update(date=date)  # the date is always set at creation
+        self.assertFails("s/Hello/Bye", "dans les 5 minutes")
+
+    def test_expired_session(self):
+        self.selenium.delete_cookie("sessionid")
+        self.assertFails("Hello", "Vous êtes déconnecté.")
+
+    def test_lost_connection(self):
+        # Nothing listens on this port
+        self.selenium.execute_script("$('.minichat form').attr('action', 'http://127.0.0.1:1/');")
+        self.assertFails("Hello", "Vérifiez votre connexion")
+
+    def test_error_is_cleared_when_typing(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        self.input_element.send_keys("Hello")
+        self.assertEqual(self.icon(), self.IDLE)
+        self.assertEqual(self.error(), "")
+
+    def test_error_is_kept_when_leaving_the_field(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        self.input_element.send_keys(Keys.TAB)
+        self.assertEqual(self.icon(), self.ERROR)
+
+    def test_success_after_error(self):
+        self.assertFails(" ", "Ce champ ne peut être vide.")
+        # Without any "input" event, that would clear the error
+        self.selenium.execute_script("arguments[0].value = 'Hello';", self.input_element)
+        self.input_element.send_keys(Keys.ENTER)
+        self.wait_until(lambda: self.input_element.get_attribute("value") == "")
+        self.assertEqual(self.icon(), self.IDLE)
+        self.assertEqual(self.error(), "")
+
+    def test_sent_only_once(self):
+        self.input_element.send_keys("Hello")
+        self.assertEqual(self.icon(), self.IDLE)
+        # In a single script, so that the first request cannot end before the second click
+        loading = self.selenium.execute_script(
+            """
+            var button = document.querySelector(".minichat form button[type=submit]");
+            button.click();
+            button.click();
+            return getComputedStyle(button.querySelector("span"), "::before").content.codePointAt(1).toString(16);
+            """
+        )
+        self.wait_until(lambda: self.selenium.execute_script("return jQuery.active === 0;"))
+        self.assertEqual(Message.objects.count(), 1)
+        self.assertEqual(loading, self.LOADING)
+        self.assertEqual(self.icon(), self.IDLE)
+
+        # The next message can be sent
+        self.input_element.send_keys("World", Keys.ENTER)
+        self.wait_until(lambda: Message.objects.count() == 2)
+
+
+class InputTests(MinichatSeleniumTests):
     fixtures = ["devel"]
 
     def setUp(self):
@@ -156,80 +288,16 @@ class SplitInputTests(MinichatSeleniumTests):
             text,
         )
 
-    def marks(self):
-        return self.selenium.find_elements(By.CSS_SELECTOR, "#minichat_form .minichat-split")
-
-    def js_split(self, text):
-        """Split given text using the positions computed by minichat.js."""
-        positions = self.selenium.execute_script(
-            "return app_minichat.split_positions(arguments[0], arguments[1]);", text, MESSAGE_MAX_LENGTH
-        )
-        bounds = [0, *positions, len(text)]
-        parts = [text[start:end].strip() for start, end in zip(bounds, bounds[1:], strict=False)]
-        return [part for part in parts if part]
-
     def test_is_textarea(self):
         self.assertEqual(self.input_element.tag_name, "textarea")
-        self.assertEqual(self.input_element.get_attribute("maxlength"), str(INPUT_MAX_LENGTH))
-        self.assertEqual(self.input_element.get_attribute("data-split-length"), str(MESSAGE_MAX_LENGTH))
-
-    def test_same_split_as_server(self):
-        texts = [
-            "",
-            "   ",
-            "Hello World!",
-            "a" * MESSAGE_MAX_LENGTH,
-            "a" * (MESSAGE_MAX_LENGTH + 1),
-            "a" * INPUT_MAX_LENGTH,
-            "a" * MESSAGE_MAX_LENGTH + " b",
-            "a" * (MESSAGE_MAX_LENGTH - 1) + " b",
-            "a" * (MESSAGE_MAX_LENGTH + 1) + " b",
-            "a" * (MESSAGE_MAX_LENGTH - 5) + " " * 10 + "b" * 10,
-            "a " + "b" * (INPUT_MAX_LENGTH - 2),
-            "  " + "word " * 60,
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 5,
-            "é" * MESSAGE_MAX_LENGTH + " " + "x" * 10,
-        ]
-        for text in texts:
-            with self.subTest(text=text):
-                self.assertEqual(self.js_split(text), split_text(text.strip()))
-
-    def test_no_mark_up_to_limit(self):
-        self.set_text("a" * MESSAGE_MAX_LENGTH)
-        self.assertEqual(len(self.marks()), 0)
-
-    def test_marks(self):
-        self.set_text("a" * (MESSAGE_MAX_LENGTH + 1))
-        self.assertEqual(len(self.marks()), 1)
-
-        self.set_text("a " + "b" * (INPUT_MAX_LENGTH - 2))
-        self.assertEqual(len(self.marks()), 2)
-
-        self.set_text("Hello")
-        self.assertEqual(len(self.marks()), 0)
-
-    def test_mark_tooltip(self):
-        self.set_text("word " * 60)
-        mark = self.marks()[0]
-        self.assertEqual(mark.get_attribute("data-bs-original-title"), "Votre message sera scindé ici.")
-
-    def test_mark_position(self):
-        # The mark is located right after the last word of the first part
-        self.set_text("word " * 60)
-        text = self.selenium.execute_script("return arguments[0].previousSibling.textContent;", self.marks()[0])
-        self.assertEqual(text, split_text("word " * 60)[0])
+        self.assertEqual(self.input_element.get_attribute("maxlength"), str(Message.MAX_LENGTH))
 
     def test_grows_and_shrinks(self):
         initial = self.input_element.size["height"]
-        self.set_text("word " * 60)
+        self.set_text(("word " * Message.MAX_LENGTH)[: Message.MAX_LENGTH])
         self.assertGreater(self.input_element.size["height"], initial)
         self.set_text("")
         self.assertEqual(self.input_element.size["height"], initial)
-
-    def test_backdrop_matches_textarea(self):
-        self.set_text("word " * 60)
-        backdrop = self.selenium.find_element(By.CSS_SELECTOR, "#minichat_form .minichat-input-backdrop")
-        self.assertEqual(backdrop.size, self.input_element.size)
 
     def test_no_newline(self):
         self.set_text("Hello\nWorld")
@@ -243,13 +311,13 @@ class SplitInputTests(MinichatSeleniumTests):
         self.assertEqual(list(Message.objects.values_list("text", flat=True)), ["Hello world!"])
         WebDriverWait(self.selenium, self.timeout).until(lambda driver: self.input_element.get_attribute("value") == "")
 
-    def test_post_split_message(self):
+    def test_post_long_message(self):
         Message.objects.all().delete()
-        text = "word " * 59 + "end"
+        text = ("word " * Message.MAX_LENGTH)[: Message.MAX_LENGTH - 1] + "."
         self.set_text(text)
         self.input_element.send_keys(Keys.ENTER)
-        WebDriverWait(self.selenium, self.timeout).until(lambda driver: Message.objects.count() == 2)
-        self.assertEqual(list(Message.objects.order_by("pk").values_list("text", flat=True)), split_text(text))
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: Message.objects.exists())
+        self.assertEqual(Message.objects.get().text, text)
 
 
 class MessageVisibilityTests(MinichatSeleniumTests):
@@ -266,7 +334,7 @@ class MessageVisibilityTests(MinichatSeleniumTests):
         Ensure that given message is visible after given delay.
         """
         # Ensure message was not already visible
-        text_element = f'//*[@class="minichat-text-content" and contains(.,"{text_message}")]'
+        text_element = f'//*[@class="text" and contains(.,"{text_message}")]'
         with self.assertRaises(exceptions.NoSuchElementException):
             self.selenium.find_element(By.XPATH, text_element)
 
@@ -302,12 +370,9 @@ class MessageVisibilityTests(MinichatSeleniumTests):
         Message delay is longer for logged out users.
         """
         self.login()
-        timeout = self.selenium.execute_script("return app_minichat.timer_delay;")
+        delay = self.selenium.execute_script("return app_minichat.timer_delay;")
         self.logout()
-        self.wait_for_minichat()
-
-        with self.assertRaises(exceptions.TimeoutException):
-            self.post_message("Message 3", timeout=timeout + self.timeout)
+        self.assertGreater(self.selenium.execute_script("return app_minichat.timer_delay;"), delay)
 
 
 class MessagesGroupingTests(MinichatSeleniumTests):
@@ -333,11 +398,11 @@ class MessagesGroupingTests(MinichatSeleniumTests):
         """
         self.force_minichat_refresh()
 
-        displayed_groups = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-group")
+        displayed_groups = self.selenium.find_elements(By.CSS_SELECTOR, ".entry .group")
 
         self.assertEqual(len(groups), len(displayed_groups))
         for i, group in enumerate(groups[::-1]):
-            displayed_messages = displayed_groups[i].find_elements(By.CSS_SELECTOR, ".minichat-text-content")
+            displayed_messages = displayed_groups[i].find_elements(By.CSS_SELECTOR, ".message .text")
             self.assertEqual(len(group), len(displayed_messages))
             for j, message in enumerate(group):
                 self.assertEqual(message, displayed_messages[j].text)
@@ -431,40 +496,39 @@ class MessagesHighlightingTests(MinichatSeleniumTests):
         self.go()
         self.wait_for_minichat()
 
-    def post_message(self, message):
-        Message.objects.all().delete()
-        Message.objects.create(user=self.users[0], text=message)
+    def assertHighlights(self, expected):
+        """
+        Post all the messages at once (the minichat displays the last 20 ones), and check the number of bold anchors
+        in each of them.
+        """
+        for message, _ in self.test_cases:
+            Message.objects.create(user=self.users[0], text=message)
         self.force_minichat_refresh()
+
+        texts = self.selenium.find_elements(By.CSS_SELECTOR, ".message .text")
+        highlights = [len(text.find_elements(By.CSS_SELECTOR, ".highlight")) for text in texts]
+        messages = [message for message, _ in self.test_cases]
+        self.assertEqual(list(zip(messages, highlights, strict=True)), expected)
 
     def test_no_highlight_for_visitors(self):
         """
         Visitors should never see a bold anchor.
         """
-        for message, _ in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), 0, f"Failed with {message}")
+        self.assertHighlights([(message, 0) for message, _ in self.test_cases])
 
     def test_no_highlight_for_user3(self):
         """
         User3 should never see a bold anchor, as it is not the target of registered anchors.
         """
         self.login("user3", "user3")
-        for message, _ in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), 0, f"Failed with {message}")
+        self.assertHighlights([(message, 0) for message, _ in self.test_cases])
 
     def test_highlight_for_user1(self):
         """
         User1 should see bold anchors, as it is the target of some of them (see *test_cases*).
         """
         self.login("user1", "user1")
-        for message, nb in MessagesHighlightingTests.test_cases:
-            self.post_message(message)
-
-            highlights = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text-content .highlight")
-            self.assertEqual(len(highlights), nb, f"Failed with {message}")
+        self.assertHighlights(self.test_cases)
 
     def test_feature_parity(self):
         for message, _ in MessagesHighlightingTests.test_cases:
@@ -498,16 +562,16 @@ class ReadingStatusTests(MinichatSeleniumTests):
         expected_read = set(m_read)
         expected_unread = set(m_unread)
 
-        all_messages = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text")
-        unread_messages = self.selenium.find_elements(By.CSS_SELECTOR, ".minichat-text.new")
+        all_messages = self.selenium.find_elements(By.CSS_SELECTOR, ".sidebar .message")
+        unread_messages = self.selenium.find_elements(By.CSS_SELECTOR, ".sidebar .message.new")
 
         read = set()
         unread = set()
         for message in unread_messages:
-            text = message.find_element(By.CSS_SELECTOR, ".minichat-text-content").text
+            text = message.find_element(By.CSS_SELECTOR, ".message .text").text
             unread.add(text)
         for message in all_messages:
-            text = message.find_element(By.CSS_SELECTOR, ".minichat-text-content").text
+            text = message.find_element(By.CSS_SELECTOR, ".message .text").text
             if text not in unread:
                 read.add(text)
 
@@ -594,4 +658,4 @@ class RefreshErrorTests(MinichatSeleniumTests):
 
         Message.objects.create(user=user, text="Second")
         self.selenium.execute_script("app_minichat.content_url = window.valid_url;")
-        wait.until(EC.text_to_be_present_in_element((By.ID, "minichat_content"), "Second"))
+        wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".sidebar .messages"), "Second"))

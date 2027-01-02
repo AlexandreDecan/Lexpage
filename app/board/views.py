@@ -1,19 +1,23 @@
-from blog.models import BlogPost
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.paginator import EmptyPage, Paginator
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.utils.functional import cached_property
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import ListView
 from django.views.generic.base import RedirectView
 from django.views.generic.edit import FormView
+
+from blog.models import BlogPost
 from notifications.models import Notification
 
 from .forms import MessageForm, MessageModerateForm, ThreadForm
 from .models import BlogBoardLink, Flag, Message, MessageHistory, Thread
+from .signals import moderation_notification_key
 
 MESSAGES_PER_THREADPAGE = 10
 THREADS_PER_PAGE = 20
@@ -43,6 +47,31 @@ def create_thread(request, title, text):
     message = Message.objects.create(author=request.user, thread=thread, text=text)
     report_mentions(request, message.parse_anchors())
     return thread
+
+
+def thread_list_url(request):
+    """
+    URL of the list of threads from which an action was submitted (`next`), or of the latest threads.
+    """
+    url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return url
+    return reverse("board_latests")
+
+
+class ThreadPaginator(Paginator):
+    """
+    Return the last page instead of a page that is beyond it: this page may no longer exist after an action on
+    one of its threads.
+    """
+
+    def validate_number(self, number):
+        try:
+            return super().validate_number(number)
+        except EmptyPage:
+            if int(number) > self.num_pages:
+                return self.num_pages
+            raise
 
 
 class AnnotateFlagMixin:
@@ -184,6 +213,21 @@ class ThreadReplyView(LoginRequiredMixin, FormView):
         )
 
 
+class ThreadMarkReadView(LoginRequiredMixin, RedirectView):
+    """
+    Mark the given thread read and redirect.
+    """
+
+    permanent = False
+    http_method_names = ("post", "options")
+
+    def get_redirect_url(self, **kwargs):
+        thread = get_object_or_404(Thread, pk=kwargs["thread"])
+        Flag.objects.read(self.request.user, thread.last_message)
+        messages.success(self.request, "La discussion a été marquée comme lue.")
+        return thread_list_url(self.request)
+
+
 class ThreadMarkUnreadView(LoginRequiredMixin, RedirectView):
     """
     Mark the given thread unread and redirect.
@@ -197,7 +241,7 @@ class ThreadMarkUnreadView(LoginRequiredMixin, RedirectView):
         # Remove flag if any
         Flag.objects.filter(thread=thread, user=self.request.user).delete()
         messages.success(self.request, "La discussion a été marquée comme non-lue.")
-        return reverse_lazy("board_latests")
+        return thread_list_url(self.request)
 
 
 class ThreadDeleteView(LoginRequiredMixin, RedirectView):
@@ -213,7 +257,7 @@ class ThreadDeleteView(LoginRequiredMixin, RedirectView):
         if self.request.user.has_perm("board.can_destroy"):
             thread.delete()
             messages.success(self.request, "La discussion a été supprimée.")
-            return reverse_lazy("board_latests")
+            return thread_list_url(self.request)
         raise Http404
 
 
@@ -344,9 +388,9 @@ class MessageEditView(UserPassesTestMixin, FormView):
                         self.request.user.get_username(),
                         self.message.thread.title,
                     ),
-                    action=reverse("board_message_show", kwargs={"message": self.message.pk}),
+                    action=self.message.get_absolute_url(),
                     app="board",
-                    key=f"thread-{self.message.thread.pk}",
+                    key=moderation_notification_key(self.message),
                 )
 
                 messages.warning(self.request, "Le message a été modéré.")
@@ -422,6 +466,7 @@ class BoardLatestsView(AnnotateFlagMixin, ListView):
     context_object_name = "thread_list"
     allow_empty = False
     queryset = Thread.objects.order_by("-last_message__date")
+    paginator_class = ThreadPaginator
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 
@@ -435,6 +480,7 @@ class BoardArchivesView(AnnotateFlagMixin, ListView):
     context_object_name = "thread_list"
     allow_empty = False
     queryset = Thread.objects.all()
+    paginator_class = ThreadPaginator
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 
@@ -462,6 +508,7 @@ class FollowedView(LoginRequiredMixin, ListView):
     template_name = "board/followed.html"
     context_object_name = "thread_list"
     allow_empty = True
+    paginator_class = ThreadPaginator
     paginate_by = THREADS_PER_PAGE
     paginate_orphans = THREADS_PER_PAGE // 5
 

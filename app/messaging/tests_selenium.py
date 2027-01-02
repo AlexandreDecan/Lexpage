@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.urls import reverse
+
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 from messaging.models import MessageBox, Thread
 
@@ -26,8 +27,8 @@ class ConversationActionsTests(LexpageSeleniumTestCase):
 
     def delete(self):
         button = self.button("deleted")
-        # The button may be in a closed menu
-        self.selenium.execute_script("arguments[0].click();", button)
+        self.scroll_to(button)
+        button.click()
         confirm_button = WebDriverWait(self.selenium, self.timeout).until(
             EC.element_to_be_clickable((By.ID, "confirm-action-yes"))
         )

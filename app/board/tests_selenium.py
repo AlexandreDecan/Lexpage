@@ -1,6 +1,7 @@
-from board.models import Flag, Message, Thread
 from django.contrib.auth.models import User
 from django.urls import reverse
+
+from board.models import Flag, Message, Thread
 from helpers.selenium import EC, By, LexpageSeleniumTestCase, WebDriverWait
 
 SELECT_SCRIPT = """
@@ -125,3 +126,23 @@ class MessageActionsTests(LexpageSeleniumTestCase):
         with self.wait_for_page_load():
             button.click()
         self.assertEqual(Flag.objects.get(thread=self.thread).message, self.messages[0])
+
+
+class AnchorTests(LexpageSeleniumTestCase):
+    def test_message_is_below_the_navbar(self):
+        author = User.objects.create_user(username="author", email="author@example.com", password="author")
+        thread = Thread.objects.create(title="Hello World!")
+        message = Message.objects.create(author=author, thread=thread, text="Lorem ipsum " * 1000)
+
+        self.go(reverse("board_thread_show_last", kwargs={"thread": thread.pk, "slug": thread.slug}) + "#last")
+        WebDriverWait(self.selenium, self.timeout).until(lambda driver: driver.execute_script("return scrollY > 0;"))
+        self.wait_for_scroll_end()
+        # The navbar may be hidden by the scrolling: its height is compared, not its position
+        self.assertGreaterEqual(
+            self.selenium.execute_script(
+                "return document.getElementById(arguments[0]).getBoundingClientRect().top"
+                " - document.getElementById('navbar').offsetHeight;",
+                f"msg-{message.pk}",
+            ),
+            0,
+        )

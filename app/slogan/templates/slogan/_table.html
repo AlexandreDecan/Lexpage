@@ -1,0 +1,24 @@
+<table class="table table-striped">
+<thead>
+<tr>
+    <th>Slogan</th><th class="col-md-2">Auteur</th><th class="col-md-2">Date</th>
+</tr>
+</thead>
+<tbody>
+{% for slogan in slogan_list %}
+    <tr>
+        <td>
+            <span class="fa-solid fa-quote-left text-muted"></span>
+            <em>{{ slogan.slogan }}</em>
+            <span class="fa-solid fa-quote-right text-muted"></span>
+        </td>
+        <td>
+            {{ slogan.author }}
+        </td>
+        <td>
+            {{ slogan.date|date:"SHORT_DATE_FORMAT" }}
+        </td>
+    </tr>
+{% endfor %}
+</tbody>
+</table>

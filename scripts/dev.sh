@@ -5,17 +5,18 @@
 #   setup              installe les dépendances (uv sync --python 3.14, npm ci) et construit le frontend
 #   up                 démarre PostgreSQL et Redis et attend qu'ils soient prêts (sans effet s'ils tournent déjà)
 #   init               migrate, loaddata devel et createsuperuser (première utilisation)
+#   populate [--user X] ajoute des utilisateurs et du contenu fictifs autour du compte créé par init (ou de X)
+#   update             après un git pull : setup puis migrate (les données sont conservées)
 #   run [args]         serveur de développement sur http://localhost:8000 (manage.py runserver)
-#   test [args]        tests unitaires, avec les réglages de la CI (settings_dev, fichiers minifiés)
-#   selenium [args]    tests Selenium dans Firefox sans interface (settings_dev, fichiers minifiés et collectés ;
-#                      DJANGO_MINIFY=0 pour servir directement les fichiers sources)
+#   test [args]        tests unitaires, avec les réglages de la CI (settings_dev)
+#   selenium [args]    tests Selenium dans Firefox sans interface (settings_dev)
 #   manage args...     n'importe quelle commande manage.py (settings_dev)
 #   psql               console psql sur la base de développement
 #   down               arrête les conteneurs (les données sont conservées)
 #   reset [--yes]      arrête les conteneurs et SUPPRIME la base de développement (confirmation demandée)
 #
-# run, test, selenium, init et manage démarrent les services si besoin. Le moteur de conteneurs est
-# « docker compose », à défaut « podman compose », ou « uvx podman-compose » si Podman est installé sans fournisseur
+# run, test, selenium, init, populate, update et manage démarrent les services si besoin. Le moteur de conteneurs
+# est « docker compose », à défaut « podman compose », ou « uvx podman-compose » si Podman est installé sans fournisseur
 # compose ; LEXPAGE_COMPOSE permet d'en imposer un autre.
 set -euo pipefail
 
@@ -59,6 +60,14 @@ up() {
   die "PostgreSQL ou Redis ne répond pas après 60 s."
 }
 
+setup() {
+  command -v uv >/dev/null || die "uv est introuvable (https://docs.astral.sh/uv/)."
+  command -v npm >/dev/null || die "npm est introuvable : installer Node.js 26."
+  uv sync --python 3.14
+  npm ci
+  npm run build
+}
+
 need_frontend() {
   [ -s app/commons/static/css/style.css ] && [ -s app/commons/static/js/nunjucks.templates.js ] \
     || die "ressources frontend absentes : lancer « scripts/dev.sh setup » (ou « npm ci && npm run build »)."
@@ -68,11 +77,7 @@ command="${1:-}"
 [ $# -eq 0 ] || shift
 case "$command" in
   setup)
-    command -v uv >/dev/null || die "uv est introuvable (https://docs.astral.sh/uv/)."
-    command -v npm >/dev/null || die "npm est introuvable : installer Node.js 26."
-    uv sync --python 3.14
-    npm ci
-    npm run build
+    setup
     ;;
   up)
     up
@@ -85,6 +90,15 @@ case "$command" in
     manage loaddata devel
     manage createsuperuser
     ;;
+  populate)
+    up
+    DJANGO_SETTINGS_MODULE=settings_dev manage populate "$@"
+    ;;
+  update)
+    setup
+    up
+    DJANGO_SETTINGS_MODULE=settings_dev manage migrate
+    ;;
   run)
     need_frontend
     up
@@ -93,21 +107,16 @@ case "$command" in
   test)
     need_frontend
     up
-    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage test "$@"
+    DJANGO_SETTINGS_MODULE=settings_dev manage test "$@"
     ;;
   selenium)
     need_frontend
     up
-    # Par défaut, comme la CI : fichiers minifiés et collectés (STATIC_ROOT), servis par le serveur de test.
-    # DJANGO_MINIFY=0 : le serveur de test sert directement les fichiers sources, sans collectstatic.
-    minify="${DJANGO_MINIFY:-1}"
-    case "${minify,,}" in
-      1|true|yes|on) DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY=1 manage collectstatic --noinput -v 0 ;;
-    esac
     # Firefox passe en mode sans interface dès que MOZ_HEADLESS est non vide, même « 0 » :
     # MOZ_HEADLESS=0 retire donc la variable pour afficher la fenêtre.
-    if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; fi
-    DJANGO_SETTINGS_MODULE=settings_dev DJANGO_MINIFY="$minify" \
+    # Un Firefox par processeur (« --parallel N » pour en changer), mais un seul s'il est affiché.
+    if [ "${MOZ_HEADLESS:-1}" = 0 ]; then unset MOZ_HEADLESS; else export MOZ_HEADLESS=1; set -- --parallel auto "$@"; fi
+    DJANGO_SETTINGS_MODULE=settings_dev \
       SELENIUM_WEBDRIVER=selenium.webdriver.firefox.webdriver.WebDriver \
       manage test -p 'tests_selenium*.py' "$@"
     ;;

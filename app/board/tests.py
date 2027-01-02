@@ -1,16 +1,18 @@
 from datetime import timedelta
-from profile.models import ActiveUser
+
+from django.contrib.auth.models import User
+from django.contrib.messages import get_messages
+from django.db import connection
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils.timezone import now
 
 from blog.models import BlogPost
 from board.forms import MessageModerateForm
 from board.models import BlogBoardLink, Flag, Message, Thread
-from django.contrib.auth.models import User
-from django.contrib.messages import get_messages
-from django.test import Client, TestCase
-from django.urls import reverse
-from django.utils.timezone import now
 from helpers.mentions import strip_bbcode_quotes
 from notifications.models import Notification
+from profile.models import ActiveUser
 
 
 class ThreadViewsTests(TestCase):
@@ -31,6 +33,31 @@ class ThreadViewsTests(TestCase):
         for url in urls:
             response = self.client.get(reverse(url))
             self.assertEqual(response.status_code, 200, url)
+
+    def test_threadlist_sends_ten_authors(self):
+        # The CSS chooses how many avatars are displayed, and computes the number of hidden ones from --total
+        thread = Thread.objects.create(title="Crowded", slug="crowded")
+        authors = [User.objects.create_user(f"author{i}") for i in range(15)]
+        for author in authors:
+            Message.objects.create(author=author, thread=thread, text="Hello")
+
+        response = self.client.get(reverse("board_latests"))
+        self.assertContains(response, 'style="--total: 15"', count=1)
+        for i, author in enumerate(authors):
+            count = 1 if i < 10 else 0
+            self.assertContains(response, f'title="{author.username}" class="avatar verysmallavatar"', count=count)
+
+    def test_most_active_authors_loads_the_profiles(self):
+        thread = Thread.objects.create(title="Crowded", slug="crowded")
+        authors = [User.objects.create_user(f"author{i}") for i in range(5)]
+        for author in [*authors, authors[3]]:
+            Message.objects.create(author=author, thread=thread, text="Hello")
+
+        with self.assertNumQueries(2):
+            most_active = thread.most_active_authors()
+            self.assertEqual([author.profile.user_id for author in most_active], [author.pk for author in most_active])
+        # The author of the thread, then the most active ones
+        self.assertEqual(most_active, [authors[0], authors[3], authors[1], authors[2], authors[4]])
 
     def test_threadshow_previous_message(self):
         # The last message of the previous page is only displayed from the second page
@@ -304,6 +331,13 @@ class MentionTests(TestCase):
         message.modify(self.author, "Salut @bob")
         self.assertEqual(self.notified(message), {"bob"})
 
+        # Once read, it is only removed with the message
+        Notification.objects.get(recipient=self.bob, app="board").mark_read()
+        message.modify(self.author, "Salut")
+        self.assertEqual(self.notified(message), {"bob"})
+        message.delete()
+        self.assertFalse(Notification.objects.filter(app="board").exists())
+
     def test_notification_on_deletion(self):
         message = self.post("Salut @alice")
         message.delete()
@@ -325,6 +359,24 @@ class MentionTests(TestCase):
         )
         self.assertEqual(Notification.objects.filter(recipient=self.alice, app="board").count(), 2)
         self.assertEqual(self.notified(mention), {"alice"})
+
+    def test_moderation_notification(self):
+        User.objects.create_superuser("moderator", "moderator@example.com", "moderator")
+        first, second = self.post("Premier", author=self.alice), self.post("Second", author=self.alice)
+        self.client.login(username="moderator", password="moderator")
+        form = {"text": "...", "moderated": True}
+        self.client.post(reverse("board_message_moderate", kwargs={"message": first.pk}), form)
+        # Another moderation in the same thread
+        self.client.post(reverse("board_message_moderate", kwargs={"message": second.pk}), form)
+        notifications = Notification.objects.filter(recipient=self.alice)
+        self.assertEqual(
+            [notification.action for notification in notifications],
+            [first.get_absolute_url(), second.get_absolute_url()],
+        )
+
+        # Removed with the message it is about
+        first.delete()
+        self.assertEqual(notifications.get().action, second.get_absolute_url())
 
     def test_feedback_on_reply(self):
         self.post("Premier message")
@@ -355,7 +407,6 @@ class MentionTests(TestCase):
         self.post("Premier message")
         self.client.login(username="author", password="author")
         response = self.client.get(reverse("board_thread_show", kwargs={"thread": self.thread.pk}))
-        self.assertContains(response, "mention-input")
         self.assertContains(response, f'data-mention-url="{reverse("profile_api_list")}"')
 
 
@@ -450,12 +501,44 @@ class BoardViewsBehaviourTests(TestCase):
         self.assertRedirects(self.client.post(url), reverse("board_latests"), fetch_redirect_response=False)
         self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
 
+    def test_delete_several_messages(self):
+        # Several messages are deleted at once by the admin, or with their author
+        user2 = User.objects.create_user("user2")
+        Flag.objects.read(self.user1, self.messages[-1])
+        Flag.objects.read(user2, self.messages[0])
+        deleted = [self.messages[0], *self.messages[-3:]]
+        Message.objects.filter(pk__in=[message.pk for message in deleted]).delete()
+        connection.check_constraints()
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.last_message, self.messages[-4])
+        self.assertEqual(self.thread.number, len(self.messages) - 4)
+        # The members keep following the thread, except if they have not read any of the remaining messages
+        flag = Flag.objects.get(thread=self.thread)
+        self.assertEqual((flag.user, flag.message), (self.user1, self.messages[-4]))
+        self.assertIn(self.thread, self.client.get(reverse("board_latests")).context["thread_list"])
+
+        Message.objects.filter(thread=self.thread).delete()
+        self.assertFalse(Thread.objects.filter(pk=self.thread.pk).exists())
+        connection.check_constraints()
+
+    def test_admin_does_not_edit_messages(self):
+        self.client.login(username="admin", password="admin")
+        message = self.messages[0]
+        self.assertEqual(self.client.get(reverse("admin:board_message_add")).status_code, 403)
+        url = reverse("admin:board_message_change", args=[message.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"author": self.user1.pk, "thread": 1, "text": "Modifié", "moderated": "on"})
+        message.refresh_from_db()
+        self.assertEqual(message.author, self.user1)
+        self.assertEqual((message.thread, message.text, message.moderated), (self.thread, "Message 0", False))
+
     def test_actions_require_post_and_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         client.login(username="admin", password="admin")
         Flag.objects.read(self.admin, self.messages[-1])
         for url in (
             reverse("board_thread_delete", kwargs={"thread": self.thread.pk}),
+            reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk}),
             reverse("board_thread_mark_unread", kwargs={"thread": self.thread.pk}),
             reverse("board_message_delete", kwargs={"message": self.messages[0].pk}),
             reverse("board_message_mark_unread", kwargs={"message": self.messages[0].pk}),
@@ -514,6 +597,50 @@ class BoardViewsBehaviourTests(TestCase):
         thread = next(thread for thread in response.context["thread_list"] if thread.pk == self.thread.pk)
         self.assertEqual(thread.status, Thread.STATUS_UPDATED)
         self.assertEqual(thread.flag.message, self.messages[3])
+
+    def test_thread_list_actions(self):
+        read = reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        unread = reverse("board_thread_mark_unread", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        delete = reverse("board_thread_delete", kwargs={"thread": self.thread.pk, "slug": self.thread.slug})
+        lists = ["board_latests", "board_archives", "board_followed"]
+
+        for name in lists[:2]:
+            self.assertNotContains(self.client.get(reverse(name)), "board-threadlist-actions")
+
+        for username, can_delete in (("user1", False), ("admin", True)):
+            self.client.login(username=username, password=username)
+            user = User.objects.get(username=username)
+            for index, shown, hidden in ((3, read, unread), (-1, unread, read)):
+                Flag.objects.read(user, self.messages[index], force=True)
+                for name in lists:
+                    with self.subTest(username=username, index=index, name=name):
+                        response = self.client.get(reverse(name))
+                        self.assertContains(response, f'formaction="{shown}"', count=1)
+                        self.assertNotContains(response, f'formaction="{hidden}"')
+                        self.assertContains(response, f'formaction="{delete}"', count=int(can_delete))
+
+        self.assertNotContains(self.client.get(reverse("homepage")), "board-threadlist-actions")
+
+    def test_mark_thread_read(self):
+        Flag.objects.read(self.user1, self.messages[3])
+        self.client.login(username="user1", password="user1")
+        self.client.post(reverse("board_thread_mark_read", kwargs={"thread": self.thread.pk}))
+        self.assertEqual(Flag.objects.get(user=self.user1, thread=self.thread).message, self.messages[-1])
+
+    def test_thread_actions_redirect_to_the_list(self):
+        self.client.login(username="admin", password="admin")
+        latests = reverse("board_latests")
+        followed = reverse("board_followed_unread", kwargs={"page": 2})
+        for name in ("board_thread_mark_read", "board_thread_mark_unread", "board_thread_delete"):
+            url = reverse(name, kwargs={"thread": self.thread.pk})
+            data = {"next": followed}
+            if name != "board_thread_delete":
+                for unsafe in ("https://example.com/", "//example.com/", ""):
+                    response = self.client.post(url, {"next": unsafe})
+                    self.assertRedirects(response, latests, fetch_redirect_response=False)
+            self.assertRedirects(self.client.post(url, data), followed, fetch_redirect_response=False)
+        # The page may no longer exist
+        self.assertEqual(self.client.get(followed).status_code, 200)
 
     def reply(self, text="Ma réponse"):
         return self.client.post(reverse("board_thread_reply", kwargs={"thread": self.thread.pk}), {"text": text})

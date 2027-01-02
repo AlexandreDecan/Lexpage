@@ -1,6 +1,7 @@
-from blog.models import BlogPost
 from django.core.management.base import BaseCommand
 from django.utils.timezone import now
+
+from blog.models import BlogPost
 from helpers.dates import today as current_date
 
 # No publication on these days (day, month)

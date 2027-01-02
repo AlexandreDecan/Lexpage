@@ -299,7 +299,8 @@ function get_emoji_picker(database, markup, on_select) {
 
 
 function toggle_emoji_picker(markup, target, button) {
-    /* Open the emoji picker above the toolbar of given target, or close it if it is open. */
+    /* Open the emoji picker above the toolbar of given target, or close it if it is open. It stays open
+    when an emoji is selected, to insert several ones, until the button is clicked again or Escape is pressed. */
     var toolbar = button.closest(".markup-toolbar");
     var popup = toolbar.prev(".emoji-popup");
     if (popup.length > 0) {
@@ -318,15 +319,9 @@ function toggle_emoji_picker(markup, target, button) {
     tooltip.disable();
 
     function close() {
-        document.removeEventListener("click", close_outside);
         document.removeEventListener("keydown", close_on_escape);
         popup.remove();
         tooltip.enable();
-    }
-    function close_outside(e) {
-        // The path contains the popup even if the element that was clicked has been replaced since
-        var path = e.composedPath();
-        if (!path.includes(popup[0]) && !path.includes(button[0])) { close(); }
     }
     function close_on_escape(e) {
         if (e.key == "Escape") {
@@ -335,12 +330,10 @@ function toggle_emoji_picker(markup, target, button) {
         }
     }
     popup.on("emoji:close", close);
-    document.addEventListener("click", close_outside);
     document.addEventListener("keydown", close_on_escape);
 
     get_emoji_database(markup).then(function (database) {
         content.empty().append(get_emoji_picker(database, markup, function (text) {
-            close();
             markup_proceed({'before': '', 'after': text, 'cursor': {'position': 'after', 'offset': 0}}, target);
         }));
         content[0].scrollIntoView({block: "nearest"});

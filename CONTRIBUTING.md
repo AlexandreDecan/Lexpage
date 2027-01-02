@@ -8,8 +8,8 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
   moment.
 - Tout le développement se fait donc sur une branche dédiée, fusionnée dans `master` par une Pull Request dont la CI est
   verte.
-- Avant de pousser : `uv run ruff check`, `uv run ruff format --check`, `scripts/dev.sh test`
-  (après `npm run build`) et, si possible, `pre-commit run --all-files`.
+- Avant de pousser : `uv run ruff check`, `uv run ruff format --check` et `scripts/dev.sh test`
+  (après `npm run build`).
 - Renseignez le modèle de PR : tests, migrations, impact sur `settings_production` et sur les variables d'environnement.
 
 ## Intégration continue
@@ -18,11 +18,11 @@ Merci de votre intérêt ! Le [README](README.md) explique comment lancer le sit
 
 | Job | Rôle |
 | --- | --- |
-| `lint` | ruff, pre-commit, migrations à jour, `check`, actionlint |
-| `frontend` | `npm ci`, `npm run build`, `npm audit --audit-level=high`, artefact des assets |
-| `test (3.14, 5.2)` | tests unitaires avec couverture (versions verrouillées par `uv.lock`, PostgreSQL 19 comme en production) |
+| `lint` | ruff, migrations à jour, `check`, actionlint |
+| `frontend` | `npm ci`, `npm run build`, artefact des assets |
+| `test (3.14, 5.2)` | tests unitaires (versions verrouillées par `uv.lock`, PostgreSQL 19 comme en production) |
 | `test (3.14, 6.x)`, `test (3.15, 5.2)` | entrées **expérimentales** (`continue-on-error`) : informatives, non bloquantes |
-| `selenium` | tests Selenium avec Firefox ESR |
+| `selenium` | tests Selenium avec le Firefox préinstallé sur `ubuntu-latest` |
 | `docker` | construit l'image `prod` et lance un smoke test (migrations, HTTP 200, statique haché) |
 
 `codeql.yml` (analyse de code), `audit.yml` (audit hebdomadaire des dépendances, ouvre une issue en cas d'échec) et
@@ -46,7 +46,7 @@ se font à la main, **dans une seule PR qui modifie tous les fichiers concernés
 Python (par exemple 3.14 vers 3.15) :
 - `pyproject.toml` : `requires-python`, `[tool.ruff] target-version`, puis `uv lock` pour régénérer `uv.lock` ;
 - `Dockerfile` : `ARG PYTHON_VERSION` ;
-- `.github/workflows/ci.yml` : `container: python:<version>-trixie` (jobs `selenium`) et entrées de la matrice `test` ;
+- `.github/workflows/ci.yml` : entrées de la matrice `test` ;
 - `.github/actions/setup-python-env/action.yml` : valeur par défaut de `python-version` ;
 - `.github/workflows/audit.yml` : `python-version` ;
 - `README.md` : version annoncée.
@@ -57,8 +57,7 @@ Node (par exemple 26 vers 27) :
 - `.github/workflows/ci.yml` et `audit.yml` : `node-version` ;
 - `README.md` : version annoncée.
 
-Debian (trixie vers la suivante) : `Dockerfile` (`ARG DEBIAN_RELEASE`) et les images `python:<version>-<debian>` de la
-CI.
+Debian (trixie vers la suivante) : `Dockerfile` (`ARG DEBIAN_RELEASE`).
 
 PostgreSQL : la même image partout. Version corrective : rien à faire (`deploy/update.sh` met l'image à jour). Version
 majeure (par exemple 19 vers 20) : `compose.yaml`, `deploy/compose.prod.yaml` (`LEXPAGE_PG_IMAGE`) et
@@ -67,3 +66,4 @@ majeure (par exemple 19 vers 20) : `compose.yaml`, `deploy/compose.prod.yaml` (`
 version majeure de PostgreSQL »), les données ne suivant pas d'elles-mêmes.
 
 Django : changer la contrainte dans `pyproject.toml`, `uv lock`, et vérifier d'abord l'entrée expérimentale de la CI.
+Au passage à Django 6, retirer `FORMS_URLFIELD_ASSUME_HTTPS` de `settings_common.py`.

@@ -8,8 +8,6 @@
 __base.html, so you HAVE to do the job here... #}
 
 
-{% block title %}Accueil | {{ block.super }}{% endblock title %}
-
 {% block page %}
 
     {% flatpageblock "/edito/" as edito %}
@@ -21,13 +19,13 @@ __base.html, so you HAVE to do the job here... #}
         <script>
         $(document).ready(function() {
             var hidden = $('.edito #edito-content');
-            var show = $('<div id="edito-next"><span class="btn btn-xs btn-info fa-solid fa-angles-down"></span></div>');
+            var show = $('<div id="edito-next"><span class="btn btn-sm btn-info"><span class="fa-solid fa-angles-down"></span></span></div>');
             hidden.before(show);
 
             show.on('click', function() {
                 hidden.slideToggle();
-                show.find('span').toggleClass('fa-angles-down');
-                show.find('span').toggleClass('fa-angles-up');
+                show.find('.fa-solid').toggleClass('fa-angles-down');
+                show.find('.fa-solid').toggleClass('fa-angles-up');
             });
         });
         </script>

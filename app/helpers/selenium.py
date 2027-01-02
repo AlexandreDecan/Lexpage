@@ -5,7 +5,7 @@ from unittest import skipIf
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
-from django.test import LiveServerTestCase
+from django.test import LiveServerTestCase, override_settings
 from django.urls import reverse
 from django.utils.module_loading import import_string
 from selenium.common import exceptions
@@ -15,18 +15,22 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 __all__ = ["LexpageSeleniumTestCase", "WebDriverWait", "EC", "By", "exceptions"]
 
-# Without minification, the live server serves the source files (no collectstatic needed, changes are seen at once).
-# With minification (DJANGO_MINIFY=1, as in the CI), it serves the collected files of STATIC_ROOT, as in production.
-LiveServerBase = LiveServerTestCase if settings.MINIFY_JS or settings.MINIFY_CSS else StaticLiveServerTestCase
+# With the manifest (see settings_dev), the live server serves the collected files; otherwise, the source files.
+LiveServerBase = LiveServerTestCase if settings.STATIC_MANIFEST else StaticLiveServerTestCase
 
 
+@override_settings(
+    # Redis would be shared by the processes of "test --parallel", unlike the local memory
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+    # Users are created and logged in by almost every test: the default algorithm is slow on purpose
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher", *settings.PASSWORD_HASHERS],
+)
 @skipIf(not getattr(settings, "SELENIUM_WEBDRIVER", None), "Selenium webdriver is not defined")
 class LexpageSeleniumTestCase(LiveServerBase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.selenium = import_string(settings.SELENIUM_WEBDRIVER)()
-        cls.selenium.implicitly_wait(1)
         cls.selenium.set_window_size(1024, 768)
         cls.timeout = 10
 
@@ -47,6 +51,9 @@ class LexpageSeleniumTestCase(LiveServerBase):
         moving when it is clicked, which Chrome reports as an intercepted click.
         """
         self.selenium.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
+        self.wait_for_scroll_end()
+
+    def wait_for_scroll_end(self):
         positions = [None]
 
         def is_still(driver):
@@ -59,7 +66,7 @@ class LexpageSeleniumTestCase(LiveServerBase):
         self.selenium.get(self.live_server_url + url)
 
     def logout(self):
-        account_toggle = self.selenium.find_element(By.CSS_SELECTOR, "#account_menu > .dropdown-toggle")
+        account_toggle = self.selenium.find_element(By.CSS_SELECTOR, ".account .dropdown-toggle")
         self.selenium.execute_script("bootstrap.Dropdown.getOrCreateInstance(arguments[0]).show();", account_toggle)
         logout_button = WebDriverWait(self.selenium, self.timeout).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "form.logout-form .confirm-action"))
@@ -71,15 +78,12 @@ class LexpageSeleniumTestCase(LiveServerBase):
         with self.wait_for_page_load():
             confirm_button.click()
 
-    def login(self, username="user1", password="user1", incognito=False):
+    def login(self, username="user1", password="user1"):
         self.go(reverse("auth_login"))
         username_input = self.selenium.find_element(By.NAME, "username")
         username_input.send_keys(username)
         password_input = self.selenium.find_element(By.NAME, "password")
         password_input.send_keys(password)
-
-        if incognito:
-            self.selenium.find_element(By.NAME, "incognito").click()
 
         with self.wait_for_page_load():
             self.selenium.find_element(By.XPATH, '//button[text()="S\'identifier"]').click()

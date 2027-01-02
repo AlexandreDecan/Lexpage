@@ -2,7 +2,7 @@ from django.template import Library, Node, TemplateSyntaxError
 
 register = Library()
 
-# Number of pages around the current one (included) on small screens
+# Maximal number of consecutive pages, with the current one, on small screens
 SMALL_SCREEN_ITEMS = 5
 
 
@@ -59,15 +59,25 @@ class _SlicedPaginator:
         # An ellipsis would not be shorter than the only page it hides
         return sorted(pages | {page + 1 for page in pages if page + 2 in pages})
 
+    def _small_visible_pages(self):
+        """Same as _visible_pages for small screens, without more than SMALL_SCREEN_ITEMS consecutive pages."""
+        pages = _SlicedPaginator(
+            self.curpage, self.npages, min(SMALL_SCREEN_ITEMS, self.maxpages_items)
+        )._build_full_list()
+        # Next to the first or to the last page, which is always visible: include it instead of adding it
+        if pages[0] == 2:
+            pages = [page - 1 for page in pages]
+        elif pages[-1] == self.npages - 1:
+            pages = [page + 1 for page in pages]
+        return sorted({1, *pages, self.npages})
+
     def items(self):
         """
         Get the pages, and the ellipses between them (whose page is None), with the CSS classes that hide them on the
         screens they are not made for: less pages are displayed on the small ones.
         """
         large = self._visible_pages()
-        small = _SlicedPaginator(
-            self.curpage, self.npages, min(SMALL_SCREEN_ITEMS, self.maxpages_items)
-        )._visible_pages()
+        small = self._small_visible_pages()
 
         def hidden_after(pages, page):
             return page in pages and page != self.npages and page + 1 not in pages

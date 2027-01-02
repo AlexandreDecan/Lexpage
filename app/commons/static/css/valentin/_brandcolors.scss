@@ -2,9 +2,8 @@
 // Brand colors, plus the romantic accents of the theme
 // --------------------------------------------------
 
-$brand-primary:         #ad1457;
-$brand-primary-alt:     #d81b60;
-$brand-info:            #ec6f9a;
+$-primary:              #ad1457;
+$-primary-alt:          #d81b60;
 
 // Accents, only used by this theme's background and overrides
 $valentin-red:          #e0245e;
@@ -12,18 +11,19 @@ $valentin-blush:        #fff0f5;
 $valentin-rose:         #f8bbd0;
 $valentin-lace:         #f48fb1;
 
-// Readable variants of $brand-info, which is light (see lexpage/_variables.scss)
-$info-text:             $brand-primary;
-$icon-color:            $brand-primary-alt;
-$icon-button-bg:        $valentin-rose;  // makes the heart-shaped buttons visible
-$markup-toolbar-radius: 50rem;
+@use "../lexpage/variables" with (
+  $brand-primary:         $-primary,
+  $brand-primary-alt:     $-primary-alt,
+  $brand-info:            $-primary-alt,
+  $markup-toolbar-radius: 50rem,
 
-// Titles, underlined by an arrow (see _override.scss)
-$title-font-family:     "Dancing Script", cursive;
-$title-border:          none;
-$title-shadow:          0 2px 3px rgba($brand-primary, .15);
-$h2-font-scale:         1.25;
+  // Titles, underlined by an arrow (see _override.scss)
+  $title-font-family:     ("Dancing Script", cursive),
+  $title-border:          none,
+  $title-shadow:          0 2px 3px rgba($-primary, .15),
+  $h2-font-scale:         1.25,
 
-// The red of the other themes would not be visible on this navbar
-$navbar-counter-color:  $brand-primary;
-$navbar-counter-bg:     white;
+  // The red of the other themes would not be visible on this navbar
+  $navbar-counter-color:  $-primary,
+  $navbar-counter-bg:     white,
+);

@@ -57,7 +57,7 @@
     </div> <!-- row -->
 
     <div class="row">
-        <div class="col-lg-9">
+        <div class="col-lg-9 col-xl">
             <div class="page">
                 {% block messages %}
                     {% include "_messages.html" %}
@@ -69,7 +69,7 @@
                 </div>
             </div><!-- page -->
         </div>
-        <div class="col-lg-3">
+        <div class="col-lg-3 col-xl-auto">
             <div class="sidebar">
                 {% include "_sidebar.html" %}
             </div><!-- sidebar -->
@@ -88,7 +88,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body text-center">
-                <a id="confirm-action-yes" class="btn btn-primary">Oui</a>
+                <button type="button" id="confirm-action-yes" class="btn btn-primary">Oui</button>
                 <button type="button" class="btn btn-default" data-bs-dismiss="modal">Non</button>
             </div>
         </div>
@@ -97,10 +97,8 @@
 
 {% block javascript_bottom %}
     <script src="{% static "libs/bootstrap/bootstrap.bundle.js" %}"></script>
-    <script src="{% static "libs/autocomplete.js" %}"></script>
     <script src="{% static "libs/tribute.js" %}"></script>
-    <script src="{% static "js/mentions.js" %}"></script>
-    <script src="{% static "js/jquery.tagcloud.js" %}"></script>
+    <script src="{% static "js/autocomplete.js" %}"></script>
 {% endblock %}
 
 

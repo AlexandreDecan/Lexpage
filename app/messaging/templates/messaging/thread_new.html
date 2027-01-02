@@ -15,16 +15,4 @@
     <button class="btn btn-primary" type="submit">Enregistrer</button>
     </form>
 
-    <script>
-    $(document).ready(function () {
-        $(".username_complete").autocomplete({
-            serviceUrl: "{% url 'profile_api_list' %}",
-            minChars: 2,
-            autoSelectFirst:true,
-            delimiter: " ",
-            tabDisabled: true
-        });
-    });
-    </script>
-
 {% endblock content %}

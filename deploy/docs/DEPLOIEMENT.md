@@ -42,7 +42,8 @@ côté, dans `/srv/lexpage/`, désigné par les variables de `server.env` (voir 
 ├── static_pub/                  statiques collectés + avatars (images/avatars), UID 10001
 ├── media_pub/                   UID 10001
 ├── backups/                     sauvegardes pg_dump (droits 700)
-└── .current-image, .previous-image   image déployée et précédente (écrits par update.sh)
+├── .current-image, .previous-image   image déployée et précédente (écrits par update.sh)
+└── .previous-backup             sauvegarde d'avant la dernière mise à jour (écrit par update.sh)
 ```
 
 Services de `deploy/compose.prod.yaml` : `static-sync` (copie additive des statiques de l'image vers l'hôte, puis
@@ -213,24 +214,55 @@ Vérifier d'abord que la CI de `master` est verte sur GitHub : `update.sh` ne le
 7. **Smoke test** : `/` répond 200, les archives de blog du mois répondent 200, et le `css/style.css` haché listé dans
    `staticfiles.json` existe dans le répertoire des statiques.
 8. Si le démarrage ou le smoke test échoue, l'image précédente (`.previous-image`) est relancée **sans reconstruction**.
-   Les migrations déjà appliquées ne sont pas annulées.
+   Les migrations déjà appliquées ne sont pas annulées, sauf avec `--undo-migrations` ou `--restore-db` (voir « Retour
+   arrière »).
 
 Options : `--dry-run` (vérifie et affiche le plan, ne modifie rien), `--yes`, `--skip-backup` (**déconseillé**),
-`--rollback`, `--help`. Le script est idempotent : le relancer sur le même commit reconstruit depuis le cache, rejoue des
+`--rollback`, `--undo-migrations`, `--restore-db`, `--help`. Le script est idempotent : le relancer sur le même commit reconstruit depuis le cache, rejoue des
 migrations déjà appliquées (sans effet) et redémarre proprement. Seules l'image courante et la précédente sont conservées.
 
 ## Retour arrière
 
 - **`deploy/update.sh --rollback`** relance l'image précédente **sans rebuild** (puis smoke test). Une seconde
   exécution revient en avant. Les migrations ne sont **pas** annulées.
-- Si l'ancien code est incompatible avec la base déjà migrée, restaurer d'abord la sauvegarde horodatée de `backups/`
-  prise par `update.sh` juste avant la mise à jour (« Restaurer une sauvegarde > Par-dessus la base existante »), puis
-  `deploy/update.sh --rollback`.
+- Si l'ancien code est incompatible avec la base déjà migrée, faire aussi revenir la base en arrière (voir ci-dessous) :
+  `deploy/update.sh --rollback --undo-migrations` de préférence, `deploy/update.sh --rollback --restore-db` sinon.
 - Ou revenir à un commit précédent : `git checkout <commit> && deploy/update.sh` (reconstruit l'image). Le clone n'est
   alors plus sur `master` : `git switch master` avant la mise à jour suivante. Pour un retour durable, annuler plutôt le
   changement dans `master` (`git revert`, par une PR), sinon la prochaine mise à jour le redéploie.
 - Il n'y a **pas de snapshot du disque** chez l'hébergeur : la stratégie est « corriger et avancer », avec les
   sauvegardes de `backups/` **et** leur copie hors serveur.
+
+### Retour arrière de la base : `--undo-migrations` et `--restore-db`
+
+Sans l'une de ces options, un retour arrière ne modifie jamais la base.
+
+| | `--undo-migrations` | `--restore-db` |
+| --- | --- | --- |
+| Effet | Annule les migrations que l'ancienne version ne connaît pas (rien s'il n'y en a pas) | Remplace la base par la sauvegarde d'avant la mise à jour |
+| Données écrites depuis | Conservées, sauf ce qui est propre à ces migrations (colonne supprimée, texte raccourci...) | **Perdues** : messages, inscriptions, billets... |
+| Impossible si | Une migration est irréversible ou regroupée (squash) | La sauvegarde n'est plus là |
+
+- **Avec `--rollback`** : le retour arrière est immédiat, après confirmation. Ajouter `--dry-run` pour voir les migrations
+  à annuler, ou la sauvegarde et sa date, sans rien modifier.
+- **Sans `--rollback`** (`deploy/update.sh --undo-migrations`) : mise à jour normale ; la base ne revient en arrière que
+  si la mise à jour échoue.
+
+Le site est arrêté pendant l'opération, et la base est d'abord sauvegardée telle quelle : son chemin est affiché. Si
+l'opération échoue, `--rollback` relance la version actuelle ; une mise à jour relance l'ancienne version, comme sans ces
+options. Après un retour arrière de la base, un second `--rollback` n'est plus possible : revenir en avant avec
+`deploy/update.sh`.
+
+À savoir :
+
+- Ces options comparent les migrations, elles ne savent pas si l'ancien code aurait fonctionné avec la nouvelle base.
+- La sauvegarde est faite avant la construction de l'image, site en marche : ce qui est écrit pendant cette construction
+  n'y est pas.
+- Après une mise à jour échouée **sans** ces options, les migrations déjà passées restent dans la base, donc aussi dans la
+  sauvegarde de la mise à jour suivante.
+- Les avatars ne reviennent pas en arrière, et les e-mails envoyés le restent.
+- La sauvegarde de `--restore-db` est citée dans `.previous-backup`, et la rotation (`backup.sh --keep`) ne la supprime
+  jamais.
 
 ## Sauvegardes : `deploy/backup.sh`
 
@@ -272,16 +304,18 @@ export LEXPAGE_IMAGE="$(cut -d' ' -f1 /srv/lexpage/.current-image 2>/dev/null ||
 
 ### Par-dessus la base existante
 
-Pour revenir à l'état d'une sauvegarde récente (retour arrière après une mise à jour). Les objets existants sont
-supprimés puis recréés :
+Pour revenir à la sauvegarde d'avant la dernière mise à jour : `deploy/update.sh --rollback --restore-db` (voir « Retour
+arrière de la base »).
+
+Pour une autre sauvegarde, sauvegarder d'abord l'état actuel, puis repartir d'une base neuve :
 
 ```sh
-docker compose -f compose.prod.yaml stop web
-docker compose -f compose.prod.yaml exec -T db sh -c \
-  'exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-acl' < /srv/lexpage/backups/lexpage-<horodatage>.dump
+./backup.sh
+./restore.sh --replace /srv/lexpage/backups/lexpage-<horodatage>.dump
 ```
 
-puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le commit voulu).
+puis `deploy/update.sh --rollback` (ou `deploy/update.sh` sur le commit voulu). Ne pas utiliser `pg_restore --clean` sur
+la base existante : il laisse les tables ajoutées depuis la sauvegarde, et échoue si elles sont liées aux anciennes.
 
 ### Dans une base neuve
 
@@ -335,7 +369,7 @@ Les unités systemd sont versionnées dans `deploy/systemd/` :
 | Fichier | Rôle |
 | --- | --- |
 | `lexpage@.service` | Modèle (unité à instances : `lexpage@clean.service`...) : lance `deploy/task.sh %i`, c'est-à-dire `manage.py %i` dans l'image courante (`.current-image`), dans un conteneur jetable du service `web`. |
-| `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées), chaque jour à 04:15. |
+| `lexpage-clean.timer` | `clean` (inscriptions non activées et expirées, notifications lues depuis 7 jours), chaque jour à 04:15. |
 | `lexpage-send_by_mail.timer` | `send_by_mail` (notifications par e-mail), toutes les heures ; le code n'envoie qu'à midi. |
 | `lexpage-publish_next_post.timer` | `publish_next_post` (billets planifiés), toutes les heures. |
 | `lexpage-aldp_notify.timer` | `aldp_notify` (rappels du jeu ALDP), toutes les heures. |
@@ -370,6 +404,22 @@ ExecStart=/usr/bin/bash /opt/lexpage/deploy/task.sh %i
 **Test à la main** : `systemctl start lexpage@clean.service && journalctl -u lexpage@clean.service -n 20`, ou
 directement `deploy/task.sh clean` en tant qu'`alexandre`. Pour suspendre une tâche : `systemctl disable --now
 lexpage-<tâche>.timer`.
+
+## Événements du jour
+
+Les fêtes, saisons et journées du bloc « Événements » sont en base et se modifient dans l'administration. Le fichier de
+base du site (`app/events/events.csv`) n'est pas importé automatiquement : à faire une fois après le premier déploiement,
+puis seulement pour reprendre une nouvelle version du fichier.
+
+```bash
+deploy/task.sh import_events --dry-run   # aperçu, rien n'est enregistré
+deploy/task.sh import_events             # fichier de base
+deploy/task.sh import_events - < mes-evenements.csv   # autre fichier, par exemple un export de l'administration modifié
+```
+
+L'import ajoute et met à jour, sans rien supprimer. Un événement est reconnu par son titre : s'il a été renommé dans
+l'administration, importer un fichier qui contient l'ancien titre le recrée. Une colonne absente du fichier n'est pas
+modifiée. Le fichier de base n'a pas de colonne « état » : un événement masqué le reste.
 
 ## Variables d'environnement (`lexpage.env`)
 
@@ -438,7 +488,7 @@ relatifs sont relatifs à `deploy/`). Modèle commenté : `deploy/env.example` :
 | `LEXPAGE_BACKUP_DIR` | `./backups` | Sauvegardes `pg_dump`. |
 | `LEXPAGE_PG_IMAGE` | `postgres:19` | Image du service `db`. Ne changer que le tag correctif : une autre version majeure démarre sur une base vide (voir « Changer de version majeure de PostgreSQL »). |
 | `LEXPAGE_PG_VOLUME` | `lexpage_pgdata` | Volume Docker externe des données PostgreSQL, créé par `update.sh` au premier déploiement. Ne pas changer ensuite. |
-| `LEXPAGE_STATE_DIR` | `.` | Fichiers `.current-image` et `.previous-image`. |
+| `LEXPAGE_STATE_DIR` | `.` | Fichiers `.current-image`, `.previous-image` et `.previous-backup`. |
 
 ## Reverse proxy
 
@@ -464,12 +514,18 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;  # nginx 1.25.1 ou plus récent
     server_name www.example.org;
     # ssl_certificate ... ;
 
     location /static/ {
         alias /srv/lexpage/static_pub/;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        # Sans gzip_types, seul le HTML serait compressé. Les images et les polices le sont déjà.
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_types text/css application/javascript image/svg+xml;
     }
     location /static/images/avatars/ {
         alias /srv/lexpage/static_pub/images/avatars/;
@@ -497,6 +553,12 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
+```
+
+Vérifier la compression, qui doit afficher `Content-Encoding: gzip` :
+
+```sh
+curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://www.example.org/static/css/style.css | grep -i content-encoding
 ```
 
 `static-sync` copie les statiques de façon additive : les anciens fichiers hachés restent donc disponibles pour les

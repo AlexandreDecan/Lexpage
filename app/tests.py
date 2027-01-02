@@ -1,9 +1,12 @@
-from blog.models import BlogPost
-from board.models import Message, Thread
 from django.contrib import admin
+from django.contrib.admin.widgets import AutocompleteSelect
 from django.contrib.auth.models import User
+from django.forms import ModelChoiceField
 from django.test import TestCase
 from django.urls import reverse
+
+from blog.models import BlogPost
+from board.models import Message, Thread
 
 
 class ViewsTests(TestCase):
@@ -63,6 +66,20 @@ class AdminTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(hasattr(model_admin, "search_field"), "search_field instead of search_fields")
 
+    def test_change_forms_do_not_list_every_related_object(self):
+        # A plain select contains every member, thread, message... and takes seconds to load
+        for model in admin.site._registry:
+            obj = model._default_manager.first()
+            if obj is None:
+                continue
+            with self.subTest(model=model._meta.label):
+                url = reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_change", args=[obj.pk])
+                response = self.client.get(url)
+                self.assertContains(response, "Administration de")
+                for name, field in response.context["adminform"].form.fields.items():
+                    if type(field) is ModelChoiceField:
+                        self.assertIsInstance(field.widget.widget, AutocompleteSelect, name)
+
 
 class LoginRequiredTests(TestCase):
     fixtures = ["devel"]
@@ -93,6 +110,7 @@ class LoginRequiredTests(TestCase):
         ("board_thread_show_unread", {"thread": 1}),
         ("board_thread_reply", {"thread": 1}),
         ("board_thread_reply", {"thread": 999}),
+        ("board_thread_mark_read", {"thread": 1}),
         ("board_thread_mark_unread", {"thread": 1}),
         ("board_thread_delete", {"thread": 1}),
         ("board_message_edit", {"message": 1}),
