@@ -515,6 +515,9 @@ class SeasonalThemeTests(TestCase):
 
     def test_periods(self):
         cases = (
+            ((1, 1), "style_festive"),
+            ((1, 2), "style_festive"),
+            ((1, 3), "style"),
             ((2, 13), "style"),
             ((2, 14), "style_valentin"),
             ((2, 15), "style"),
@@ -530,9 +533,16 @@ class SeasonalThemeTests(TestCase):
             ((12, 23), "style_nowel"),
             ((12, 25), "style_nowel"),
             ((12, 26), "style"),
+            ((12, 31), "style"),
         )
         for date, theme in cases:
             with self.subTest(date=date), self.at(*date):
+                self.assertEqual(default_theme(), theme)
+
+    def test_birthday_of_the_site(self):
+        for days, theme in ((-1, "style"), (0, "style_festive"), (1, "style")):
+            date = settings.SITE_BIRTHDATE + datetime.timedelta(days=days)
+            with self.subTest(days=days), self.at(date.month, date.day):
                 self.assertEqual(default_theme(), theme)
 
     def test_seasonal_themes_exist(self):
