@@ -318,11 +318,28 @@ class EventListTests(TestCase):
         response = self.client.get(url)
         self.assertContains(response, "<h3>Mai 2027</h3>", html=True)
         self.assertContains(response, '<a href="https://example.org/the">Journée du thé</a>', html=True)
-        for year, month in ((2026, 5), (2028, 5), (2027, 1), (2027, 12)):
+        # Only the events whose date changes show the year
+        self.assertContains(response, '<li>Ascension <small class="text-muted">2027</small></li>', html=True)
+        self.assertContains(response, '<small class="text-muted">2027</small>', count=1, html=True)
+        for year, month in ((2028, 5), (2027, 1), (2027, 12)):
             self.assertContains(response, f'href="{reverse("event_list", args=[year, month])}"')
         self.assertNotContains(response, "event-form")
         self.client.login(username="user1", password="user1")
         self.assertContains(self.client.get(url), "event-form")
+
+    def test_years(self):
+        Event.objects.create(title="Éclipse", dates=["11/08/1999"])
+        Event.objects.create(title="Concert", dates=["01/07/2019", "01/07/2040"])
+        Event.objects.create(title="Secret", dates=["01/07/2020"], status=Event.STATUS_PROPOSED)
+
+        # The past years that have events of their own, the next three ones, and the displayed one
+        for displayed, others in ((2027, []), (2012, [2012]), (2035, [2035])):
+            with self.subTest(displayed=displayed), patch("events.views.today", return_value=datetime.date(2027, 6, 1)):
+                response = self.client.get(reverse("event_list", args=[displayed, 5]))
+                self.assertEqual(
+                    [date.year for date in response.context["year_list"]],
+                    sorted([1999, 2019, 2027, 2028, 2029, 2030, *others]),
+                )
 
     def test_current_month_by_default(self):
         today = timezone.now().date()

@@ -1,21 +1,25 @@
 @use "../bootstrap" as *;
 @use "variables" as *;
 
-html {
-  position: relative;
-  min-height: 100%;
-}
-
+// The footer is at the bottom of the screen on short pages, and always away from the last block, whatever its height
 body {
-  margin-bottom: 80px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+
+  > .container {
+    margin-bottom: 36px;
+
+    @include media-breakpoint-down(md) {
+      margin-bottom: 8px;
+    }
+  }
 }
 
 .footer {
-  position: absolute;
-  bottom: 0px;
-  width: 100%;
+  position: relative;
   min-height: 40px;
-  margin-top: 40px;
+  margin-top: auto;
   padding-top: $padding-large-vertical;
   text-align: center;
 

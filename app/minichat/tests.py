@@ -41,6 +41,47 @@ class ViewsTests(TestCase):
             )
 
 
+class HomepageTests(TestCase):
+    """New messages since the last visit are announced on the homepage."""
+
+    fixtures = ["devel"]
+    mention = 'Nouveaux messages sur le <a href="#minichat">minichat</a>'
+
+    def setUp(self):
+        self.user = User.objects.get(username="user1")
+        self.other = User.objects.get(username="admin")
+        self.client.login(username="user1", password="user1")
+        self.client.get(reverse("homepage"))
+
+    def test_new_message(self):
+        Message.objects.create(user=self.other, text="Hello")
+        response = self.client.get(reverse("homepage"))
+        self.assertContains(response, self.mention)
+        self.assertContains(response, 'id="minichat"')
+
+        # Seen with the previous page
+        self.assertNotContains(self.client.get(reverse("homepage")), self.mention)
+
+    def test_own_message(self):
+        Message.objects.create(user=self.other, text="Hello")
+        Message.objects.create(user=self.user, text="Hello")
+        self.assertNotContains(self.client.get(reverse("homepage")), self.mention)
+
+    def test_without_message_or_visit(self):
+        Message.objects.all().delete()
+        self.assertNotContains(self.client.get(reverse("homepage")), self.mention)
+
+        Message.objects.create(user=self.other, text="Hello")
+        self.user.profile.last_visit = None
+        self.user.profile.save()
+        self.assertNotContains(self.client.get(reverse("homepage")), self.mention)
+
+    def test_visitor(self):
+        self.client.logout()
+        Message.objects.create(user=self.other, text="Hello")
+        self.assertNotContains(self.client.get(reverse("homepage")), self.mention)
+
+
 class AnchorTests(TestCase):
     fixtures = ["devel"]
 

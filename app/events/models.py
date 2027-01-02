@@ -52,6 +52,10 @@ class EventQuerySet(models.QuerySet):
     def on(self, *dates):
         return self.filter(dates__overlap=[text for date in dates for text in date_texts(date)])
 
+    def years(self):
+        """Return the years of the dates that are not the same every year."""
+        return {parse_date(text)[2] for dates in self.values_list("dates", flat=True) for text in dates} - {None}
+
 
 class Event(models.Model):
     TYPE_FEAST = 1

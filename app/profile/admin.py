@@ -7,7 +7,7 @@ from .models import ActivationKey, Profile
 
 class ProfileAdmin(admin.ModelAdmin):  # pragma: no cover
     actions = ("reset_theme",)
-    list_display = ("user", "gender", "country", "birthdate", "last_visit", "theme")
+    list_display = ("user", "country", "birthdate", "last_visit", "theme")
     search_fields = ("user__username", "country")
     autocomplete_fields = ("user",)
     date_hierarchy = "last_visit"

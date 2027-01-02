@@ -2,7 +2,7 @@ import datetime
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
@@ -14,7 +14,7 @@ from .email_change import is_email_available
 from .models import Profile
 
 user_fields = ["first_name", "last_name", "email"]
-profile_fields = ["gender", "birthdate", "country", "city", "website_name", "website_url", "theme", "avatar"]
+profile_fields = ["birthdate", "country", "city", "website_name", "website_url", "theme", "avatar"]
 
 
 class ActivationForm(forms.Form):
@@ -30,6 +30,12 @@ class MyPasswordChangeForm(PasswordChangeForm):
     new_password1 = forms.CharField(
         widget=forms.PasswordInput, required=True, label="Nouveau mot de passe", min_length=8
     )
+
+
+class MyPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].label = "E-mail"
 
 
 class MyPasswordSetForm(SetPasswordForm):

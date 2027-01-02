@@ -7,6 +7,8 @@ from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.views.generic.edit import CreateView
 
+from helpers.dates import today
+
 from .forms import EventProposalForm
 from .models import Event, event_team
 
@@ -46,10 +48,14 @@ class EventListView(CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         year, month = self.kwargs["year"], self.kwargs["month"]
+        current_year = today().year
+        # The past years that have events of their own, the current one and the next three
+        years = {past for past in Event.objects.visible().years() if past < current_year}
+        years.update(range(current_year, current_year + 4), [year])
         try:
             # See _archives_nav.html
             context["date_current"] = datetime.date(year, month, 1)
-            context["year_list"] = [datetime.date(year + offset, month, 1) for offset in (-1, 0, 1)]
+            context["year_list"] = [datetime.date(number, month, 1) for number in sorted(years)]
             context["month_list"] = [(datetime.date(year, number, 1), True) for number in range(1, 13)]
         except ValueError as error:
             raise Http404 from error

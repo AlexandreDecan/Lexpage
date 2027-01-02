@@ -16,7 +16,11 @@
                 <span class="date">{{ date.day }}</span>
                 <ul>
                     {% for event in events %}
-                        <li>{% include "events/_event.html" %}</li>
+                        <li>
+                            {% include "events/_event.html" %}
+                            {# Not on this day every year #}
+                            {% if date|date:"d/m" not in event.dates %}<small class="text-muted">{{ date.year }}</small>{% endif %}
+                        </li>
                     {% endfor %}
                 </ul>
             </li>

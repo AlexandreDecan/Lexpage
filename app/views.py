@@ -4,6 +4,7 @@ from django.shortcuts import render
 from blog.models import BlogPost
 from board.models import Thread
 from board.views import BoardLatestsView
+from minichat.models import Message
 
 HOMEPAGE_POST_NUMBER = 8  # Maximum number of posts to display
 
@@ -30,5 +31,12 @@ def homepage(request):
         thread.annotate_flag(request.user)
 
     context["threads"] = threads
+
+    # Is the last message of the minichat a new one? By pk, as the date has no index.
+    if request.user.is_authenticated and request.user.profile.last_visit:
+        message = Message.objects.order_by("-pk").first()
+        context["new_minichat_message"] = (
+            message and message.user_id != request.user.pk and message.date > request.user.profile.last_visit
+        )
 
     return render(request, "homepage.html", context)

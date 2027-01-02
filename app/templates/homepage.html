@@ -88,7 +88,10 @@ __base.html, so you HAVE to do the job here... #}
           <span class="fa-solid fa-rss"></span></a>
     </div></h2>
 
-
+    {# Only where the minichat is below the page, and not next to it #}
+    {% if new_minichat_message %}
+        <p class="small text-muted d-lg-none">Nouveaux messages sur le <a href="#minichat">minichat</a></p>
+    {% endif %}
 
     {% comment %}The use of a sliced list is motivated by site responsiveness{% endcomment %}
     {% for thread in threads.object_list|slice:':10' %}
