@@ -28,6 +28,10 @@
                 <span class="fa-regular fa-trash-can"></span> Écarter</button>
         </div>
 
+        {% if has_choices %}
+            {# On small screens, where there is no such column, this is above each choice #}
+            <div class="aldp-count head d-none d-md-grid"><span class="label">Réponse affichée</span></div>
+        {% endif %}
         {% for group in groups %}
             <div class="well aldp-count{% if group.is_trash %} trash{% endif %}">
                 {% if group.is_trash %}
@@ -46,8 +50,8 @@
                         {% endfor %}
                     </div>
                     {% if not group.is_trash %}
-                        <label class="label">Réponse affichée
-                            <select class="form-select form-select-sm" name="label-{{ group.pk }}">
+                        <label class="label"><span class="d-md-none">Réponse affichée</span>
+                            <select class="form-select form-select-sm" aria-label="Réponse affichée" name="label-{{ group.pk }}">
                                 {% for text, number, pk in group.variants %}
                                     <option{% if text == group.label %} selected{% endif %}>{{ text }}</option>
                                 {% endfor %}

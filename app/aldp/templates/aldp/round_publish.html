@@ -36,7 +36,7 @@
     {% include "aldp/_results.html" with raw=True %}
 
     <h2>Classement</h2>
-    {% include "aldp/_ranking.html" with rounds=results.rounds by_round=True %}
+    {% ranking results order="round" %}
 
     {% include "aldp/_forum_message.html" with can_float=True title="Résumé pour le forum" submit="Publier les résultats" help="Le résumé sera posté dans la discussion de la saison et les joueurs inscrits seront notifiés." %}
 {% endblock %}

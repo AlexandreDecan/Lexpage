@@ -49,6 +49,7 @@ class PlayView(TemplateView):
             "round": round,
             "next_round": next_round,
             "can_join": self.request.user.is_authenticated and not self.player and bool(round or next_round),
+            "can_leave": self.player and self.player.can_leave(),
             "published": results.rounds,
             "previous": results.rounds[-1] if results.rounds else None,
         }
@@ -62,6 +63,9 @@ class PlayView(TemplateView):
                 messages.success(request, "Vous participez à la saison, bon jeu !")
             elif self.player is None:
                 raise game.Refused("Rejoignez d'abord la partie : vos réponses n'ont pas été enregistrées.")
+            elif "leave" in request.POST:
+                game.leave(self.player)
+                messages.success(request, "Vous avez quitté la partie.")
             else:
                 self.save_answers()
         except game.Refused as error:

@@ -6,6 +6,7 @@ site, for the links of the messages.
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+from django.utils.html import format_html
 
 from board.models import Message, Thread
 from helpers.dates import local_now
@@ -73,12 +74,33 @@ def join(user):
     if player is None:
         name = user.get_username()
         if season.players.filter(name__iexact=name).exists():
+            where = "dans la discussion de la saison"
+            if season.thread:
+                # Single quotes, because _messages.html inserts this text in a JavaScript string with double quotes
+                where = format_html("<a class='alert-link' href='{}'>{}</a>", season.thread.get_absolute_url(), where)
             raise Refused(
-                f"Un invité s'appelle déjà {name} dans cette saison. Si c'est vous, continuez avec votre lien "
-                "personnel, ou demandez qu'il soit rattaché à votre compte."
+                format_html(
+                    "Un invité s'appelle déjà {} dans cette saison. Si c'est vous, continuez avec votre lien "
+                    "personnel, ou demandez {} qu'il soit rattaché à votre compte. N'y copiez pas votre lien "
+                    "personnel.",
+                    name,
+                    where,
+                )
             )
         player = season.players.create(user=user, name=name)
     return player
+
+
+@transaction.atomic
+def leave(player):
+    """
+    Remove from the season a member who never answered: the scores of the others do not change.
+    """
+    season = _lock_season()
+    if not player.can_leave():
+        raise Refused("Vous avez déjà répondu : vous ne pouvez plus quitter la partie.")
+    notify.player_left(season, player.user)
+    player.delete()
 
 
 @transaction.atomic

@@ -56,7 +56,8 @@ billets publiés, en brouillon ou à valider, des discussions lues ou non, des c
 fêtes et journées du bloc « Événements », deux saisons d'ALDP et les notifications qui en découlent. Le compte est
 retrouvé automatiquement (le superutilisateur le plus récent) ; `--user NOM` en désigne un autre. Il est ajouté aux groupes
 *BlogTeam*, *SloganTeam* et *EventTeam*, qui reçoivent les notifications de validation, et *AldpTeam*. Le mot de passe des
-utilisateurs fictifs est `populate`.
+utilisateurs fictifs est `populate`. Pour essayer le dépouillement d'ALDP, avancez la date limite de la dernière manche
+lancée dans l'administration : elle est fixée à 2099.
 
 ### 3. Lancer les tests
 

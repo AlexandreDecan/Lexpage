@@ -187,6 +187,17 @@ class RulesTests(SeasonMixin, TestCase):
         with self.assertRaisesMessage(game.Refused, "Un invité s'appelle déjà gus"):
             game.join(gus)
 
+    def test_link_to_the_thread_with_the_name_of_a_guest(self):
+        self.client.force_login(User.objects.create_user("gus"))
+        self.client.post(self.url("play"), {"join": ""})
+        content = self.client.get(self.url("play")).content.decode()
+        url = self.season.thread.get_absolute_url()
+        self.assertIn(f"demandez <a class='alert-link' href='{url}'>dans la discussion de la saison</a> qu", content)
+
+        self.season.thread.delete()
+        with self.assertRaisesMessage(game.Refused, "demandez dans la discussion de la saison qu"):
+            game.join(User.objects.get(username="gus"))
+
     def test_invite_requires_an_unused_name(self):
         for name in ("GUS", "ann", " dan "):
             with self.subTest(name=name), self.assertRaises(game.Refused):
@@ -320,6 +331,31 @@ class PlayTests(SeasonMixin, TestCase):
         self.client.post(self.url("play"), {"join": ""})
         self.assertTrue(self.season.players.filter(user=self.dan).exists())
         self.assertContains(self.client.get(self.url("play")), "Vous participez")
+
+    def test_leave(self):
+        round = self.launch()
+        self.client.force_login(self.ann)
+        self.assertContains(self.client.get(self.url("play")), 'name="leave"')
+        self.assertTrue(Notification.objects.filter(recipient=self.ann, app="aldp").exists())
+        response = self.client.post(self.url("play"), {"leave": ""})
+        self.assertEqual(self.messages(response), ["Vous avez quitté la partie."])
+        self.assertFalse(self.season.players.filter(user=self.ann).exists())
+        self.assertFalse(Notification.objects.filter(recipient=self.ann, app="aldp").exists())
+
+        # It is possible to come back, but not to leave after an answer
+        self.client.post(self.url("play"), {"join": ""})
+        self.client.post(self.url("play"), self.data(round, "chat", ""))
+        self.assertNotContains(self.client.get(self.url("play")), 'name="leave"')
+        response = self.client.post(self.url("play"), {"leave": ""})
+        self.assertIn("vous ne pouvez plus quitter la partie", self.messages(response)[-1])
+        self.assertTrue(self.season.players.filter(user=self.ann).exists())
+
+    def test_guest_cannot_leave(self):
+        round = self.launch()
+        self.assertNotContains(self.client.get(self.guest_url()), 'name="leave"')
+        self.client.post(self.guest_url(), self.data(round, "chat", ""))
+        self.client.post(self.guest_url(), {"leave": ""})
+        self.assertEqual(Answer.objects.get().text, "chat")
 
     def test_member_joins_before_answering(self):
         round = self.launch()

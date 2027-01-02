@@ -20,9 +20,9 @@
         <li><a class="dropdown-item{% if season and not season.date_ended %} disabled{% endif %}" href="{% url 'aldp_season_create' %}"><span class="fa-solid fa-fw fa-flag"></span> Créer saison</a></li>
       {% endif %}
       {% if perms.aldp.can_manage %}
-        <li><a class="dropdown-item{% if season.date_ended or not season.has_upcoming %} disabled{% endif %}" href="{% url 'aldp_round_prepare' %}"><span class="fa-solid fa-fw fa-circle-question"></span> Questions</a></li>
+        <li><a class="dropdown-item{% if season.date_ended or not season.has_upcoming %} disabled{% endif %}" href="{% url 'aldp_round_prepare' %}"><span class="fa-solid fa-fw fa-pencil"></span> Questions</a></li>
         <li><a class="dropdown-item{% if season.date_ended or not season.has_launched %} disabled{% endif %}" href="{% url 'aldp_round_end' %}"><span class="fa-solid fa-fw fa-stopwatch"></span> En cours</a></li>
-        <li><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_players' %}"><span class="fa-solid fa-fw fa-user-group"></span> Joueurs</a></li>
+        <li><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_players' %}"><span class="fa-solid fa-fw fa-user-plus"></span> Joueurs</a></li>
       {% endif %}
     {% endif %}
   </ul><!-- menu -->

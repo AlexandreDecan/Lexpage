@@ -1,5 +1,7 @@
 {% extends "aldp/__base_aldp.html" %}
 
+{% load aldp %}
+
 {% block title %}Classement, {{ season }} | {{ block.super }}{% endblock %}
 
 {% block page %}
@@ -21,7 +23,7 @@
     </h2>
 
     {% if results.rounds %}
-        {% include "aldp/_ranking.html" with ranking=results.ranking rounds=results.rounds %}
+        {% ranking results %}
     {% else %}
         <p>{% if season.date_ended %}Aucune manche n'a été jouée.{% else %}Le classement sera disponible après la première manche.{% endif %}</p>
     {% endif %}

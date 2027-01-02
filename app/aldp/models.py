@@ -222,6 +222,12 @@ class Player(models.Model):
             self.key = ""
         return super().save(*args, **kwargs)
 
+    def can_leave(self):
+        """
+        Only the members who never answered can leave the season. A guest is managed by those who run it.
+        """
+        return bool(self.user) and not self.answers.exists()
+
     @property
     def is_guest(self):
         return bool(self.key)

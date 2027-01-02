@@ -50,3 +50,11 @@ def latest_season():
         has_launched=Exists(rounds.exclude(date_launched=None)),
         has_published=Exists(rounds.published()),
     ).last()
+
+
+@register.inclusion_tag("aldp/_ranking.html", takes_context=True)
+def ranking(context, results, order="season"):
+    """
+    Display the ranking, sorted by the total of the "season" or by the points of the last "round".
+    """
+    return {"ranking": results.ranking(order), "rounds": results.rounds, "order": order, "me": context.get("me")}

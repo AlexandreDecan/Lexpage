@@ -55,13 +55,48 @@
         <p class="metadata">
             Saison {{ season.number }}{% if season.creator %}, animée par {{ season.creator.username }}{% endif %}{% if season.start %}, débutée le {{ season.start|date }}{% endif %}.
             {% include "aldp/_format.html" %} {{ player_count }} joueur{{ player_count|pluriel }}.
-            {% if player.user %}Vous participez : une notification vous attend à chaque manche.{% endif %}
+            {% if player.user and not can_leave %}Vous participez : une notification vous attend à chaque manche.{% endif %}
         </p>
         {% if season.thread %}
             <a class="btn btn-info btn-sm" href="{{ season.thread.get_absolute_url }}">
                 <span class="fa-regular fa-comments"></span> Discussion de la saison</a>
         {% endif %}
     </div>
+
+    {% if can_join %}
+        <form class="well aldp-card" method="post">
+            {% csrf_token %}
+            <div class="text">
+                <strong>Rejoignez la partie !</strong><br/>
+                {% if published %}
+                    Vous recevrez aussi des points pour {% if published|length == 1 %}la manche déjà jouée{% else %}les {{ published|length }} manches déjà jouées{% endif %}.
+                {% else %}
+                    Vous recevrez une notification à chaque manche.
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary" name="join">Jouez !</button>
+        </form>
+    {% elif can_leave %}
+        <form class="well aldp-card" method="post">
+            {% csrf_token %}
+            <div class="text">
+                <strong>Vous participez !</strong><br/>
+                Une notification vous attend à chaque manche. Vous pouvez encore quitter la partie, jusqu'à votre première réponse.
+            </div>
+            <button type="submit" class="btn btn-default" name="leave">Quitter</button>
+        </form>
+    {% elif round.is_open and not player %}
+        <div class="well aldp-card">
+            <div class="text">
+                <strong>Envie de jouer ?</strong><br/>
+                Il suffit d'un compte. Pour jouer sans, demandez un lien à {% firstof season.creator.username "l'animateur" %}.
+            </div>
+            <div class="actions">
+                <a class="btn btn-primary" href="{% url 'registration_register' %}">S'inscrire</a>
+                <a class="btn btn-default" href="{% url 'auth_login' %}?next={% url 'aldp_play' %}">Se connecter</a>
+            </div>
+        </div>
+    {% endif %}
 
     {% if round %}
         <h2>{{ round }}
@@ -103,18 +138,6 @@
             <ol>
                 {% for question in round.questions.all %}<li>{{ question }}</li>{% endfor %}
             </ol>
-            {% if not user.is_authenticated %}
-                <div class="well aldp-card">
-                    <div class="text">
-                        <strong>Envie de jouer ?</strong><br/>
-                        Il suffit d'un compte. Pour jouer sans, demandez un lien à {% firstof season.creator.username "l'animateur" %}.
-                    </div>
-                    <div class="actions">
-                        <a class="btn btn-primary" href="{% url 'registration_register' %}">S'inscrire</a>
-                        <a class="btn btn-default" href="{% url 'auth_login' %}?next={% url 'aldp_play' %}">Se connecter</a>
-                    </div>
-                </div>
-            {% endif %}
         {% endif %}
     {% elif next_round and not season.date_ended %}
         <h2>{{ next_round }}</h2>
@@ -122,21 +145,6 @@
     {% elif not season.date_ended %}
         <h2>Fin de la saison</h2>
         <p>Toutes les manches sont jouées.</p>
-    {% endif %}
-
-    {% if can_join %}
-        <form class="well aldp-card" method="post">
-            {% csrf_token %}
-            <div class="text">
-                <strong>Rejoignez la partie !</strong><br/>
-                {% if published %}
-                    Vous recevrez aussi des points pour {% if published|length == 1 %}la manche déjà jouée{% else %}les {{ published|length }} manches déjà jouées{% endif %}.
-                {% else %}
-                    Vous recevrez une notification à chaque manche.
-                {% endif %}
-            </div>
-            <button type="submit" class="btn btn-primary" name="join">Jouez !</button>
-        </form>
     {% endif %}
 
     {% if player.is_guest and not user.is_authenticated and not season.date_ended %}

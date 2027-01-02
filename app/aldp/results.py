@@ -59,17 +59,17 @@ class Results:
     def winners(self):
         return scoring.leaders(self.totals())
 
-    def ranking(self, by_last_round=False):
+    def ranking(self, order="season"):
         """
         Return the (player, total, standings) rows of the ranking, from the last round to the first one. They are
-        sorted by total or, if needed, by points in the last round.
+        sorted by total or, if the order is "round", by points in the last round.
         """
         rows = [
             (player, total, [round.standings[player] for round in reversed(self.rounds)])
             for player, total in self.totals().items()
         ]
         rows.sort(key=lambda row: -row[1])
-        if by_last_round:
+        if order == "round":
             rows.sort(key=lambda row: -row[2][0].points)
         return rows
 

@@ -247,12 +247,14 @@ class RoundCountView(ManageMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         questions = self.question.round.questions.all()
+        groups = counting.sorted_groups(self.question)
         return super().get_context_data(**kwargs) | {
             "round": self.question.round,
             "question": self.question,
             "questions": questions,
             "counted": sum(question.is_counted for question in questions),
-            "groups": counting.sorted_groups(self.question),
+            "groups": groups,
+            "has_choices": any(len(group.variants) > 1 and not group.is_trash for group in groups),
         }
 
     @transaction.atomic
@@ -331,7 +333,6 @@ class RoundPublishView(ForumMessageView):
     def get_context_data(self, **kwargs):
         return super().get_context_data(**kwargs) | {
             "round": self.results.rounds[-1],
-            "ranking": self.results.ranking(by_last_round=True),
             **self.results.participation(),
         }
 

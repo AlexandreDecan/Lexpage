@@ -1,15 +1,15 @@
-{# Receive ranking (see Results.ranking), rounds (from the first one), by_round if it is sorted by the last one, and me #}
+{# See the ranking tag #}
 <div class="table-responsive">
 <table class="table aldp-ranking">
     <thead>
         <tr>
             <th scope="col">Joueur</th>
-            <th scope="col" class="total"{% if not by_round %} aria-sort="descending"{% endif %}>
+            <th scope="col" class="total"{% if order == "season" %} aria-sort="descending"{% endif %}>
                 <button type="button">Saison</button></th>
             {% for round in rounds reversed %}
                 <th scope="col" class="rank">M{{ round.number }}
                     <button type="button" aria-label="Rang après la manche {{ round.number }}">rang</button></th>
-                <th scope="col"{% if by_round and forloop.first %} aria-sort="descending"{% endif %}>
+                <th scope="col"{% if order == "round" and forloop.first %} aria-sort="descending"{% endif %}>
                     <button type="button" aria-label="Score de la manche {{ round.number }}">score</button></th>
             {% endfor %}
         </tr>

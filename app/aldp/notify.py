@@ -63,6 +63,11 @@ def answers_saved(round, player):
         _played(round, recipient=player.user)
 
 
+def player_left(season, user):
+    keys = [_key("play", round)["key"] for round in season.rounds.all()]
+    Notification.objects.filter(app="aldp", key__in=keys, recipient=user).unread().delete()
+
+
 def deadline_extended(round):
     # The notification of the last day is wrong, there will be another one
     if round.date_reminded:
