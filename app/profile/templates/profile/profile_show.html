@@ -19,8 +19,6 @@
         <dl class="dl-horizontal">
             <dt>Prénom</dt>
             <dd>{{ profile.first_name|default:'-' }}</dd>
-            <dt>Genre</dt>
-            <dd>{{ profile.profile.get_gender_display|default:'-' }}</dd>
             {% if user.is_authenticated %}
             <dt>Date de naissance</dt>
             <dd>{{ profile.profile.birthdate|default:'-' }}

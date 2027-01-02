@@ -46,20 +46,20 @@ DAY = 24
 
 BELGIUM, CANADA, FRANCE, SWITZERLAND = 28, 45, 75, 225  # See Profile.COUNTRY_CHOICES
 
-# username, gender, country, city, birthdate (or number of days until the birthday), avatar color, last visit (in hours)
+# username, country, city, birthdate (or number of days until the birthday), avatar color, last visit (in hours)
 USERS = [
-    ("Capucine", "F", BELGIUM, "Namur", 0, "tomato", 0),
-    ("Tonton_Marcel", "M", BELGIUM, "Liège", (1961, 5, 12), "teal", 0),
-    ("Zoubida", "F", FRANCE, "Lyon", 1, "orchid", 0),
-    ("octave", "M", FRANCE, "Lille", (1990, 9, 3), "", 0),
-    ("Mirabelle", "F", FRANCE, "Metz", (1994, 8, 21), "goldenrod", 2 * HOUR),
-    ("GrosMinet", "M", BELGIUM, "Mons", (1985, 2, 7), "slateblue", 5 * HOUR),
-    ("Philibert", "", SWITZERLAND, "Lausanne", None, "", 9 * HOUR),
-    ("Sidonie", "F", CANADA, "Québec", (1979, 11, 30), "seagreen", 1 * DAY),
-    ("jean-mi", "M", FRANCE, "", None, "", 3 * DAY),
-    ("Pamplemousse", "", BELGIUM, "Bruxelles", (2000, 6, 18), "salmon", 6 * DAY),
-    ("Barnabé", "M", None, "", None, "steelblue", 40 * DAY),
-    ("Hortense", "F", FRANCE, "Nantes", (1972, 4, 2), "", 300 * DAY),
+    ("Capucine", BELGIUM, "Namur", 0, "tomato", 0),
+    ("Tonton_Marcel", BELGIUM, "Liège", (1961, 5, 12), "teal", 0),
+    ("Zoubida", FRANCE, "Lyon", 1, "orchid", 0),
+    ("octave", FRANCE, "Lille", (1990, 9, 3), "", 0),
+    ("Mirabelle", FRANCE, "Metz", (1994, 8, 21), "goldenrod", 2 * HOUR),
+    ("GrosMinet", BELGIUM, "Mons", (1985, 2, 7), "slateblue", 5 * HOUR),
+    ("Philibert", SWITZERLAND, "Lausanne", None, "", 9 * HOUR),
+    ("Sidonie", CANADA, "Québec", (1979, 11, 30), "seagreen", 1 * DAY),
+    ("jean-mi", FRANCE, "", None, "", 3 * DAY),
+    ("Pamplemousse", BELGIUM, "Bruxelles", (2000, 6, 18), "salmon", 6 * DAY),
+    ("Barnabé", None, "", None, "steelblue", 40 * DAY),
+    ("Hortense", FRANCE, "Nantes", (1972, 4, 2), "", 300 * DAY),
 ]
 
 # author, hours ago, tags, title, abstract, text
@@ -469,7 +469,7 @@ class Command(BaseCommand):
     def create_users(self):
         self.users = {ME: self.me}
         password = make_password(PASSWORD)  # Computed once, because it is slow
-        for i, (username, gender, country, city, birthdate, color, last_visit) in enumerate(USERS):
+        for i, (username, country, city, birthdate, color, last_visit) in enumerate(USERS):
             user = User.objects.create(
                 username=username,
                 email=f"user{i}@{EMAIL_DOMAIN}",
@@ -483,7 +483,6 @@ class Command(BaseCommand):
             elif birthdate:
                 birthdate = datetime.date(*birthdate)
             profile = user.profile  # Created by a signal
-            profile.gender = gender
             profile.country = country
             profile.city = city
             profile.birthdate = birthdate

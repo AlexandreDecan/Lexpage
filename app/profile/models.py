@@ -138,12 +138,6 @@ class ActivationKey(models.Model):
 class Profile(models.Model):
     THEME_CHOICES = settings.THEMES["ALL"]
 
-    GENDER_CHOICES = (
-        ("M", "Homme"),
-        ("F", "Femme"),
-        # ('?', 'Inconnu')
-    )
-
     COUNTRY_CHOICES = (
         # (0, 'Inconnue'),
         (1, "Afghanistan"),
@@ -405,7 +399,6 @@ class Profile(models.Model):
     )
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
-    gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True, verbose_name="Genre")
     country = models.IntegerField(choices=COUNTRY_CHOICES, blank=True, null=True, verbose_name="Pays actuel")
     city = models.CharField(
         max_length=100,

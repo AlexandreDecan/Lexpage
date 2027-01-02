@@ -250,7 +250,6 @@ class Command(BaseCommand):
             profiles.append(
                 Profile(
                     user=user,
-                    gender=self.rng.choice(["M", "F", ""]),
                     country=self.rng.choice(countries),
                     city=self.rng.choice(CITIES),
                     website_name=self.rng.choice(["", "Mon site"]),

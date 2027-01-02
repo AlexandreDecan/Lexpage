@@ -14,7 +14,7 @@ from .email_change import is_email_available
 from .models import Profile
 
 user_fields = ["first_name", "last_name", "email"]
-profile_fields = ["gender", "birthdate", "country", "city", "website_name", "website_url", "theme", "avatar"]
+profile_fields = ["birthdate", "country", "city", "website_name", "website_url", "theme", "avatar"]
 
 
 class ActivationForm(forms.Form):
