@@ -40,7 +40,7 @@ class PlayView(TemplateView):
         results = Results(self.season)
         next_round = self.season.rounds.upcoming().first()
         round = self.season.rounds.running().first()
-        if round and round.is_open and (self.player or self.request.user.is_authenticated):
+        if round and round.is_open and self.player:
             context["form"] = AnswersForm(round=round, player=self.player)
         return context | {
             "season": self.season,

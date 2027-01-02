@@ -324,13 +324,17 @@ class PlayTests(SeasonMixin, TestCase):
     def test_member_joins_before_answering(self):
         round = self.launch()
         self.client.force_login(self.dan)
-        self.assertContains(self.client.get(self.url("play")), "<fieldset disabled>")
+        response = self.client.get(self.url("play"))
+        self.assertNotIn("form", response.context)
+        for question in round.questions.all():
+            self.assertContains(response, f"<li>{question}</li>", html=True)
+        self.assertNotContains(response, "Envie de jouer")
         response = self.client.post(self.url("play"), self.data(round, "chat", ""))
         self.assertIn("Rejoignez d'abord la partie", self.messages(response)[0])
         self.assertFalse(self.season.players.filter(user=self.dan).exists())
 
         self.client.post(self.url("play"), {"join": ""})
-        self.assertNotContains(self.client.get(self.url("play")), "<fieldset disabled>")
+        self.assertIn("form", self.client.get(self.url("play")).context)
         self.client.post(self.url("play"), self.data(round, "chat", ""))
         self.assertEqual(self.season.players.get(user=self.dan).answers.get().text, "chat")
         self.assertContains(self.client.get(self.url("play")), 'value="chat"')
