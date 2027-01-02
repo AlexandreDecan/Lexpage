@@ -189,13 +189,16 @@ THEMES = {
         ("style_st_patrick", "Saint-Patrick"),
         ("style_halloween", "Halloween"),
         ("style_valentin", "Saint-Valentin"),
+        ("style_festive", "Lexpage festif"),
     ),
     "DEFAULT": "style",
     # Themes replacing DEFAULT every year: (theme, first day, last day), as inclusive (month, day)
     # in the same year.
     "SEASONAL": (
+        ("style_festive", (1, 1), (1, 2)),
         ("style_valentin", (2, 14), (2, 14)),
         ("style_st_patrick", (3, 17), (3, 17)),
+        ("style_festive", (SITE_BIRTHDATE.month, SITE_BIRTHDATE.day), (SITE_BIRTHDATE.month, SITE_BIRTHDATE.day)),
         ("style_halloween", (10, 30), (11, 1)),
         ("style_nowel", (12, 23), (12, 25)),
     ),

@@ -1,0 +1,40 @@
+@use "../bootstrap" as *;
+
+@import url("//fonts.googleapis.com/css?family=Pacifico");
+
+/*********** "festif !" across the bottom right corner of the name of the site */
+// It is placed with margins, without moving the menus: .brand cannot be positioned, as its logo is placed from the
+// navbar (see lexpage/_override.scss).
+.navbar .brand::after {
+  content: "festif\00a0!";
+  display: inline-block;
+  margin: 0 -1em 0 -2em;
+  font: .95em/1 Pacifico, cursive;
+  letter-spacing: 0;
+  color: $info-border-subtle;
+  text-shadow: 0 1px 2px rgba(black, .6);
+  transform: translateY(.75em) rotate(-10deg);
+}
+
+/*********** Party hats */
+// The avatars are <img>, which cannot have pseudo-elements: the hat is the top of a border image drawn outside of the
+// avatar, which does not move the layout (as the arms of the snowmen, see nowel/_override.scss). The smallest avatars
+// have no hat.
+.avatar:not(.verysmallavatar) {
+  border-color: transparent;
+  border-image-source: var(--hat, url('/static/images/festive/hat-blue.svg'));
+  border-image-slice: 80 0 0;
+  border-image-width: calc(.8 * var(--avatar-size)) 0 0;
+  border-image-outset: calc(.5 * var(--avatar-size)) 0 0;
+}
+
+// Each hat has its own color and position: blue on the left, yellow in the middle and green on the right
+.board-message, .messaging-message, .messaging-participants a, .minichat .online a, .post-cards .row > *, .post-list,
+.profile-list li {
+  &:nth-child(3n + 2) { --hat: url('/static/images/festive/hat-yellow.svg'); }
+  &:nth-child(3n) { --hat: url('/static/images/festive/hat-green.svg'); }
+}
+
+.navbar .avatar {
+  --hat: url('/static/images/festive/hat-green.svg');
+}

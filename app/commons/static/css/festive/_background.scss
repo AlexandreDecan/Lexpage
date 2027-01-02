@@ -1,0 +1,10 @@
+@use "../lexpage/mixins" as *;
+
+// Two layers of falling confetti, over the background of the default theme (see lexpage/_mixins.scss)
+body::before {
+  @include drifting-layer(festive-confetti-near, url('/static/images/festive/confetti-near.svg'), 420px, 20s, 16px, 5s);
+}
+
+body::after {
+  @include drifting-layer(festive-confetti-far, url('/static/images/festive/confetti-far.svg'), 340px, 30s, -10px, 7s, -2s);
+}
