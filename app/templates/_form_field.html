@@ -1,4 +1,5 @@
 {% load widget_tweaks %}
+{# A form with only one field can receive the text of its button, which is then next to the field #}
 
 {% if field.is_hidden %}
     {{ field }}
@@ -17,6 +18,7 @@
                 {{ field.label }}{% if field.field.required %} *{% endif %}
             </label>
 
+            {% if button %}<div class="input-group">{% endif %}
             {% if field|widget_type == 'select' %}
                 {% if field.errors %}{{ field|add_class:"form-select is-invalid" }}{% else %}{{ field|add_class:"form-select" }}{% endif %}
             {% elif field.errors %}
@@ -24,6 +26,7 @@
             {% else %}
                 {{ field|add_class:"form-control" }}
             {% endif %}
+            {% if button %}<button class="btn btn-primary" type="submit">{{ button }}</button></div>{% endif %}
         {% endif %}
 
         {% if field.errors %}

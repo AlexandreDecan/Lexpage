@@ -3,7 +3,7 @@ from django.urls import path, reverse_lazy
 
 from commons.context_processors import global_settings
 
-from .forms import MyPasswordChangeForm, MyPasswordSetForm
+from .forms import MyPasswordChangeForm, MyPasswordResetForm, MyPasswordSetForm
 from .views import LoginView
 
 # Auth based
@@ -33,6 +33,7 @@ urlpatterns = [
             email_template_name="profile/password_reset_email.txt",
             subject_template_name="profile/password_reset_subject.txt",
             extra_email_context=global_settings(),
+            form_class=MyPasswordResetForm,
         ),
         name="auth_password_reset",
     ),

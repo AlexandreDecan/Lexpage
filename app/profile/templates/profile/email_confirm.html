@@ -11,10 +11,8 @@
     {% csrf_token %}
     {% include "_form_errors.html" %}
     {% for field in form %}
-        {% include "_form_field.html" with field=field %}
+        {% include "_form_field.html" with field=field button="Confirmer" %}
     {% endfor %}
-
-    <button class="btn btn-primary" type="submit">Confirmer</button>
     </form>
 {% else %}
     <p>Ce lien n'est pas valide : il a expiré, a déjà été utilisé, ou votre mot de passe a changé
