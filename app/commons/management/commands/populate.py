@@ -19,6 +19,9 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.timezone import now
 
+from aldp import counting, game, texts
+from aldp.models import Season
+from aldp.results import Results
 from blog.models import BlogPost
 from board.models import BlogBoardLink, Flag, MessageHistory
 from board.models import Message as BoardMessage
@@ -372,6 +375,71 @@ SLOGANS = [
 ]
 
 
+# Seasons of ALDP: title, description and rounds, as (introduction, questions), with the names of the players who gave
+# each answer. The last round of the current season is open, and ME still has to play it.
+ALDP_SITE = "http://127.0.0.1:8000"  # Links of the messages posted on the board
+ALDP_PLAYERS = [ME, "Capucine", "GrosMinet", "Mirabelle", "Zoubida", "octave"]
+ALDP_GUEST = "Léo"
+ALDP_DISCARDED = "???"
+ALDP_OPEN_UNTIL = datetime.datetime(2099, 1, 4)  # This command only runs once, but the round has to stay open
+ALDP_PAST_SEASON = (
+    "L'échauffement",
+    "Une première saison, pour comprendre les règles.",
+    [
+        (
+            "On commence en douceur.",
+            {
+                "Un fruit": {"Pomme": "Capucine Mirabelle Zoubida {me}", "Mirabelle": "octave Léo"},
+                "Une couleur": {"Bleu": "Capucine Zoubida Léo", "Rouge": "Mirabelle octave", "Vert": "{me}"},
+                "Un animal de la ferme": {"Vache": "Capucine Mirabelle Zoubida octave {me} Léo"},
+            },
+        ),
+        (
+            "On accélère un peu.",
+            {
+                "Une excuse pour arriver en retard": {"Le train": "GrosMinet Zoubida {me}", "Le réveil": "octave Léo"},
+                "Un film que tout le monde a vu": {"Titanic": "GrosMinet Zoubida octave {me}", "Shrek": "Léo"},
+                "Un légume": {"Carotte": "GrosMinet octave {me} Léo", "Poireau": "Zoubida"},
+            },
+        ),
+    ],
+)
+ALDP_CURRENT_SEASON = (
+    "Les grands classiques",
+    "On reste dans le simple. Le gagnant choisira le thème de la [b]saison suivante[/b].",
+    [
+        (
+            "Petite faim ?",
+            {
+                "Sur une pizza": {
+                    "Mozzarella": "Capucine GrosMinet {me}",
+                    "Ananas": "octave",
+                    "Tomate": "Léo",
+                },
+                "Un fromage": {"Camembert": "Capucine GrosMinet Léo", "Comté": "{me}", ALDP_DISCARDED: "octave"},
+                "Une boisson chaude": {"Café": "Capucine {me} Léo", "Thé": "GrosMinet octave"},
+            },
+        ),
+        (
+            "Il fait froid dehors, restons au chaud.",
+            {
+                "Un sport d'hiver": {"Ski": "Capucine Zoubida Mirabelle {me}", "Luge": "GrosMinet Léo"},
+                "Une raison de rester au lit": {"Il pleut": "Capucine Zoubida", "La flemme": "GrosMinet {me} Léo"},
+                "Un objet toujours perdu": {"Les clés": "Capucine Mirabelle Léo Zoubida", "Un parapluie": "{me}"},
+            },
+        ),
+        (
+            "Direction les vacances !",
+            {
+                "Une ville où passer un week-end": {"Rome": "Capucine Léo", "Bruges": "Mirabelle"},
+                "Un objet à ne pas oublier dans sa valise": {"Brosse à dents": "Capucine", "Chargeur": "Léo"},
+                "Une activité de plage": {"Château de sable": "Capucine"},
+            },
+        ),
+    ],
+)
+
+
 def avatar(color):
     """
     Return an avatar (a face on a colored background) as a data URL: it does not require network access nor files, and
@@ -412,9 +480,8 @@ class Command(BaseCommand):
         self.previous_notification_pk = previous.pk if previous else 0
 
         # The dates are set by hand, except those of the notifications (see backdate_notifications)
-        with (
-            transaction.atomic(),
-            manual_dates(
+        with transaction.atomic():
+            with manual_dates(
                 (BlogPost, "date_created"),
                 (BlogPost, "date_modified"),
                 (BoardThread, "date_created"),
@@ -422,16 +489,17 @@ class Command(BaseCommand):
                 (PrivateMessage, "date"),
                 (MinichatMessage, "date"),
                 (Slogan, "date"),
-            ),
-        ):
-            self.create_users()
-            self.join_teams()
-            self.create_posts()
-            self.create_board()
-            self.create_conversations()
-            self.create_minichat()
-            self.create_slogans()
-            self.create_events()
+            ):
+                self.create_users()
+                self.join_teams()
+                self.create_posts()
+                self.create_board()
+                self.create_conversations()
+                self.create_minichat()
+                self.create_slogans()
+                self.create_events()
+            # Created with the current date, as on the site, then backdated
+            self.create_aldp()
             self.read_old_notifications()
 
         self.stdout.write(
@@ -493,11 +561,12 @@ class Command(BaseCommand):
             self.users[username] = user
 
     def join_teams(self):
-        """Only the members of these groups are notified of the posts, slogans and events to approve."""
+        """Only the members of these groups are notified of the posts, slogans and events to approve, or run ALDP."""
         for name, permission in (
             ("BlogTeam", "blog.can_approve"),
             ("SloganTeam", "slogan.can_set_visible"),
             ("EventTeam", "events.change_event"),
+            ("AldpTeam", "aldp.can_manage"),
         ):
             if self.me.has_perm(permission):
                 self.me.groups.add(Group.objects.get_or_create(name=name)[0])
@@ -670,6 +739,69 @@ class Command(BaseCommand):
         )
         event.notify_proposal(author)
         self.backdate_notifications(self.ago(7 * HOUR))
+
+    def create_aldp(self):
+        self.create_aldp_season(ALDP_PAST_SEASON, "Capucine", 70 * DAY, is_over=True)
+        creator = ME if self.me.has_perm("aldp.can_manage") else "Capucine"
+        self.create_aldp_season(ALDP_CURRENT_SEASON, creator, 23 * DAY, is_over=False)
+
+    def create_aldp_season(self, content, creator, hours, is_over):
+        title, description, rounds = content
+        user = self.users[creator]
+        season = Season(
+            title=title,
+            description=description,
+            round_count=len(rounds) + (0 if is_over else 1),
+            question_count=3,
+            round_days=7,
+            first_round_date=self.ago(hours - 2 * DAY).date(),
+        )
+        self.backdate_aldp(game.start_season(season, user, ALDP_SITE), hours, season, "date_created")
+        BoardThread.objects.filter(pk=season.thread.pk).update(date_created=self.ago(hours))
+        players = {name: game.join(self.users[name]) for name in ALDP_PLAYERS}
+        players[ALDP_GUEST] = game.invite(ALDP_GUEST, user)
+
+        for number, (introduction, questions) in enumerate(rounds, start=1):
+            round = season.rounds.get(number=number)
+            launched = hours - 2 * DAY - (number - 1) * 10 * DAY
+            pks = list(round.questions.values_list("pk", flat=True))
+            game.prepare_round(number, introduction, dict(zip(pks, questions, strict=True)))
+            message = game.launch_round(number, ALDP_OPEN_UNTIL, user, ALDP_SITE)
+            self.backdate_aldp(message, launched, round, "date_launched")
+            for name, player in players.items():
+                answers = {
+                    pk: answer
+                    for pk, groups in zip(pks, questions.values(), strict=True)
+                    for answer, names in groups.items()
+                    if name in names.split()
+                }
+                if answers:
+                    game.save_answers(player, answers)
+
+            if is_over or number < len(rounds):
+                round.deadline = self.ago(launched - 7 * DAY)
+                round.save(update_fields=["deadline"])
+                message = self.publish_aldp_round(user)
+                self.backdate_aldp(message, launched - 8 * DAY, round, "date_published")
+
+        if is_over:
+            message = game.end_season(texts.season_end(Results(season), ALDP_SITE), user)
+            self.backdate_aldp(message, launched - 9 * DAY, season, "date_ended")
+
+    def publish_aldp_round(self, user):
+        round = game.lock_closed_round()
+        for question in round.questions.all():
+            counting.discard(question, question.groups.filter(label=ALDP_DISCARDED))
+            question.is_counted = True
+            question.save()
+        return game.publish_round(texts.round_summary(Results(round.season, preview=round), ALDP_SITE), user)
+
+    def backdate_aldp(self, message, hours, instance, field):
+        """Set the date of what was just done: this field, the message posted on the board and the notifications."""
+        date = self.ago(hours)
+        type(instance).objects.filter(pk=instance.pk).update(**{field: date})
+        BoardMessage.objects.filter(pk=message.pk).update(date=date)
+        self.backdate_notifications(date)
 
     def read_old_notifications(self):
         """Keep the recent notifications of the tester unread, and mark the other ones as read."""

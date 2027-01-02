@@ -53,10 +53,10 @@ déjà des billets, des discussions, des messages et les pages statiques (édito
 
 `populate` ajoute un contenu plus vivant autour de ce compte : une douzaine d'utilisateurs (avec ou sans avatar), des
 billets publiés, en brouillon ou à valider, des discussions lues ou non, des conversations, le minichat, des slogans, les
-fêtes et journées du bloc « Événements » et les notifications qui en découlent. Le compte est retrouvé automatiquement
-(le superutilisateur le plus récent) ; `--user NOM` en désigne un autre. Il est ajouté aux groupes *BlogTeam*,
-*SloganTeam* et *EventTeam*, qui reçoivent les notifications de validation. Le mot de passe des utilisateurs fictifs est
-`populate`.
+fêtes et journées du bloc « Événements », deux saisons d'ALDP et les notifications qui en découlent. Le compte est
+retrouvé automatiquement (le superutilisateur le plus récent) ; `--user NOM` en désigne un autre. Il est ajouté aux groupes
+*BlogTeam*, *SloganTeam* et *EventTeam*, qui reçoivent les notifications de validation, et *AldpTeam*. Le mot de passe des
+utilisateurs fictifs est `populate`.
 
 ### 3. Lancer les tests
 
@@ -84,8 +84,7 @@ commandes est dans [Comment tester localement ?](#comment-tester-localement-).
 
 Le répertoire */app* contient tout ce qui est propre à Django et au Lexpage :
  - Les répertoires *aldp* (un jeu), *blog*, *board*, *commons*, *events*, *messaging*, *minichat*, *notifications*,
-   *profile* et
-   *slogan* contiennent les applications.
+   *profile* et *slogan* contiennent les applications.
  - Les répertoires *media*, *media_pub*, *static*, *static_pub* contiennent les fichiers statiques. *media* et
    *media_pub* ne sont pas utilisés. Le dossier *static_pub* sert à accueillir les fichiers statiques collectés
    automatiquement depuis les sous-répertoires *static* des différentes applications. C'est aussi dans ce dossier

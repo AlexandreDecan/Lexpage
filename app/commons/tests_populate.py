@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.timezone import now
 
+from aldp.models import Season
 from blog.models import BlogPost
 from board.models import Flag, Message, Thread
 from events.models import Event
@@ -55,7 +56,7 @@ class PopulateTests(TestCase):
             {BlogPost.STATUS_DRAFT, BlogPost.STATUS_APPROVED, BlogPost.STATUS_PUBLISHED},
         )
         apps = set(Notification.objects.filter(recipient=self.tester).values_list("app", flat=True))
-        self.assertEqual(apps, {"blog", "board", "events", "messaging", "minichat", "profile", "slogan"})
+        self.assertEqual(apps, {"aldp", "blog", "board", "events", "messaging", "minichat", "profile", "slogan"})
         self.assertFalse(Notification.objects.filter(recipient__username="admin").exists())
 
     def test_user_option(self):
@@ -69,6 +70,15 @@ class PopulateTests(TestCase):
     def test_events(self):
         self.populate()
         self.assertTrue(Event.objects.visible().exists())
+
+    def test_aldp(self):
+        self.populate()
+        past, current = Season.objects.all()
+        self.assertEqual(past.rounds.published().count(), 2)
+        self.assertEqual(current.creator, self.tester)
+        self.assertTrue(current.rounds.running().get().is_open)
+        for season in (past, current):
+            self.assertLess(season.date_created, season.rounds.first().date_launched)
 
     def test_only_some_users_have_an_avatar(self):
         self.populate()
@@ -114,6 +124,7 @@ class PopulateTests(TestCase):
             reverse(name)
             for name in ("homepage", "board_latests", "messaging_inbox", "blog_draft_list", "blog_pending_list")
         ]
+        urls += [reverse(f"aldp_{name}") for name in ("play", "latest_ranking", "latest_round", "seasons", "players")]
         urls += [thread.get_absolute_url() for thread in Thread.objects.all()]
         urls += [post.get_absolute_url() for post in BlogPost.objects.published()]
         urls += [profile.get_absolute_url() for profile in Profile.objects.filter(user__is_active=True)]
