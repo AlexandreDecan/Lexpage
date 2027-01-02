@@ -8,7 +8,6 @@ import re
 from django.template.loader import render_to_string
 
 from . import scoring
-from .results import Results
 from .templatetags.aldp import names
 
 TOP_SIZE = 5  # more in case of a tie with the last one
@@ -33,9 +32,8 @@ def _best(gains):
     return (players, gains[players[0]]) if players else None
 
 
-def season_start(season, previous, site):
-    winners = Results(previous).winners() if previous else []
-    return _render("season_start", season=season, winners=winners, site=site)
+def season_start(season, site):
+    return _render("season_start", season=season, site=site)
 
 
 def round_start(round, site):

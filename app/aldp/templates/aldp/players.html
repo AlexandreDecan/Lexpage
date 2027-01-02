@@ -2,45 +2,45 @@
 
 {% load widget_tweaks %}
 
-{% block title %}Gérer les joueurs | {{ block.super }}{% endblock %}
+{% block title %}Joueurs | {{ block.super }}{% endblock %}
 
 {% block page %}
-    <h2>Gérer les joueurs</h2>
+    <h2>Joueurs</h2>
 
     <form class="well" method="post">
         {% csrf_token %}
         {% include "_form_errors.html" %}
         <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
-        <div class="d-flex flex-wrap align-items-center gap-3">
-            {{ form.name|add_class:"form-control w-auto flex-fill"|attr:"placeholder:Pseudonyme" }}
+        <div class="input-group">
+            {{ form.name|add_class:"form-control"|attr:"placeholder:Pseudonyme" }}
             <button type="submit" class="btn btn-primary">Créer son lien</button>
         </div>
     </form>
 
-    <h3>Joueurs <small>({{ rows|length }})</small></h3>
+    <h3>Liste des joueurs <small>({{ rows|length }})</small></h3>
 
     <div class="table-responsive">
-    <table class="table align-middle">
+    <table class="table aldp-players">
         <thead>
             <tr>
                 <th scope="col">Joueur</th>
                 {% for round in rounds %}
-                    <th scope="col" class="text-center">M{{ round.number }}{% if not round.date_published %}, en cours{% endif %}</th>
+                    <th scope="col">M{{ round.number }}{% if not round.date_published %}, en cours{% endif %}</th>
                 {% endfor %}
-                <th scope="col"><span class="visually-hidden">Lien</span></th>
+                <th scope="col" aria-label="Lien"></th>
             </tr>
         </thead>
         <tbody>
             {% for player, counts in rows %}
                 <tr>
-                    <th scope="row" class="fw-normal text-nowrap">{% include "aldp/_avatar.html" with size="verysmallavatar" %} {{ player }}</th>
+                    <th scope="row">{% include "aldp/_avatar.html" with size="verysmallavatar" with_name=True %}</th>
                     {% for count in counts %}
-                        <td class="text-center">
+                        <td>
                             {% if count == season.question_count %}<span class="fa-solid fa-check text-success" title="Toutes les réponses"></span>
                             {% elif count %}{{ count }}/{{ season.question_count }}{% else %}–{% endif %}
                         </td>
                     {% endfor %}
-                    <td class="text-end">
+                    <td class="actions">
                         {% if player.is_guest %}
                             <form method="post" action="{% url 'aldp_guest_link' player.pk %}">
                                 {% csrf_token %}

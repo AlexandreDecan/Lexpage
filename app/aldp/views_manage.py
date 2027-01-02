@@ -2,19 +2,21 @@
 Pages of those who run the seasons.
 """
 
-import datetime
 import hashlib
 
-from board.forms import MessageForm
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils.functional import cached_property
+from django.utils.html import format_html, format_html_join
 from django.views.generic import TemplateView, View
 from django.views.generic.edit import FormView
-from helpers.dates import today
+
+from board.forms import MessageForm
+from board.models import Flag, Message
 
 from . import counting, game, texts
 from .forms import DeadlineForm, GuestForm, RoundForm, SeasonForm
@@ -55,6 +57,30 @@ class ManageMixin(PermissionRequiredMixin):
     def site(self):
         return f"{self.request.scheme}://{self.request.get_host()}"
 
+    def confirm(self, text, message):
+        """
+        Tell the user that something was done, with a link to the message that was posted on the forum. There is no
+        redirection to this message, because reading it marks the previous ones as read: if other people wrote messages
+        that the user has not read yet, the first link leads to them.
+        """
+        user, thread = self.request.user, message.thread
+        flag = Flag.objects.filter(user=user, thread=thread).select_related("message").first()
+        unread = Message.objects.filter(thread=thread, date__lt=message.date).exclude(author=user)
+        if flag:
+            unread = unread.filter(date__gt=flag.message.date)
+
+        if unread.exists():
+            first = reverse("board_thread_show_unread", args=[thread.pk]) if flag else thread.get_absolute_url()
+            links = [
+                (first, "Lire à partir du premier non lu"),
+                (message.get_absolute_url(), "Voir directement le message généré"),
+            ]
+        else:
+            links = [(message.get_absolute_url(), "Voir le message généré")]
+        # Single quotes, because _messages.html inserts this text in a JavaScript string with double quotes
+        links = format_html_join(" · ", "<a class='alert-link' href='{}'>{}</a>", links)
+        messages.success(self.request, format_html("{} {}", text, links))
+
 
 class SeasonCreateView(ManageMixin, FormView):
     permission_required = "aldp.can_create"
@@ -67,7 +93,9 @@ class SeasonCreateView(ManageMixin, FormView):
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
-        return redirect(game.start_season(form.instance, self.request.user, self.site))
+        message = game.start_season(form.instance, self.request.user, self.site)
+        self.confirm("La saison est créée, il reste à préparer ses questions.", message)
+        return redirect("aldp_round_prepare")
 
 
 class RoundPrepareView(ManageMixin, FormView):
@@ -97,14 +125,13 @@ class RoundPrepareView(ManageMixin, FormView):
         return super().get_form_kwargs() | {"round": self.round}
 
     def get_context_data(self, **kwargs):
-        # At midnight, so that the round never lasts longer than expected
-        deadline = datetime.datetime.combine(today(), datetime.time()) + datetime.timedelta(days=self.season.round_days)
         return super().get_context_data(**kwargs) | {
             "rounds": self.rounds,
             "round": self.round,
+            "without_introduction": not self.round.introduction.strip(),
             "missing": self.round.questions.filter(text="").count(),
             "can_launch": self.round == self.rounds[0] and not self.season.rounds.running().exists(),
-            "deadline_form": DeadlineForm(initial={"deadline": deadline}),
+            "deadline_form": DeadlineForm(initial={"deadline": self.season.default_deadline()}),
         }
 
     def form_valid(self, form):
@@ -115,7 +142,9 @@ class RoundPrepareView(ManageMixin, FormView):
             if not deadline_form.is_valid():
                 raise Refused("La date de clôture n'est pas valide : la manche n'a pas été lancée.")
             deadline = deadline_form.cleaned_data["deadline"]
-            return redirect(game.launch_round(number, deadline, self.request.user, self.site))
+            message = game.launch_round(number, deadline, self.request.user, self.site)
+            self.confirm(f"La manche {number} est lancée.", message)
+            return redirect("aldp_round_end")
         messages.success(self.request, "La manche est enregistrée.")
         return redirect("aldp_round_prepare", number=number)
 
@@ -307,7 +336,8 @@ class RoundPublishView(ForumMessageView):
         }
 
     def form_valid(self, form):
-        game.publish_round(form.cleaned_data["text"], self.request.user)
+        message = game.publish_round(form.cleaned_data["text"], self.request.user)
+        self.confirm("Les résultats sont publiés.", message)
         return redirect("aldp_round_end")
 
 
@@ -320,4 +350,6 @@ class SeasonEndView(ForumMessageView):
         return Results(game.lock_idle_season())
 
     def form_valid(self, form):
-        return redirect(game.end_season(form.cleaned_data["text"], self.request.user))
+        message = game.end_season(form.cleaned_data["text"], self.request.user)
+        self.confirm("La saison est terminée.", message)
+        return redirect(self.results.season)

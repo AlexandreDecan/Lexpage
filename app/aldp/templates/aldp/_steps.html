@@ -1,8 +1,8 @@
 {# Receive step: the current step of the end of a round, or 4 when it is over #}
 {% load misc %}
-<ol class="list-inline text-muted">
-    {% for label in "Clôture,Dépouillement,Confirmation"|split:"," %}
-        <li class="list-inline-item me-3{% if forloop.counter == step %} fw-bold text-primary{% endif %}"{% if forloop.counter == step %} aria-current="step"{% endif %}>
+<ol class="aldp-steps">
+    {% for label in "Clôture,Dépouillement,Publication"|split:"," %}
+        <li{% if forloop.counter == step %} class="current" aria-current="step"{% endif %}>
             {% if forloop.counter < step %}<span class="fa-solid fa-check"></span>{% else %}{{ forloop.counter }}.{% endif %} {{ label }}
         </li>
     {% endfor %}

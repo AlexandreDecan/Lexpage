@@ -1,4 +1,4 @@
-{% load aldp %}{% autoescape off %}{% comment %}
+{% load aldp misc %}{% autoescape off %}{% comment %}
 Message posté au lancement d'une manche (BBCode). Texte provisoire.
 {% endcomment %}
 [b]Manche {{ round.number }} sur {{ season.round_count }}[/b]

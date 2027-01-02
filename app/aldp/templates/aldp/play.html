@@ -2,6 +2,7 @@
 
 {% load aldp %}
 {% load markup_bbcode %}
+{% load misc %}
 {% load smiley %}
 {% load widget_tweaks %}
 
@@ -9,9 +10,9 @@
 
 {% block page %}
     {% if player.is_guest %}
-        <div class="well aldp-card mb-4">
+        <div class="well aldp-card">
             {% include "aldp/_avatar.html" with size="smallavatar" %}
-            <div>
+            <div class="text">
                 <strong>Bonjour {{ player }} !</strong><br/>
                 Ce lien est personnel : gardez-le en favori, ne le partagez pas.
             </div>
@@ -34,12 +35,14 @@
         {% endif %}
     {% else %}
 
+    {% include "aldp/_season_over.html" %}
+
     <h2>{{ season.title }}
         <div class="float-end">
-            {% if published %}
+            {% if previous %}
                 <a class="btn" href="{{ season.get_absolute_url }}" data-bs-toggle="tooltip" title="Classement">
                     <span class="fa-solid fa-ranking-star"></span></a>
-                <a class="btn" href="{{ previous.get_absolute_url }}" data-bs-toggle="tooltip" title="Manches">
+                <a class="btn" href="{{ previous.get_absolute_url }}" data-bs-toggle="tooltip" title="Réponses">
                     <span class="fa-solid fa-list-ol"></span></a>
             {% endif %}
             <a class="btn" href="{% url 'aldp_rules' %}" data-bs-toggle="tooltip" title="Règles">
@@ -47,25 +50,23 @@
         </div>
     </h2>
 
-    <div class="bbcode mb-2">{{ season.description|bbcode|smiley }}</div>
-    <p class="text-muted small">
-        Saison {{ season.number }}{% if season.creator %}, animée par {{ season.creator.username }}{% endif %}.
-        {% include "aldp/_format.html" %} {{ player_count }} joueur{{ player_count|plural }}.
-    </p>
-    {% if season.thread %}
-        <a class="btn btn-info btn-sm" href="{{ season.thread.get_absolute_url }}">
-            <span class="fa-regular fa-comments"></span> Discussion de la saison</a>
-    {% endif %}
+    <div class="aldp-intro">
+        <div class="bbcode">{{ season.description|bbcode|smiley }}</div>
+        <p class="metadata">
+            Saison {{ season.number }}{% if season.creator %}, animée par {{ season.creator.username }}{% endif %}{% if season.start %}, débutée le {{ season.start|date }}{% endif %}.
+            {% include "aldp/_format.html" %} {{ player_count }} joueur{{ player_count|pluriel }}.
+            {% if player.user %}Vous participez : une notification vous attend à chaque manche.{% endif %}
+        </p>
+        {% if season.thread %}
+            <a class="btn btn-info btn-sm" href="{{ season.thread.get_absolute_url }}">
+                <span class="fa-regular fa-comments"></span> Discussion de la saison</a>
+        {% endif %}
+    </div>
 
-    {% if season.date_ended %}
-        <p class="text-muted small mt-3">La saison est terminée.</p>
-    {% elif player and not player.is_guest %}
-        <p class="text-muted small mt-3"><span class="fa-solid fa-check"></span>
-        Vous participez : une notification vous attend à chaque manche.</p>
-    {% elif user.is_authenticated and not player %}{% if round or next_round %}
-        <form class="well aldp-card mt-3" method="post">
+    {% if can_join %}
+        <form class="well aldp-card" method="post">
             {% csrf_token %}
-            <div>
+            <div class="text">
                 <strong>Rejoignez la partie !</strong><br/>
                 {% if published %}
                     Vous recevrez aussi des points pour {% if published|length == 1 %}la manche déjà jouée{% else %}les {{ published|length }} manches déjà jouées{% endif %}.
@@ -75,7 +76,7 @@
             </div>
             <button type="submit" class="btn btn-primary" name="join">Jouez !</button>
         </form>
-    {% endif %}{% endif %}
+    {% endif %}
 
     {% if round %}
         <h2>{{ round }}
@@ -87,48 +88,50 @@
                 </div>
             {% endif %}
         </h2>
-        {% if round.introduction %}
-            <div class="bbcode mb-2">{{ round.introduction|bbcode|smiley }}</div>
-        {% endif %}
-        {% with participants=round.answer_counts|length %}
-        <p class="text-muted small">
-            {% if round.is_open %}Jusqu'au <strong>{{ round.deadline|date:"l j F à H\hi" }}</strong>{% else %}Close depuis
-            le {{ round.deadline|date:"l j F à H\hi" }}, les réponses sont en cours de dépouillement{% endif %}.
-            {{ participants }} participant{{ participants|plural }}.
-        </p>
-        {% endwith %}
+        <div class="aldp-intro">
+            <div class="bbcode">{{ round.introduction|bbcode|smiley }}</div>
+            {% with participants=round.answer_counts|length %}
+                <p class="metadata">
+                    {% if round.is_open %}Jusqu'au <strong>{{ round.deadline|date:"l j F à H\hi" }}</strong>{% else %}Close depuis
+                    le {{ round.deadline|date:"l j F à H\hi" }}, les réponses sont en cours de dépouillement{% endif %}.
+                    {{ participants }} participant{{ participants|pluriel }}.
+                </p>
+            {% endwith %}
+        </div>
 
         {% if form %}
             <form method="post">
                 {% csrf_token %}
-                <div class="aldp-questions">
-                    {% for field in form.question_fields %}
-                        <label for="{{ field.id_for_label }}">{{ forloop.counter }}. {{ field.label }}</label>
-                        {{ field|add_class:"form-control"|attr:"autocomplete:off" }}
-                    {% endfor %}
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-3">
-                    <button type="submit" class="btn btn-primary">Enregistrer</button>
-                    <span class="text-muted small">{{ form.initial|length }} sur {{ season.question_count }}</span>
-                </div>
+                <fieldset{% if not player %} disabled{% endif %}>
+                    <div class="aldp-questions">
+                        {% for field in form.question_fields %}
+                            <label for="{{ field.id_for_label }}">{{ forloop.counter }}. {{ field.label }}</label>
+                            {{ field|add_class:"form-control"|attr:"autocomplete:off" }}
+                        {% endfor %}
+                    </div>
+                    <div class="aldp-actions">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        <span class="metadata">{% if player %}{{ form.initial|length }} sur {{ season.question_count }}{% else %}Rejoignez d'abord la partie, avec le bouton « Jouez ! ».{% endif %}</span>
+                    </div>
+                </fieldset>
                 <p class="form-text">Modifiable jusqu'à la clôture. Personne ne voit vos réponses avant.</p>
             </form>
         {% elif round.is_open %}
             <ol>
                 {% for question in round.questions.all %}<li>{{ question }}</li>{% endfor %}
             </ol>
-            <div class="well aldp-card mt-3">
-                <div>
+            <div class="well aldp-card">
+                <div class="text">
                     <strong>Envie de jouer ?</strong><br/>
                     Il suffit d'un compte. Pour jouer sans, demandez un lien à {% firstof season.creator.username "l'animateur" %}.
                 </div>
-                <div class="d-flex flex-wrap align-items-center gap-3">
+                <div class="actions">
                     <a class="btn btn-primary" href="{% url 'registration_register' %}">S'inscrire</a>
                     <a class="btn btn-default" href="{% url 'auth_login' %}?next={% url 'aldp_play' %}">Se connecter</a>
                 </div>
             </div>
         {% endif %}
-    {% elif next_round %}
+    {% elif next_round and not season.date_ended %}
         <h2>{{ next_round }}</h2>
         <p>Pas encore lancée.</p>
     {% elif not season.date_ended %}
@@ -137,8 +140,8 @@
     {% endif %}
 
     {% if player.is_guest and not user.is_authenticated and not season.date_ended %}
-        <div class="well aldp-card mt-3">
-            <div>
+        <div class="well aldp-card">
+            <div class="text">
                 <strong>Et avec un compte ?</strong><br/>
                 Notifications, réponses de chaque joueur et discussions. Gardez ce lien jusqu'à la fin de la saison.
             </div>
@@ -148,15 +151,17 @@
 
     {% if previous %}
         <h2>{{ previous }}</h2>
-        <div class="well aldp-card mb-0">
-            {% if previous.winners %}
-                {% for player in previous.winners %}{% include "aldp/_avatar.html" with size="smallavatar" %}{% endfor %}
-                <div><strong>{{ previous.winners|names }}</strong>
-                {{ previous.winners|plural:"remporte,remportent" }} la manche avec {{ previous.best }} points.</div>
-            {% else %}
-                <div>Personne n'a joué cette manche.</div>
-            {% endif %}
-            <div class="d-flex flex-wrap gap-2">
+        <div class="well aldp-card">
+            {% for player in previous.winners %}{% include "aldp/_avatar.html" with size="smallavatar" %}{% endfor %}
+            <div class="text">
+                {% if previous.winners %}
+                    <strong>{{ previous.winners|names }}</strong>
+                    {{ previous.winners|pluriel:"remporte,remportent" }} la manche avec {{ previous.best }} point{{ previous.best|pluriel }}.
+                {% else %}
+                    Personne n'a joué cette manche.
+                {% endif %}
+            </div>
+            <div class="actions">
                 <a class="btn btn-info btn-sm" href="{{ previous.get_absolute_url }}">
                     <span class="fa-solid fa-list-ol"></span> Réponses</a>
                 {% if previous.summary %}

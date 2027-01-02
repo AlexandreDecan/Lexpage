@@ -3,20 +3,22 @@
 <section class="aldp-message">
     <h2>{{ title }}
         {% if can_float %}<div class="float-end d-none d-md-flex">
-            <button type="button" class="btn aldp-fold" title="Replier ou déplier" aria-label="Replier ou déplier">
+            <button type="button" class="btn fold" title="Replier ou déplier" aria-label="Replier ou déplier">
                 <span class="fa-solid fa-chevron-down"></span></button>
-            <button type="button" class="btn aldp-float" title="Détacher en bas de l'écran, ou remettre dans la page"
-                aria-label="Détacher en bas de l'écran, ou remettre dans la page">
+            <button type="button" class="btn float" title="Détacher ou remettre dans la page" aria-label="Détacher ou remettre dans la page">
                 <span class="fa-regular fa-window-restore"></span></button>
         </div>{% endif %}
     </h2>
+    {% if can_float %}
+        <p class="form-text detach">Le bouton <span class="fa-regular fa-window-restore"></span> détache ce champ en bas de l'écran :
+        vous pouvez alors consulter le reste de la page en écrivant.</p>
+    {% endif %}
     <form method="post" id="forum-message">
         {% csrf_token %}
         <input type="hidden" name="fingerprint" value="{{ fingerprint }}"/>
         {% include "_form_errors.html" %}
-        {{ form.text|add_class:"form-control"|attr:"rows:25"|attr:"aria-label:Message pour le forum" }}
+        {{ form.text|add_class:"form-control"|attr:"aria-label:Message pour le forum" }}
     </form>
 </section>
-<p class="form-text">Quitter la page sans valider efface vos modifications.</p>
+<p class="form-text">{{ help }} Quitter la page sans valider efface vos modifications.</p>
 <button type="submit" class="btn btn-primary" form="forum-message">{{ submit }}</button>
-<p class="form-text">{{ help }}</p>

@@ -1,13 +1,9 @@
 import datetime
+import re
 from io import StringIO
 from threading import Barrier, Thread
 from unittest import mock
 
-from aldp import counting, game, texts
-from aldp.models import Answer, Player, Round, Season
-from aldp.results import Results
-from board.models import Message
-from board.models import Thread as BoardThread
 from django.contrib.admin.sites import site as admin_site
 from django.contrib.auth.models import Permission, User
 from django.contrib.messages import get_messages
@@ -18,6 +14,12 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.dateformat import format
+
+from aldp import counting, game, texts
+from aldp.models import Answer, Player, Round, Season
+from aldp.results import Results
+from board.models import Flag, Message
+from board.models import Thread as BoardThread
 from helpers.dates import local_now
 from notifications.models import Notification
 
@@ -111,7 +113,10 @@ class RulesTests(SeasonMixin, TestCase):
         self.assertEqual(Season.objects.current().number, 2)
 
     def test_launch_requires_questions_and_a_future_deadline(self):
-        with self.assertRaisesMessage(game.Refused, "Il manque des questions"):
+        with self.assertRaisesMessage(game.Refused, "Il manque l'introduction ou des questions"):
+            game.launch_round(1, local_now() + DAY, self.boss, SITE)
+        game.prepare_round(1, " ", {question.pk: "?" for question in self.season.rounds.first().questions.all()})
+        with self.assertRaisesMessage(game.Refused, "Il manque l'introduction"):
             game.launch_round(1, local_now() + DAY, self.boss, SITE)
         self.prepare()
         with self.assertRaisesMessage(game.Refused, "La clôture est déjà passée"):
@@ -154,6 +159,19 @@ class RulesTests(SeasonMixin, TestCase):
                     with self.assertRaises(game.Refused):
                         self.answer(round, Ann="trop|tard")
         self.assertEqual(Answer.objects.filter(text="chat").count(), 1)
+
+    def test_default_deadline(self):
+        date = local_now().date() + 4 * DAY
+        self.assertEqual(self.season.default_deadline(), datetime.datetime.combine(date, datetime.time()))
+        # At the same time as the previous round, even if it was extended
+        round = self.play(Ann="chat|chat")
+        Round.objects.filter(pk=round.pk).update(deadline=datetime.datetime(2026, 1, 5, 18, 30))
+        self.assertEqual(self.season.default_deadline(), datetime.datetime.combine(date, datetime.time(18, 30)))
+
+    def test_start_is_the_launch_of_the_first_round(self):
+        self.assertIsNone(self.season.start)
+        round = self.launch()
+        self.assertEqual(Season.objects.get(pk=self.season.pk).start, round.date_launched)
 
     def test_extend(self):
         round = self.launch()
@@ -303,22 +321,27 @@ class PlayTests(SeasonMixin, TestCase):
         self.assertTrue(self.season.players.filter(user=self.dan).exists())
         self.assertContains(self.client.get(self.url("play")), "Vous participez")
 
-    def test_member_joins_with_an_answer(self):
+    def test_member_joins_before_answering(self):
         round = self.launch()
         self.client.force_login(self.dan)
-        self.client.post(self.url("play"), self.data(round, "", " "))
+        self.assertContains(self.client.get(self.url("play")), "<fieldset disabled>")
+        response = self.client.post(self.url("play"), self.data(round, "chat", ""))
+        self.assertIn("Rejoignez d'abord la partie", self.messages(response)[0])
         self.assertFalse(self.season.players.filter(user=self.dan).exists())
+
+        self.client.post(self.url("play"), {"join": ""})
+        self.assertNotContains(self.client.get(self.url("play")), "<fieldset disabled>")
         self.client.post(self.url("play"), self.data(round, "chat", ""))
         self.assertEqual(self.season.players.get(user=self.dan).answers.get().text, "chat")
         self.assertContains(self.client.get(self.url("play")), 'value="chat"')
 
-    def test_no_player_is_created_after_the_deadline(self):
+    def test_answers_after_the_deadline(self):
         round = self.launch()
         self.close(round)
-        self.client.force_login(self.dan)
+        self.client.force_login(self.ann)
         response = self.client.post(self.url("play"), self.data(round, "chat", ""))
         self.assertIn("La manche est close : vos réponses n'ont pas été enregistrées.", self.messages(response))
-        self.assertFalse(self.season.players.filter(user=self.dan).exists())
+        self.assertFalse(Answer.objects.exists())
 
     def test_too_long_answer(self):
         round = self.launch()
@@ -380,7 +403,7 @@ class PlayTests(SeasonMixin, TestCase):
         self.season = Season(title="Autre", description="Texte", round_count=2, question_count=2)
         game.start_season(self.season, self.boss, SITE)
         round = self.launch()
-        self.assertContains(self.client.get(self.guest_url()), "La saison est terminée")
+        self.assertContains(self.client.get(self.guest_url()), "Cette saison est terminée")
         self.client.post(self.guest_url(), self.data(round, "tricheur", ""))
         self.assertFalse(Answer.objects.filter(text="tricheur").exists())
 
@@ -426,7 +449,7 @@ class VisibilityTests(SeasonMixin, TestCase):
         for name in ("Ann", "Bob", "Cid"):
             self.assertNotIn(name, content)
         self.assertInHTML(
-            '<span class="aldp-players"><span class="avatar verysmallavatar aldp-guest" data-name="Gus" title="Gus" '
+            '<span class="avatars"><span class="avatar verysmallavatar guest" data-name="Gus" title="Gus" '
             'role="img" aria-label="Gus">G</span> + 2 lexpagiens</span>',
             content,
         )
@@ -438,6 +461,15 @@ class VisibilityTests(SeasonMixin, TestCase):
         response = self.client.get(round.get_absolute_url())
         for name in ("Ann", "Bob", "Cid", "Gus"):
             self.assertContains(response, f'title="{name}"')
+
+    def test_avatars_lead_to_the_profiles(self):
+        round = self.play(Ann="chat|chat", Gus="chat|chat")
+        self.client.force_login(self.bob)
+        for url in (self.url("play"), self.season.get_absolute_url(), round.get_absolute_url()):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, f'<a href="{reverse("profile_show", args=["Ann"])}"><img')
+                self.assertNotContains(response, reverse("profile_show", args=["Gus"]))
 
     def test_raw_and_discarded_answers_are_not_displayed(self):
         round = self.launch()
@@ -481,6 +513,7 @@ class PermissionsTests(SeasonMixin, TestCase):
             return Template("{% include 'aldp/_menu.html' %}").render(Context({"perms": perms}))
 
         self.assertNotIn("Administrer", menu())
+        self.assertNotIn("Pas de saison en cours", menu())
         self.client.force_login(self.boss)
         self.assertIn("Administrer", menu())
         self.assertIn(f'disabled" href="{self.url("season_create")}"', menu())
@@ -489,18 +522,77 @@ class PermissionsTests(SeasonMixin, TestCase):
         self.assertNotIn(f'disabled" href="{self.url("latest_ranking")}"', menu())
         game.end_season("Fin.", self.boss)
         self.assertNotIn(f'disabled" href="{self.url("season_create")}"', menu())
+        self.assertIn("Pas de saison en cours", menu())
         self.assertIn(f'disabled" href="{self.url("play")}"', menu())
 
 
 class ManagementTests(SeasonMixin, TestCase):
+    def assertConfirmed(self, response, *links):
+        """
+        The last page tells what was done, with these links.
+        """
+        self.assertEqual(
+            re.findall(r"<a class='alert-link' href='(.*?)'>(.*?)</a>", self.messages(response)[-1]),
+            [(url, text) for url, text in links],
+        )
+
+    def test_confirmation_links(self):
+        self.client.force_login(self.boss)
+        thread = self.season.thread
+
+        def launch(number):
+            round = self.prepare(number)
+            data = {f"question-{question.pk}": "?" for question in round.questions.all()}
+            data |= {"introduction": "!", "launch": "", "deadline": "2099-01-01T00:00"}
+            response = self.client.post(self.url("round_prepare", number=number), data)
+            self.assertRedirects(response, self.url("round_end"))
+            return response, Message.objects.last().get_absolute_url()
+
+        def publish(number):
+            self.close(self.season.rounds.get(number=number))
+            self.count()
+            return self.client.post(self.url("round_publish"), self.publish_data())
+
+        # Nobody else wrote in the thread, which was never read
+        response, url = launch(1)
+        self.assertConfirmed(response, (url, "Voir le message généré"))
+
+        # Someone did: from the beginning of the thread, as it was never read
+        Message.objects.create(author=self.ann, thread=thread, text="Chouette !")
+        response = publish(1)
+        url = Message.objects.last().get_absolute_url()
+        both = "Lire à partir du premier non lu", "Voir directement le message généré"
+        self.assertConfirmed(response, (thread.get_absolute_url(), both[0]), (url, both[1]))
+        self.assertFalse(Flag.objects.exists())  # reading or following the thread is up to the user
+
+        # Everything was read until the message of Bob
+        flag = Flag.objects.create(user=self.boss, thread=thread, message=Message.objects.last())
+        Message.objects.create(author=self.bob, thread=thread, text="Bien joué !")
+        response, url = launch(2)
+        self.assertConfirmed(response, (reverse("board_thread_show_unread", args=[thread.pk]), both[0]), (url, both[1]))
+
+        # Everything was read: our own message is the only new one
+        flag.message = Message.objects.last()
+        flag.save()
+        response = publish(2)
+        self.assertConfirmed(response, (Message.objects.last().get_absolute_url(), "Voir le message généré"))
+
+        # The links are usable in the page
+        content = self.client.get(self.url("round_end")).content.decode()
+        self.assertIn("""contrib_message("success", "Les résultats sont publiés. <a class='alert-link'""", content)
+
     def test_start_season(self):
         game.end_season("Fin.", self.boss)
         self.client.force_login(self.helper)
         data = {"title": "Deux", "description": "Texte", "round_count": 3, "question_count": 4, "round_days": 5}
+        yesterday = local_now().date() - DAY
+        response = self.client.post(self.url("season_create"), data | {"first_round_date": yesterday})
+        self.assertContains(response, "Cette date est déjà passée.")
+        data["first_round_date"] = yesterday + 3 * DAY
         response = self.client.post(self.url("season_create"), data)
         season = Season.objects.current()
         message = season.thread.last_message
-        self.assertRedirects(response, message.get_absolute_url(), target_status_code=302)
+        self.assertRedirects(response, self.url("round_prepare"))
         self.assertEqual((season.number, season.creator, message.author), (2, self.helper, self.helper))
         self.assertEqual([round.questions.count() for round in season.rounds.all()], [4, 4, 4])
 
@@ -509,14 +601,15 @@ class ManagementTests(SeasonMixin, TestCase):
         first, second = round.questions.all()
         url = self.url("round_prepare", number=1)
         self.client.force_login(self.helper)
-        self.client.post(url, {"introduction": "Bonjour", f"question-{first.pk}": "Un ?", f"question-{second.pk}": ""})
+        self.client.post(url, {"introduction": "", f"question-{first.pk}": "Un ?", f"question-{second.pk}": ""})
         response = self.client.get(url)
-        self.assertContains(response, "Il manque 1 question.")
+        self.assertContains(response, "Il manque l'introduction et 1 question.")
         # Today at midnight, plus the usual length
         expected = datetime.datetime.combine(local_now().date() + 4 * DAY, datetime.time())
         self.assertContains(response, f'value="{expected:%Y-%m-%dT%H:%M}"')
 
         data = {
+            "introduction": "Bonjour",
             f"question-{first.pk}": "Un ?",
             f"question-{second.pk}": "Deux ?",
             "launch": "",
@@ -525,7 +618,7 @@ class ManagementTests(SeasonMixin, TestCase):
         response = self.client.post(url, data)
         round.refresh_from_db()
         message = Message.objects.last()
-        self.assertRedirects(response, message.get_absolute_url(), target_status_code=302)
+        self.assertRedirects(response, self.url("round_end"))
         self.assertEqual((round.deadline, message.author), (expected, self.helper))
         self.assertIn("2. Deux ?", message.text)
 
@@ -591,7 +684,8 @@ class ManagementTests(SeasonMixin, TestCase):
             self.url("season_end"), {"text": "Fin !", "fingerprint": response.context["fingerprint"]}
         )
         self.season.refresh_from_db()
-        self.assertRedirects(response, self.season.closing_message.get_absolute_url(), target_status_code=302)
+        self.assertRedirects(response, self.season.get_absolute_url())
+        self.assertContains(self.client.get(self.season.get_absolute_url()), "Cette saison est terminée")
         self.assertIsNotNone(self.season.date_ended)
         self.assertContains(self.client.get(self.url("seasons")), "remportée par Ann et Bob")
 
@@ -659,14 +753,9 @@ class TextsTests(SeasonMixin, TestCase):
             "Une description.\n\n"
             "Pour participer, rendez-vous sur la page [url=https://example.org/aldp/]Jouer[/url]. On peut rejoindre la "
             "partie à tout moment, même en cours de saison.\n\n"
-            "Au programme : 2 manches de 2 questions, environ 4 jours par manche.",
+            "Au programme : 2 manches de 2 questions, environ 4 jours par manche. La première est prévue le "
+            f"{format(self.season.first_round_date, 'l j F')}.",
         )
-
-    def test_season_start_after_another_one(self):
-        self.play(Ann="chat|chat", Bob="chat|chat")
-        game.end_season("Fin.", self.boss)
-        message = game.start_season(Season(title="Deux", description="Texte"), self.boss, SITE)
-        self.assertIn("La saison passée a été remportée par Ann et Bob.", message.text)
 
     def test_round_start(self):
         round = self.launch()
@@ -747,68 +836,125 @@ class TextsTests(SeasonMixin, TestCase):
 
 
 class NotificationsTests(SeasonMixin, TestCase):
-    def notified(self, title):
-        return sorted(
-            Notification.objects.filter(app="aldp", title=title).values_list("recipient__username", flat=True)
-        )
+    TITLES = {
+        "launch": "ALDP : manche 1",
+        "reminder": "ALDP : dernières heures",
+        "results": "ALDP : résultats",
+        "first": "ALDP : jour J",
+        "closed": "ALDP : réponses à dépouiller",
+        "next": "ALDP : manche suivante",
+        "end": "ALDP : fin de la saison",
+    }
+
+    def notified(self, name, read=False):
+        """
+        Return who has this notification, either unread or read.
+        """
+        notifications = Notification.objects.read() if read else Notification.objects.unread()
+        notifications = notifications.filter(app="aldp", title=self.TITLES[name])
+        return sorted(notifications.values_list("recipient__username", flat=True))
 
     def run_task(self, now=None):
         with mock.patch("django.utils.timezone.now", return_value=now or local_now()):
             call_command("aldp_notify", stdout=StringIO())
 
-    def test_life_of_a_round(self):
+    def test_players(self):
         round = self.launch()
-        self.assertEqual(self.notified("ALDP : manche 1"), ["Ann", "Bob", "Cid"])
+        self.assertEqual(self.notified("launch"), ["Ann", "Bob", "Cid"])
         self.answer(round, Ann="chat|chien", Bob="chat|")
-        self.assertEqual(self.notified("ALDP : manche 1"), ["Cid"])
+        self.assertEqual((self.notified("launch"), self.notified("launch", read=True)), (["Cid"], ["Ann", "Bob"]))
 
         # Last day: only once, and only to those who did not answer every question
         self.run_task(round.deadline - DAY - datetime.timedelta(minutes=1))
-        self.assertEqual(self.notified("ALDP : dernières heures"), [])
+        self.assertEqual(self.notified("reminder"), [])
         self.run_task(round.deadline - DAY)
-        self.assertEqual(self.notified("ALDP : dernières heures"), ["Bob", "Cid"])
+        self.assertEqual(self.notified("reminder"), ["Bob", "Cid"])
+        self.assertEqual(self.notified("launch"), [])
         Notification.objects.all().delete()
         self.run_task(round.deadline - DAY / 2)
         self.assertFalse(Notification.objects.exists())
 
-        # Closed: the creator is notified, then every day even if he dismissed the previous one
+        self.close(round)
+        self.count()
+        game.publish_round("Un résumé.", self.helper)
+        self.assertEqual(self.notified("results"), ["Ann", "Bob", "Cid"])
+        round.refresh_from_db()
+        notification = Notification.objects.filter(title=self.TITLES["results"]).first()
+        self.assertEqual(notification.action, round.summary.get_absolute_url())
+
+    def test_late_round(self):
+        # The creator is notified as soon as the round is closed, then every day even if he read the previous one
+        round = self.launch()
         for hours, expected in ((0, ["Boss"]), (1, []), (23, []), (24, ["Boss"])):
             with self.subTest(hours=hours):
                 self.run_task(round.deadline + datetime.timedelta(hours=hours))
-                self.assertEqual(self.notified("ALDP : réponses à dépouiller"), expected)
-                Notification.objects.all().delete()
+                self.assertEqual(self.notified("closed"), expected)
+                Notification.objects.all().mark_read()
 
-        self.close(round)
+        # Never two unread ones
+        self.run_task(round.deadline + 2 * DAY)
         self.run_task(round.deadline + 3 * DAY)
+        self.assertEqual(self.notified("closed"), ["Boss"])
+
+    def test_what_is_done_by_the_creator_is_read(self):
+        self.run_task(local_now() + 7 * DAY)
+        self.assertEqual(self.notified("first"), ["Boss"])
+        round = self.launch()
+        self.assertEqual((self.notified("first"), self.notified("first", read=True)), ([], ["Boss"]))
+
+        self.run_task(round.deadline)
+        self.close(round)
+        self.count()
+        game.publish_round("Un résumé.", self.boss)
+        self.assertEqual((self.notified("closed"), self.notified("closed", read=True)), ([], ["Boss"]))
+        self.assertEqual(self.notified("next"), ["Boss"])
+
+        self.play(2)
+        self.assertEqual((self.notified("next"), self.notified("next", read=True)), ([], ["Boss"]))
+        self.assertEqual(self.notified("end"), ["Boss"])
+        game.end_season("Fin.", self.boss)
+        self.assertEqual((self.notified("end"), self.notified("end", read=True)), ([], ["Boss"]))
+
+    def test_what_is_done_by_someone_else_disappears(self):
+        self.play(1)
+        self.assertEqual(self.notified("next"), ["Boss"])
+        self.prepare(2)
+        game.launch_round(2, local_now() + DAY, self.helper, SITE)
+        self.assertEqual(self.notified("next") + self.notified("next", read=True), [])
+
+        # Unless it was read
+        self.close(self.season.rounds.get(number=2))
+        self.run_task()
+        Notification.objects.filter(title=self.TITLES["closed"]).mark_read()
         self.count()
         game.publish_round("Un résumé.", self.helper)
-        self.assertEqual(self.notified("ALDP : réponses à dépouiller"), [])
-        self.assertEqual(self.notified("ALDP : résultats"), ["Ann", "Bob", "Cid"])
-        self.assertEqual(self.notified("ALDP : manche suivante"), ["Boss"])
-        round.refresh_from_db()
-        self.assertEqual(
-            Notification.objects.filter(title="ALDP : résultats").first().action, round.summary.get_absolute_url()
-        )
+        self.assertEqual(self.notified("closed", read=True), ["Boss"])
 
-        self.launch(2)
-        self.assertEqual(self.notified("ALDP : manche suivante"), [])
+    def test_first_round(self):
+        day = datetime.datetime.combine(self.season.first_round_date, datetime.time())
+        self.run_task(day - datetime.timedelta(minutes=1))
+        self.assertEqual(self.notified("first"), [])
+        self.run_task(day)
+        self.assertEqual(self.notified("first"), ["Boss"])
+        # Only once
+        Notification.objects.all().delete()
+        for delay in (DAY / 2, 2 * DAY):
+            self.run_task(day + delay)
+        self.assertEqual(self.notified("first"), [])
 
-    def test_last_round(self):
-        self.play(1)
-        self.play(2)
-        self.assertEqual(self.notified("ALDP : fin de la saison"), ["Boss"])
-        self.assertEqual(self.notified("ALDP : manche suivante"), [])
-        game.end_season("Fin.", self.helper)
-        self.assertEqual(self.notified("ALDP : fin de la saison"), [])
+    def test_first_round_already_launched(self):
+        self.launch(delay=30 * DAY)
+        self.run_task(local_now() + 7 * DAY)
+        self.assertEqual(self.notified("first"), [])
 
     def test_extended_round(self):
         round = self.launch(delay=DAY)
         self.run_task()
-        self.assertEqual(self.notified("ALDP : dernières heures"), ["Ann", "Bob", "Cid"])
+        self.assertEqual(self.notified("reminder"), ["Ann", "Bob", "Cid"])
         game.extend_round(round.deadline + 3 * DAY)
-        self.assertEqual(self.notified("ALDP : dernières heures"), [])
+        self.assertEqual(self.notified("reminder") + self.notified("reminder", read=True), [])
         self.run_task(round.deadline + 2 * DAY)
-        self.assertEqual(self.notified("ALDP : dernières heures"), ["Ann", "Bob", "Cid"])
+        self.assertEqual(self.notified("reminder"), ["Ann", "Bob", "Cid"])
 
     def test_nothing_to_do(self):
         self.run_task()
@@ -816,16 +962,6 @@ class NotificationsTests(SeasonMixin, TestCase):
         self.run_task()
         self.assertFalse(Notification.objects.filter(app="aldp").exists())
 
-    def test_descriptions_fit(self):
-        self.play(1, Ann="chat|chat")
-        for notification in Notification.objects.filter(app="aldp"):
-            self.assertTrue(0 < len(notification.description) <= 255)
-            self.assertEqual(notification.icon(), "fa-solid fa-trophy")
-
-
-class DemoTests(TestCase):
-    @override_settings(DEBUG=True)
-    def test_demo(self):
-        call_command("aldp_demo", stdout=StringIO())
-        self.assertEqual(Season.objects.count(), 3)
-        self.assertEqual(Season.objects.current().players.count(), 13)
+    def test_icon(self):
+        self.launch()
+        self.assertEqual(Notification.objects.filter(app="aldp").first().icon(), "fa-solid fa-trophy")

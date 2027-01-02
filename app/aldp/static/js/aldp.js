@@ -7,7 +7,7 @@ $(document).ready(function () {
         table.on("click", "thead button", function () {
             var header = $(this).closest("th");
             var current = header.attr("aria-sort");
-            var ascending = current ? current === "descending" : header.is("[data-first=ascending]");
+            var ascending = current ? current === "descending" : header.is(".rank");
 
             function value(row) {
                 return Number(row.cells[header.index()].dataset.value);
@@ -39,10 +39,10 @@ $(document).ready(function () {
 
     // Message for the forum: it can float at the bottom of the screen, to read the page while writing
     var message = $(".aldp-message");
-    message.on("click", ".aldp-float", function () {
-        message.toggleClass("aldp-floating").removeClass("aldp-folded");
-    }).on("click", ".aldp-fold", function () {
-        message.toggleClass("aldp-folded");
+    message.on("click", ".float", function () {
+        message.toggleClass("floating").removeClass("folded");
+    }).on("click", ".fold", function () {
+        message.toggleClass("folded");
     });
 
     // Its changes are only saved when it is posted

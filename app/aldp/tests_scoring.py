@@ -1,7 +1,8 @@
+from django.test import SimpleTestCase
+
 from aldp import scoring
 from aldp.counting import normalize
 from aldp.scoring import Standing
-from django.test import SimpleTestCase
 
 
 class ScoringTests(SimpleTestCase):

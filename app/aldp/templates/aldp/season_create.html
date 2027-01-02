@@ -1,11 +1,11 @@
 {% extends "aldp/__base_aldp.html" %}
 
-{% block title %}Nouvelle saison | {{ block.super }}{% endblock %}
+{% block title %}Créer une saison | {{ block.super }}{% endblock %}
 
 {% block page %}
-    <h2>Nouvelle saison</h2>
+    <h2>Créer une saison</h2>
 
-    <form method="post">
+    <form class="form" method="post">
         {% csrf_token %}
         {% include "_form_errors.html" %}
         {% include "_form_field.html" with field=form.title %}
@@ -15,7 +15,8 @@
             <div class="col-md-4">{% include "_form_field.html" with field=form.question_count %}</div>
             <div class="col-md-4">{% include "_form_field.html" with field=form.round_days %}</div>
         </div>
-        <button type="submit" class="btn btn-primary">Débuter la saison</button>
+        {% include "_form_field.html" with field=form.first_round_date %}
+        <button type="submit" class="btn btn-primary">Créer la saison</button>
         <p class="form-text">Une discussion sera ouverte sur le forum. Ces réglages ne seront plus modifiables.</p>
     </form>
 {% endblock %}

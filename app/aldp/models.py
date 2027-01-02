@@ -1,12 +1,18 @@
+import datetime
 import secrets
 
-from board.models import Message, Thread
 from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.urls import reverse
-from helpers.dates import local_now
+
+from board.models import Message, Thread
+from helpers.dates import local_now, today
+
+
+def default_first_round_date():
+    return today() + datetime.timedelta(days=7)
 
 
 class SeasonManager(models.Manager):
@@ -42,8 +48,16 @@ class Season(models.Model):
     round_days = models.PositiveSmallIntegerField(
         verbose_name="Jours par manche", default=4, validators=[MinValueValidator(1), MaxValueValidator(60)]
     )
-    date_started = models.DateTimeField(verbose_name="Début", auto_now_add=True)
+    first_round_date = models.DateField(
+        verbose_name="Première manche prévue le",
+        default=default_first_round_date,
+        help_text="À titre indicatif : la manche est lancée à la main.",
+    )
+    date_created = models.DateTimeField(verbose_name="Création", auto_now_add=True)
     date_ended = models.DateTimeField(verbose_name="Fin", blank=True, null=True)
+    date_reminded = models.DateTimeField(
+        verbose_name="Rappel de la première manche", blank=True, null=True, editable=False
+    )
     thread = models.ForeignKey(
         Thread, verbose_name="Discussion", related_name="+", blank=True, null=True, on_delete=models.SET_NULL
     )
@@ -72,6 +86,22 @@ class Season(models.Model):
 
     def get_absolute_url(self):
         return reverse("aldp_ranking", kwargs={"season": self.number})
+
+    @property
+    def start(self):
+        """
+        Date of the launch of the first round, or None. The season was created before, to announce it.
+        """
+        return next((round.date_launched for round in self.rounds.all()), None)
+
+    def default_deadline(self):
+        """
+        Return the suggested deadline of a round that is launched today: at the same time as the previous round of the
+        season or, for the first one, at midnight.
+        """
+        previous = self.rounds.exclude(deadline=None).last()
+        time = previous.deadline.time() if previous else datetime.time()
+        return datetime.datetime.combine(today() + datetime.timedelta(days=self.round_days), time)
 
 
 class RoundQuerySet(models.QuerySet):

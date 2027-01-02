@@ -4,9 +4,10 @@ the forum and notifies the players, all of this in a single transaction. `site` 
 site, for the links of the messages.
 """
 
-from board.models import Message, Thread
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+
+from board.models import Message, Thread
 from helpers.dates import local_now
 
 from . import notify, texts
@@ -137,7 +138,7 @@ def start_season(season, user, site):
     Question.objects.bulk_create(
         Question(round=round, position=position) for round in rounds for position in range(1, season.question_count + 1)
     )
-    return _post(season, user, texts.season_start(season, previous, site))
+    return _post(season, user, texts.season_start(season, site))
 
 
 @transaction.atomic
@@ -164,8 +165,8 @@ def launch_round(number, deadline, user, site):
     round = season.rounds.upcoming().first()
     if round is None or round.number != number:
         raise Refused("Cette manche ne peut pas être lancée maintenant.")
-    if round.questions.filter(text="").exists():
-        raise Refused("Il manque des questions : la manche n'a pas été lancée.")
+    if not round.introduction.strip() or round.questions.filter(text="").exists():
+        raise Refused("Il manque l'introduction ou des questions : la manche n'a pas été lancée.")
     if deadline <= local_now():
         raise Refused("La clôture est déjà passée : la manche n'a pas été lancée.")
 
@@ -173,7 +174,7 @@ def launch_round(number, deadline, user, site):
     round.deadline = deadline
     round.save()
     message = _post(season, user, texts.round_start(round, site))
-    notify.round_launched(round)
+    notify.round_launched(round, user)
     return message
 
 
@@ -193,7 +194,7 @@ def extend_round(deadline):
 @transaction.atomic
 def publish_round(text, user):
     """
-    Publish the results of the closed round, with given summary.
+    Publish the results of the closed round, with given summary. Return the message posted on the forum.
     """
     round = lock_closed_round()
     if round.questions.filter(is_counted=False).exists():
@@ -201,7 +202,8 @@ def publish_round(text, user):
     round.date_published = local_now()
     round.summary = _post(round.season, user, text)
     round.save()
-    notify.round_published(round)
+    notify.round_published(round, user)
+    return round.summary
 
 
 @transaction.atomic
@@ -213,5 +215,5 @@ def end_season(text, user):
     season.closing_message = _post(season, user, text)
     season.date_ended = local_now()
     season.save()
-    notify.season_ended(season)
+    notify.season_ended(season, user)
     return season.closing_message

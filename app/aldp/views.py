@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
-from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -39,6 +38,7 @@ class PlayView(TemplateView):
             return context | {"last_season": Season.objects.last()}
 
         results = Results(self.season)
+        next_round = self.season.rounds.upcoming().first()
         round = self.season.rounds.running().first()
         if round and round.is_open and (self.player or self.request.user.is_authenticated):
             context["form"] = AnswersForm(round=round, player=self.player)
@@ -47,7 +47,8 @@ class PlayView(TemplateView):
             "player": self.player,
             "player_count": len(results.players),
             "round": round,
-            "next_round": self.season.rounds.upcoming().first(),
+            "next_round": next_round,
+            "can_join": self.request.user.is_authenticated and not self.player and bool(round or next_round),
             "published": results.rounds,
             "previous": results.rounds[-1] if results.rounds else None,
         }
@@ -59,6 +60,8 @@ class PlayView(TemplateView):
             if "join" in request.POST and request.user.is_authenticated:
                 game.join(request.user)
                 messages.success(request, "Vous participez à la saison, bon jeu !")
+            elif self.player is None:
+                raise game.Refused("Rejoignez d'abord la partie : vos réponses n'ont pas été enregistrées.")
             else:
                 self.save_answers()
         except game.Refused as error:
@@ -73,11 +76,7 @@ class PlayView(TemplateView):
             if not form.is_valid():
                 raise game.Refused("Une réponse ne peut pas dépasser 100 caractères : rien n'a été enregistré.")
             answers = form.texts()
-        if self.player is None and answers and not any(answers.values()):
-            raise game.Refused("Vous n'avez répondu à aucune question.")
-
-        with transaction.atomic():
-            game.save_answers(self.player or game.join(self.request.user), answers)
+        game.save_answers(self.player, answers)
         messages.success(self.request, "Vos réponses sont enregistrées.")
 
 

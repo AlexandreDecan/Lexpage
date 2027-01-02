@@ -1,16 +1,16 @@
 {% extends "aldp/__base_aldp.html" %}
 
-{% load aldp %}
+{% load misc %}
 {% load widget_tweaks %}
 
-{% block title %}Fin de la manche | {{ block.super }}{% endblock %}
+{% block title %}{{ round }} | {{ block.super }}{% endblock %}
 
 {% block page %}
-    <h2>Fin de la {{ round|lower }}
+    <h2>{{ round }}
         {% if round.is_open %}
             <div class="float-end">
-                <a class="btn" href="{% url 'aldp_players' %}" data-bs-toggle="tooltip" title="Gérer les joueurs">
-                    <span class="fa-solid fa-users"></span></a>
+                <a class="btn" href="{% url 'aldp_players' %}" data-bs-toggle="tooltip" title="Joueurs">
+                    <span class="fa-solid fa-user-group"></span></a>
             </div>
         {% endif %}
     </h2>
@@ -18,15 +18,15 @@
     {% if round.is_open %}
         {% include "aldp/_steps.html" with step=1 %}
         <p>Ouverte jusqu'au <strong>{{ round.deadline|date:"l j F à H\hi" }}</strong>.
-        {{ participants }} joueur{{ participants|plural }} sur {{ player_count }} {{ participants|plural:"a,ont" }} répondu,
+        {{ participants }} joueur{{ participants|pluriel }} sur {{ player_count }} {{ participants|pluriel:"a,ont" }} répondu,
         dont {{ complete }} à toutes les questions.</p>
-        <p class="text-muted small">{% if user == season.creator %}Vous recevrez{% else %}{% firstof season.creator.username "Personne ne" %} recevra{% endif %}
+        <p class="form-text">{% if user == season.creator %}Vous recevrez{% else %}{% firstof season.creator.username "Personne ne" %} recevra{% endif %}
         une notification à la clôture, pour le dépouillement.</p>
 
         <h3>Prolonger</h3>
-        <form class="d-flex flex-wrap align-items-center gap-3" method="post">
+        <form class="aldp-actions" method="post">
             {% csrf_token %}
-            {{ deadline_form.deadline|add_class:"form-control w-auto"|attr:"aria-label:Nouvelle clôture" }}
+            {{ deadline_form.deadline|add_class:"form-control"|attr:"aria-label:Nouvelle clôture" }}
             <button type="submit" class="btn btn-primary">Prolonger</button>
         </form>
 
@@ -34,16 +34,16 @@
         <p>Possible une fois la {{ round|lower }} publiée, même s'il reste des manches prévues.</p>
     {% else %}
         {% include "aldp/_steps.html" with step=4 %}
-        <p>Les résultats sont publiés. {{ published|length }} manche{{ published|plural }} sur {{ season.round_count }}
-        {{ published|plural:"a,ont" }} été jouée{{ published|plural }}.</p>
-        <div class="d-flex flex-wrap align-items-center gap-3">
+        <p>{{ published|length }} manche{{ published|pluriel }} sur {{ season.round_count }}
+        {{ published|pluriel:"a,ont" }} été jouée{{ published|pluriel }}.</p>
+        <div class="aldp-actions">
             {% if next_round %}
                 <a class="btn btn-primary" href="{% url 'aldp_round_prepare' %}">
                     <span class="fa-solid fa-play"></span> Lancer la {{ next_round|lower }}</a>
             {% endif %}
             {% if round.summary %}
                 <a class="btn btn-default" href="{{ round.summary.get_absolute_url }}">
-                    <span class="fa-regular fa-comments"></span> Voir le message</a>
+                    <span class="fa-regular fa-comments"></span> Voir le résumé</a>
             {% endif %}
             <a class="btn {% if next_round %}btn-default{% else %}btn-primary{% endif %}" href="{% url 'aldp_season_end' %}">
                 <span class="fa-solid fa-flag-checkered"></span> Terminer la saison</a>

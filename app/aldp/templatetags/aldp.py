@@ -17,15 +17,6 @@ def names(values):
 
 
 @register.filter
-def plural(value, forms=",s"):
-    """
-    Same as the pluralize filter, for a number or a list, but 0 is singular as it is in French.
-    """
-    one, many = forms.split(",")
-    return many if (value if isinstance(value, int) else len(value)) > 1 else one
-
-
-@register.filter
 def plain(value):
     """
     Neutralize the BBCode tags and the mentions in what the players write (answers, names of the guests), which is
@@ -49,7 +40,7 @@ def period(start, end):
 
 
 @register.simple_tag
-def aldp_menu():
+def latest_season():
     """
     Return the last season, with what the links of the menu depend on. This is a single query, as it is on every page.
     """

@@ -1,5 +1,5 @@
-{% load aldp %}{% autoescape off %}{% comment %}
-Message posté au début d'une saison (BBCode). Texte provisoire.
+{% load misc %}{% autoescape off %}{% comment %}
+Message posté au début d'une saison (BBCode).
 Dans ces messages, une balise de Django qui commence une ligne évite une ligne vide de trop. Le filtre « plain » est
 nécessaire pour ce que les joueurs écrivent : noms et réponses.
 {% endcomment %}
@@ -7,11 +7,9 @@ nécessaire pour ce que les joueurs écrivent : noms et réponses.
 
 Ne cherchez pas la bonne réponse, mais celle que les autres vont donner : plus une réponse est partagée, plus elle rapporte de points. [url={{ site }}{% url 'aldp_rules' %}]Toutes les règles[/url]
 
-{% if winners %}La saison passée a été remportée par {{ winners|names|plain }}.
-
-{% endif %}{{ season.description }}
+{{ season.description }}
 
 Pour participer, rendez-vous sur la page [url={{ site }}{% url 'aldp_play' %}]Jouer[/url]. On peut rejoindre la partie à tout moment, même en cours de saison.
 
-Au programme : {{ season.round_count }} manche{{ season.round_count|plural }} de {{ season.question_count }} question{{ season.question_count|plural }}, environ {{ season.round_days }} jour{{ season.round_days|plural }} par manche.
+Au programme : {{ season.round_count }} manche{{ season.round_count|pluriel }} de {{ season.question_count }} question{{ season.question_count|pluriel }}, environ {{ season.round_days }} jour{{ season.round_days|pluriel }} par manche. La première est prévue le {{ season.first_round_date|date:"l j F" }}.
 {% endautoescape %}

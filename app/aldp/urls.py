@@ -36,7 +36,7 @@ manage_patterns = [
     path("manches/<int:number>/", RoundPrepareView.as_view(), name="aldp_round_prepare"),
     path("fin-de-manche/", RoundEndView.as_view(), name="aldp_round_end"),
     path("fin-de-manche/question/<int:question>/", RoundCountView.as_view(), name="aldp_round_count"),
-    path("fin-de-manche/confirmation/", RoundPublishView.as_view(), name="aldp_round_publish"),
+    path("fin-de-manche/publication/", RoundPublishView.as_view(), name="aldp_round_publish"),
     path("fin-de-saison/", SeasonEndView.as_view(), name="aldp_season_end"),
 ]
 

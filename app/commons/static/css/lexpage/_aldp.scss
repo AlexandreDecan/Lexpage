@@ -1,14 +1,18 @@
+@use "../bootstrap" as *;
+@use "mixins" as *;
+@use "variables" as *;
+
 /*********** Avatars of the guests */
 // They have no image, but the first letter of their name on a color, which depends on the presence of five frequent
 // letters in this name. Each letter is worth a power of two, so that there are 32 different sums, and the multiples of
-// the golden angle are far from each other.
+// the golden angle are far from each other. The colors identify people: they are the same in every theme.
 @each $letter, $value in ("e": 1, "i": 2, "l": 4, "n": 8, "o": 16) {
-  .aldp-guest[data-name*="#{$letter}" i] {
+  .avatar.guest[data-name*="#{$letter}" i] {
     --#{$letter}: #{$value};
   }
 }
 
-.avatar.aldp-guest {
+.avatar.guest {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20,26 +24,86 @@
   background: oklch(50% .11 calc(
     137.5deg * (var(--e, 0) + var(--i, 0) + var(--l, 0) + var(--n, 0) + var(--o, 0))
   ));
+  border-style: dashed;
 }
 
-/*********** Message or summary, with an avatar on the left and buttons on the right */
+/*********** Links to the other rounds or questions */
+.aldp-nav {
+  margin-bottom: 20px;
+  text-align: center;
+
+  .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+  }
+
+  .page-link {
+    padding-inline: $padding-small-horizontal;
+  }
+}
+
+/*********** Presentation of a season or of a round */
+.aldp-intro {
+  margin-bottom: 20px;
+
+  .metadata {
+    margin-block: $padding-small-horizontal;
+    font-size: $font-size-sm;
+    color: $text-muted;
+  }
+}
+
+/*********** Well with avatars, a text and buttons, on the same line if there is enough room */
 .aldp-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: $padding-base-horizontal;
 
-  > div:not(.d-flex) {
+  .text {
     flex: 1 1 200px;
+  }
+
+  .metadata {
+    font-size: $font-size-sm;
+    color: $text-muted;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $padding-base-vertical;
+  }
+}
+
+/*********** Buttons of a form or of a page, with a short field or a remark */
+.aldp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $padding-small-vertical $padding-large-horizontal;
+  margin-block: $padding-large-horizontal;
+
+  label {
+    font-weight: 600;
+  }
+
+  .form-control {
+    width: auto;
+  }
+
+  .metadata {
+    font-size: $font-size-sm;
+    color: $text-muted;
   }
 }
 
 /*********** Questions, each one with its field */
 .aldp-questions {
   display: grid;
-  gap: 8px 16px;
+  gap: $padding-base-vertical $padding-large-horizontal;
   align-items: center;
-  margin: 16px 0;
 
   label {
     font-weight: 600;
@@ -49,7 +113,8 @@
     grid-template-columns: 5fr 6fr;
   }
 
-  &.aldp-questions-short {
+  // Only the number of the question before its field
+  &.short {
     grid-template-columns: auto 1fr;
   }
 }
@@ -60,11 +125,8 @@
 
   th, td {
     text-align: right;
+    vertical-align: middle;
     white-space: nowrap;
-
-    &.aldp-separated {
-      border-left: 1px solid $line;
-    }
 
     // The names stay visible when the table scrolls
     &:first-child {
@@ -76,150 +138,254 @@
     }
   }
 
-  thead th {
-    font-size: $font-size-sm;
-    color: $text-muted;
-    vertical-align: bottom;
+  .total, .rank {
+    border-left: 1px solid $border-color;
   }
 
-  thead button {
-    display: block;
-    margin-left: auto;
-    padding: 0;
+  td.total {
     font-weight: 600;
-    color: $link-color;
-    background: none;
-    border: none;
   }
 
-  [aria-sort] button {
-    color: $body-color;
-    box-shadow: 0 2px;
+  .absent, small {
+    font-size: inherit;
+    color: $text-muted;
   }
 
-  [aria-sort="ascending"] button {
-    box-shadow: 0 -2px;
+  .absent {
+    font-style: italic;
+  }
+
+  // Row of the current user
+  .mine {
+    --#{$prefix}table-bg: #{$info-bg-subtle};
+  }
+
+  thead {
+    th {
+      font-size: $font-size-sm;
+      color: $text-muted;
+      vertical-align: bottom;
+    }
+
+    button {
+      display: block;
+      margin-left: auto;
+      padding: 0;
+      font-weight: 600;
+      color: $link-color;
+      background: none;
+      border: none;
+    }
+
+    [aria-sort] button {
+      color: $body-color;
+      box-shadow: 0 2px;
+    }
+
+    [aria-sort="ascending"] button {
+      box-shadow: 0 -2px;
+    }
   }
 }
 
-// What concerns the current user
-.aldp-mine {
-  --#{$prefix}table-bg-state: #{$tint-strong};
-  background-color: $tint-strong;
-}
-
-/*********** Groups of answers */
+/*********** Results of a question: groups of answers */
 .aldp-question {
-  padding: 12px 14px 8px;
-  margin: 14px 0 0;
+  padding: $padding-base-horizontal $padding-large-horizontal;
 
-  h4 {
+  .title {
     margin-top: 0;
     font-size: $font-size-base;
   }
-}
 
-.aldp-group {
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 2px 12px;
-  align-items: center;
-  min-height: 38px;
-  padding: 4px 6px;
-  margin: 0 -6px;
-  border-radius: $border-radius-control;
+  .group {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 2px $padding-base-horizontal;
+    align-items: center;
+    min-height: 38px;
+    padding: $padding-small-vertical;
+    margin-inline: -$padding-small-vertical;
+    border-radius: $border-radius-control;
 
-  + .aldp-group {
-    border-top: 1px solid $line;
+    + .group {
+      border-top: 1px solid $border-color;
+    }
+
+    &.first .label {
+      font-weight: 600;
+    }
+
+    &.trash .label {
+      font-style: italic;
+    }
+
+    // Answer of the current user
+    &.mine {
+      background-color: $info-bg-subtle;
+    }
   }
 
-  // Second line, except for the avatars on large screens
-  > :nth-child(3) {
+  .text, .avatars {
     grid-column: 2;
     font-size: $font-size-sm;
   }
 
+  // The avatars are on the same line as the answer
   @include media-breakpoint-up(md) {
-    &:has(.aldp-players) {
+    .group:has(.avatars) {
       grid-template-columns: 30px minmax(150px, 1fr) fit-content(66%);
     }
 
-    > .aldp-players {
+    .avatars {
       grid-column: 3;
       text-align: right;
     }
   }
 }
 
-/*********** Counting of the votes */
+/*********** Steps of the end of a round */
+.aldp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $padding-small-vertical $padding-large-horizontal;
+  padding-left: 0;
+  margin-bottom: 20px;
+  list-style: none;
+  color: $text-muted;
+
+  .current {
+    font-weight: 600;
+    color: $brand-primary;
+  }
+}
+
+/*********** Counting of the votes: groups of answers to merge */
 .aldp-count {
   display: grid;
   grid-template-columns: 20px 30px 1fr;
-  gap: 8px 12px;
+  gap: $padding-base-vertical $padding-base-horizontal;
   align-items: center;
-  padding: 9px 14px;
-  margin: 8px 0;
-
-  select {
-    grid-column: 3;
-  }
-
-  @include media-breakpoint-up(md) {
-    grid-template-columns: 20px 30px 1fr 190px;
-
-    select {
-      grid-column: 4;
-    }
-  }
+  padding: $padding-base-vertical $padding-base-horizontal;
+  margin-bottom: $padding-base-vertical;
 
   .form-check-input {
     width: 20px;
     height: 20px;
     margin: 0;
-    border-color: $icon-color;
+    border-color: $info;
   }
 
-  &.aldp-trash {
-    margin: 16px 0 20px;
+  // Choice of the answer that represents its group
+  .label {
+    grid-column: 3;
+    font-size: $font-size-sm;
+    color: $text-muted;
+  }
+
+  &.trash {
+    margin-top: $padding-large-horizontal;
     background: none;
     border-style: dashed;
   }
+
+  @include media-breakpoint-up(md) {
+    grid-template-columns: 20px 30px 1fr 190px;
+
+    .label {
+      grid-column: 4;
+    }
+  }
+}
+
+/*********** Management of the players */
+.aldp-players {
+  th, td {
+    vertical-align: middle;
+    text-align: center;
+    white-space: nowrap;
+
+    &:first-child {
+      font-weight: normal;
+      text-align: left;
+    }
+  }
+
+  .actions {
+    text-align: right;
+  }
+}
+
+.aldp-participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $padding-base-vertical $padding-large-horizontal;
+  padding-left: 0;
+  list-style: none;
 }
 
 /*********** Message for the forum, that can float at the bottom of the screen */
-.aldp-message:not(.aldp-floating) .aldp-fold {
-  display: none;
-}
-
-.aldp-floating {
-  position: fixed;
-  z-index: $zindex-fixed;
-  bottom: 0;
-  left: 50%;
-  translate: -50% 0;
-  width: 760px;
-  max-width: 100vw;
-  padding: 14px 20px 16px;
-  background-color: white;
-  border-top: $block-border-width solid $brand-primary-alt;
-  border-radius: $border-radius-block $border-radius-block 0 0;
-  box-shadow: $menu-shadow;
-
-  h2 {
-    margin-top: 0;
-  }
-
+.aldp-message {
   textarea {
-    height: 40vh;
+    min-height: 32em;
+    max-height: 90svh;
+    field-sizing: content;
   }
 
-  &.aldp-folded {
+  .fold {
+    display: none;
+  }
+
+  &.floating {
+    position: fixed;
+    z-index: $zindex-fixed;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+    width: 900px;
+    max-width: 100vw;
+    padding: $padding-large-horizontal 20px;
+    background-color: white;
+    border-top: $block-border-width solid $brand-primary-alt;
+    border-radius: $border-radius-block $border-radius-block 0 0;
+    box-shadow: $menu-shadow;
+
+    h2 {
+      margin-top: 0;
+    }
+
+    .form-text {
+      display: none;
+    }
+
+    textarea {
+      height: 55svh;
+      min-height: 0;
+      field-sizing: fixed;
+    }
+
+    .fold {
+      display: block;
+    }
+  }
+
+  &.folded {
+    h2 {
+      margin-bottom: 0;
+    }
+
     form {
       display: none;
     }
 
-    .aldp-fold {
+    .fold {
       rotate: 180deg;
+    }
+  }
+
+  // There is not enough room to read the page on small screens, where the buttons are hidden too
+  .detach {
+    @include media-breakpoint-down(md) {
+      display: none;
     }
   }
 }

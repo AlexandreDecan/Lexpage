@@ -1,47 +1,50 @@
 {% extends "aldp/__base_aldp.html" %}
 
-{% load aldp %}
+{% load misc %}
 {% load widget_tweaks %}
 
-{% block title %}Préparer les manches | {{ block.super }}{% endblock %}
+{% block title %}Questions | {{ block.super }}{% endblock %}
 
 {% block page %}
-    <h2>Préparer les manches</h2>
+    <h2>Questions</h2>
 
-    <div align="center">
-        <ul class="pagination flex-wrap justify-content-center mt-0 mb-2">
+    <nav class="aldp-nav" aria-label="Autres manches">
+        <ul class="pagination pagination-sm">
             {% for item in rounds %}
                 <li class="page-item{% if item == round %} active{% endif %}"><a class="page-link" href="{% url 'aldp_round_prepare' item.number %}">{{ item }}</a></li>
             {% endfor %}
         </ul>
-    </div>
+    </nav>
 
-    <form method="post" action="{% url 'aldp_round_prepare' round.number %}">
+    <form class="form" method="post" action="{% url 'aldp_round_prepare' round.number %}">
         {% csrf_token %}
         {% include "_form_errors.html" %}
         {% include "_form_field.html" with field=form.introduction %}
 
         <div class="form-label">Questions</div>
-        <div class="aldp-questions aldp-questions-short">
+        <div class="aldp-questions short">
             {% for field in form.question_fields %}
                 <label for="{{ field.id_for_label }}">{{ forloop.counter }}.</label>
                 {{ field|add_class:"form-control" }}
             {% endfor %}
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="aldp-actions">
             <button type="submit" class="btn btn-primary">Enregistrer</button>
-            {% if missing %}<span class="text-muted small">Il manque {{ missing }} question{{ missing|plural }}.</span>{% endif %}
+            {% if without_introduction or missing %}
+                <span class="metadata">Il manque {% if without_introduction %}l'introduction{% if missing %} et {% endif %}{% endif %}{% if missing %}{{ missing }} question{{ missing|pluriel }}{% endif %}.</span>
+            {% endif %}
         </div>
 
         {% if can_launch %}
             <h2>Lancement</h2>
-            <label class="form-label" for="{{ deadline_form.deadline.id_for_label }}">Clôture</label>
-            <div class="d-flex flex-wrap align-items-center gap-3">
-                {{ deadline_form.deadline|add_class:"form-control w-auto" }}
-                <button type="submit" class="btn btn-primary" name="launch"{% if missing %} disabled{% endif %}>Lancer la {{ round|lower }}</button>
+            <div class="aldp-actions">
+                <label for="{{ deadline_form.deadline.id_for_label }}">Clôture</label>
+                {{ deadline_form.deadline|add_class:"form-control" }}
+                <button type="submit" class="btn btn-primary" name="launch"{% if without_introduction or missing %} disabled{% endif %}>Lancer la {{ round|lower }}</button>
             </div>
-            <p class="form-text">Les questions ne seront plus modifiables. Un message sera posté sur le forum et les
-            lexpagiens inscrits seront notifiés, pas les invités : <a href="{% url 'aldp_players' %}">copier leurs liens</a>.</p>
+            <p class="form-text">L'introduction et les questions ne seront plus modifiables. Un message sera posté sur le
+            forum et les {{ SITE_DEMONYM|lower }} inscrits seront notifiés, pas les invités :
+            <a href="{% url 'aldp_players' %}">copier leurs liens</a>.</p>
         {% else %}
             <p class="form-text">Une manche ne peut être lancée qu'une fois les résultats de la précédente publiés.</p>
         {% endif %}

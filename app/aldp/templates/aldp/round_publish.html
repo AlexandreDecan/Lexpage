@@ -1,11 +1,12 @@
 {% extends "aldp/__base_aldp.html" %}
 
 {% load aldp %}
+{% load misc %}
 
-{% block title %}Confirmation | {{ block.super }}{% endblock %}
+{% block title %}Publication | {{ block.super }}{% endblock %}
 
 {% block page %}
-    <h2>Fin de la {{ round|lower }}
+    <h2>{{ round }}
         <div class="float-end">
             <a class="btn" href="{% url 'aldp_round_count' round.questions.all.0.pk %}" data-bs-toggle="tooltip" title="Revenir au dépouillement">
                 <span class="fa-solid fa-rotate-left"></span></a>
@@ -15,27 +16,27 @@
     <p>Vérifiez tout : <strong>aucune correction ne sera possible après la publication</strong>.</p>
 
     <h2>Participation</h2>
-    <h3>{{ played|plural:"A joué,Ont joué" }} <small>({{ played|length }})</small></h3>
+    <h3>{{ played|pluriel:"A joué,Ont joué" }} <small>({{ played|length }})</small></h3>
     {% include "aldp/_players.html" with players=played %}
     {% if new %}
         <h3>Première participation <small>({{ new|length }})</small></h3>
         {% include "aldp/_players.html" with players=new %}
     {% endif %}
     {% if others %}
-        <h3>{{ others|plural:"N'a pas joué,N'ont pas joué" }} <small>({{ others|length }})</small></h3>
+        <h3>{{ others|pluriel:"N'a pas joué,N'ont pas joué" }} <small>({{ others|length }})</small></h3>
         {% include "aldp/_players.html" with players=others %}
     {% endif %}
     {% if never %}
-        <p class="form-text">{{ never|names }} {{ never|plural:"n'a,n'ont" }} encore jamais joué :
-        {{ never|plural:"ce nom n'est pas cité,ces noms ne sont pas cités" }} dans le résumé.</p>
+        <p class="form-text">{{ never|names }} {{ never|pluriel:"n'a,n'ont" }} encore jamais joué :
+        {{ never|pluriel:"ce nom n'est pas cité,ces noms ne sont pas cités" }} dans le résumé.</p>
     {% endif %}
 
     <h2>Réponses</h2>
-    <p class="text-muted small">Le texte entre guillemets ne sera pas visible par les joueurs.</p>
+    <p class="form-text">Le texte entre guillemets ne sera pas visible par les joueurs.</p>
     {% include "aldp/_results.html" with raw=True %}
 
     <h2>Classement</h2>
     {% include "aldp/_ranking.html" with rounds=results.rounds by_round=True %}
 
-    {% include "aldp/_forum_message.html" with can_float=True title="Résumé pour le forum" submit="Publier les résultats" help="Le résumé sera posté dans la discussion de la saison et les lexpagiens inscrits seront notifiés." %}
+    {% include "aldp/_forum_message.html" with can_float=True title="Résumé pour le forum" submit="Publier les résultats" help="Le résumé sera posté dans la discussion de la saison et les joueurs inscrits seront notifiés." %}
 {% endblock %}

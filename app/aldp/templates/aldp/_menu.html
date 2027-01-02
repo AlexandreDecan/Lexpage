@@ -1,27 +1,28 @@
 {# Menu of the navbar. The links that are of no use for now are disabled #}
 {% load aldp %}
-{% aldp_menu as season %}
+{% latest_season as season %}
 
 <li class="nav-item dropdown">
   <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">
     <span class="fa-solid fa-trophy"></span> ALDP
   </a>
   <ul class="dropdown-menu">
-    <li><a class="dropdown-item" href="{% url 'aldp_rules' %}"><span class="fa-solid fa-fw fa-book-open"></span> Règles</a></li>
-    <li><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_play' %}"><span class="fa-solid fa-fw fa-play"></span> Jouer</a></li>
+    {# The tooltip is on the item, because a disabled link ignores the mouse #}
+    <li{% if not season or season.date_ended %} data-bs-toggle="tooltip" title="Pas de saison en cours"{% endif %}><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_play' %}"><span class="fa-solid fa-fw fa-play"></span> Jouer</a></li>
     <li><a class="dropdown-item{% if not season.has_published %} disabled{% endif %}" href="{% url 'aldp_latest_ranking' %}"><span class="fa-solid fa-fw fa-ranking-star"></span> Classement</a></li>
-    <li><a class="dropdown-item{% if not season.has_published %} disabled{% endif %}" href="{% url 'aldp_latest_round' %}"><span class="fa-solid fa-fw fa-list-ol"></span> Manches</a></li>
-    <li><a class="dropdown-item{% if not season.date_ended and season.number < 2 %} disabled{% endif %}" href="{% url 'aldp_seasons' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Saisons précédentes</a></li>
+    <li><a class="dropdown-item{% if not season.has_published %} disabled{% endif %}" href="{% url 'aldp_latest_round' %}"><span class="fa-solid fa-fw fa-list-ol"></span> Réponses</a></li>
+    <li><a class="dropdown-item{% if not season.date_ended and season.number < 2 %} disabled{% endif %}" href="{% url 'aldp_seasons' %}"><span class="fa-solid fa-fw fa-folder-open"></span> Saisons</a></li>
+    <li><a class="dropdown-item" href="{% url 'aldp_rules' %}"><span class="fa-solid fa-fw fa-book-open"></span> Règles</a></li>
 
     {% if perms.aldp.can_create or perms.aldp.can_manage %}
       <li><h6 class="dropdown-header">Administrer</h6></li>
       {% if perms.aldp.can_create %}
-        <li><a class="dropdown-item{% if season and not season.date_ended %} disabled{% endif %}" href="{% url 'aldp_season_create' %}"><span class="fa-solid fa-fw fa-flag"></span> Nouvelle saison</a></li>
+        <li><a class="dropdown-item{% if season and not season.date_ended %} disabled{% endif %}" href="{% url 'aldp_season_create' %}"><span class="fa-solid fa-fw fa-flag"></span> Créer saison</a></li>
       {% endif %}
       {% if perms.aldp.can_manage %}
-        <li><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_players' %}"><span class="fa-solid fa-fw fa-user-plus"></span> Gérer les joueurs</a></li>
-        <li><a class="dropdown-item{% if season.date_ended or not season.has_upcoming %} disabled{% endif %}" href="{% url 'aldp_round_prepare' %}"><span class="fa-solid fa-fw fa-pencil"></span> Préparer les manches</a></li>
-        <li><a class="dropdown-item{% if season.date_ended or not season.has_launched %} disabled{% endif %}" href="{% url 'aldp_round_end' %}"><span class="fa-solid fa-fw fa-flag-checkered"></span> Fin de la manche</a></li>
+        <li><a class="dropdown-item{% if season.date_ended or not season.has_upcoming %} disabled{% endif %}" href="{% url 'aldp_round_prepare' %}"><span class="fa-solid fa-fw fa-circle-question"></span> Questions</a></li>
+        <li><a class="dropdown-item{% if season.date_ended or not season.has_launched %} disabled{% endif %}" href="{% url 'aldp_round_end' %}"><span class="fa-solid fa-fw fa-stopwatch"></span> En cours</a></li>
+        <li><a class="dropdown-item{% if not season or season.date_ended %} disabled{% endif %}" href="{% url 'aldp_players' %}"><span class="fa-solid fa-fw fa-user-group"></span> Joueurs</a></li>
       {% endif %}
     {% endif %}
   </ul><!-- menu -->

@@ -1,5 +1,7 @@
 from django import forms
 
+from helpers.dates import today
+
 from .models import Season
 
 
@@ -17,8 +19,17 @@ class DateTimeInput(forms.DateTimeInput):
 class SeasonForm(forms.ModelForm):
     class Meta:
         model = Season
-        fields = ("title", "description", "round_count", "question_count", "round_days")
-        widgets = {"description": forms.Textarea({"rows": 4})}
+        fields = ("title", "description", "round_count", "question_count", "round_days", "first_round_date")
+        widgets = {
+            "description": forms.Textarea({"rows": 4}),
+            "first_round_date": forms.DateInput({"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def clean_first_round_date(self):
+        date = self.cleaned_data["first_round_date"]
+        if date < today():
+            raise forms.ValidationError("Cette date est déjà passée.")
+        return date
 
 
 class QuestionsForm(forms.Form):
@@ -46,13 +57,11 @@ class QuestionsForm(forms.Form):
 
 class RoundForm(QuestionsForm):
     """
-    Preparation of a round.
+    Preparation of a round. Everything can be filled little by little: it is only required to launch the round.
     """
 
     max_length = 150
-    introduction = forms.CharField(
-        label="Introduction (facultative)", required=False, widget=forms.Textarea({"rows": 2})
-    )
+    introduction = forms.CharField(label="Introduction", required=False, widget=forms.Textarea({"rows": 4}))
 
     def __init__(self, *args, round, **kwargs):
         super().__init__(*args, round=round, **kwargs)

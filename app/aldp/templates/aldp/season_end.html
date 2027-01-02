@@ -1,12 +1,12 @@
 {% extends "aldp/__base_aldp.html" %}
 
-{% load aldp %}
+{% load misc %}
 {% block title %}Fin de la saison | {{ block.super }}{% endblock %}
 
 {% block page %}
     <h2>Fin de la saison</h2>
-    <p>{{ results.rounds|length }} manche{{ results.rounds|plural }} sur {{ results.season.round_count }}
-    {{ results.rounds|plural:"a,ont" }} été jouée{{ results.rounds|plural }}.
+    <p>{{ results.rounds|length }} manche{{ results.rounds|pluriel }} sur {{ results.season.round_count }}
+    {{ results.rounds|pluriel:"a,ont" }} été jouée{{ results.rounds|pluriel }}.
     <strong>Aucune autre ne pourra être lancée.</strong></p>
 
     {% if results.rounds %}

@@ -3,11 +3,13 @@
 {% block title %}Classement, {{ season }} | {{ block.super }}{% endblock %}
 
 {% block page %}
+    {% include "aldp/_season_over.html" %}
+
     <h2>Classement
         <div class="float-end">
             {% if results.rounds %}
                 {% with last=results.rounds|last %}
-                    <a class="btn" href="{{ last.get_absolute_url }}" data-bs-toggle="tooltip" title="Manches">
+                    <a class="btn" href="{{ last.get_absolute_url }}" data-bs-toggle="tooltip" title="Réponses">
                         <span class="fa-solid fa-list-ol"></span></a>
                 {% endwith %}
             {% endif %}
@@ -18,12 +20,9 @@
         </div>
     </h2>
 
-    {% if season.date_ended %}
-        <p class="text-muted small">{{ season }}, terminée le {{ season.date_ended|date }}.</p>
-    {% endif %}
     {% if results.rounds %}
         {% include "aldp/_ranking.html" with ranking=results.ranking rounds=results.rounds %}
     {% else %}
-        <p>Le classement sera disponible après la première manche.</p>
+        <p>{% if season.date_ended %}Aucune manche n'a été jouée.{% else %}Le classement sera disponible après la première manche.{% endif %}</p>
     {% endif %}
 {% endblock %}

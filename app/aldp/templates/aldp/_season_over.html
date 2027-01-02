@@ -1,0 +1,10 @@
+{# Receive season #}
+{% load aldp %}
+{% if season.date_ended %}
+    {% latest_season as latest %}
+    <div class="alert alert-info">
+        <span class="fa-solid fa-circle-info"></span>
+        {{ season }}. Cette saison est terminée depuis le {{ season.date_ended|date }}.
+        {% if not latest.date_ended %}<a class="alert-link" href="{% url 'aldp_play' %}">Voir la saison en cours</a>{% endif %}
+    </div>
+{% endif %}
